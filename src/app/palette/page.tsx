@@ -5,7 +5,7 @@ import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp } from "lodash";
 import Link from "next/link";
-import { useState } from "react";
+import { CSSProperties, useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
 import {
@@ -20,7 +20,6 @@ import {
   ChromaCurveEditor,
   clsHeaderField,
   FieldName,
-  onSwatchText,
 } from "@/components/RowScale";
 import { HueSlider } from "@/components/Slider";
 import {
@@ -181,8 +180,8 @@ function SelectedScale({
               {s.level}
             </div>
             <div
-              className={clsx("relative h-14", onSwatchText(s))}
-              style={{ background: s.css }}
+              className="swatch relative h-14"
+              style={{ "--swatch": s.css } as CSSProperties}
               title={`${s.css}\n${s.hex}`}
             >
               {s.outsideSRGB && (

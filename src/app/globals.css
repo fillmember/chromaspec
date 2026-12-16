@@ -104,3 +104,29 @@
     }
   }
 }
+
+@layer components {
+  /*
+   * A colour swatch: background `--swatch`, and black or white text,
+   * whichever contrasts more with it (WCAG 2), as contrast-color() picks.
+   * The fallback works that out itself: WCAG luminance from the linear sRGB
+   * channels, stepped at 0.179, where black and white contrast equally.
+   */
+  .swatch {
+    --swatch-text: clamp(
+      0,
+      (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1e6,
+      1
+    );
+    background: var(--swatch);
+    color: color(
+      from var(--swatch) srgb-linear var(--swatch-text) var(--swatch-text)
+        var(--swatch-text)
+    );
+  }
+  @supports (color: contrast-color(red)) {
+    .swatch {
+      color: contrast-color(var(--swatch));
+    }
+  }
+}

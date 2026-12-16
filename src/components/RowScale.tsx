@@ -21,7 +21,7 @@ import {
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import * as icons from "lucide-react";
-import { DOMAttributes, useState } from "react";
+import { CSSProperties, DOMAttributes, useState } from "react";
 
 import {
   ChromaMode,
@@ -124,10 +124,6 @@ export function RowScale(
   );
 }
 
-/** WCAG luminance above which black text reads better than white. */
-export const onSwatchText = (swatch: Swatch) =>
-  swatch.luminance > 0.18 ? "text-zinc-900" : "text-white";
-
 function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
   const { level, oklch, hex, css, outsideSRGB } = swatch;
   const [copied, copy] = useCopy();
@@ -135,10 +131,9 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
     <div
       role="cell"
       className={clsx(
-        "group relative min-h-16 font-mono text-[11px] leading-tight",
-        onSwatchText(swatch),
+        "swatch group relative min-h-16 font-mono text-[11px] leading-tight",
       )}
-      style={{ background: css }}
+      style={{ "--swatch": css } as CSSProperties}
     >
       {outsideSRGB && (
         <svg
