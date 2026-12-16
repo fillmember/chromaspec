@@ -51,10 +51,10 @@ export function LevelContrastTable({
     <section className="space-y-3">
       <h3 className="sr-only">Contrast chart</h3>
       <div className="overflow-x-auto">
-        <table className="w-full border-collapse font-mono text-xs tabular-nums">
+        <table className="w-full table-fixed border-collapse font-mono text-xs tabular-nums">
           <thead>
             <tr>
-              <th className="p-1 text-left font-normal text-zinc-500">
+              <th className="w-20 p-1 text-left font-normal text-zinc-500">
                 bg \ text
               </th>
               {levels.map((level, j) => (
@@ -103,7 +103,7 @@ export function LevelContrastTable({
                         className={clsx(
                           "block w-full px-1 py-2 text-center",
                           isSelected
-                            ? "text-sm font-bold outline outline-[3px] outline-zinc-900"
+                            ? "font-bold outline outline-[3px] -outline-offset-[3px] outline-zinc-900"
                             : tier(r),
                         )}
                         style={
