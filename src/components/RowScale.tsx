@@ -31,6 +31,7 @@ import { round } from "lodash";
 import * as icons from "lucide-react";
 import { ChromaCurveChart } from "./ChromaCurveChart";
 import { DtDd } from "./DtDd";
+import { RadioGroup, RadioOption } from "./RadioGroup";
 import styles from "./RowScale.module.css";
 import { Slider } from "./Slider";
 
@@ -222,7 +223,7 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
   const mode = chromaModeOf(chroma);
-  const modes: { value: ChromaMode; label: string; title: string }[] = [
+  const modes: RadioOption<ChromaMode>[] = [
     {
       value: "relative",
       label: "Gamut-relative",
@@ -237,35 +238,15 @@ export function ChromaCurveEditor(props: IRowScale) {
   ];
   return (
     <Fieldset className="grid grid-cols-8 items-center gap-x-2 gap-y-2 text-sm">
-      <div
-        role="radiogroup"
-        aria-label="Chroma mode"
-        className="col-span-full flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs"
-      >
-        {modes.map((m) => (
-          <button
-            key={m.value}
-            type="button"
-            role="radio"
-            aria-checked={mode === m.value}
-            title={m.title}
-            className={clsx(
-              "rounded-md px-2.5 py-1",
-              mode === m.value
-                ? "bg-white shadow-sm"
-                : "text-zinc-500 hover:text-zinc-800",
-            )}
-            onClick={() =>
-              mode !== m.value &&
-              updateScale({
-                chroma: convertChromaMode(chroma, m.value, scale.hue),
-              })
-            }
-          >
-            {m.label}
-          </button>
-        ))}
-      </div>
+      <RadioGroup
+        label="Chroma mode"
+        options={modes}
+        value={mode}
+        onChange={(m) =>
+          updateScale({ chroma: convertChromaMode(chroma, m, scale.hue) })
+        }
+        className="col-span-full"
+      />
       <div className="col-span-full">
         <ChromaCurveChart
           scale={scale}
