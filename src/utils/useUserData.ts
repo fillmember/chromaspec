@@ -5,6 +5,7 @@ import { useAtom } from "jotai/react";
 import {
   deleteItemAtIndex,
   insertItemAtIndex,
+  moveItem,
   setItemAtIndex,
 } from "./arrayManipulation";
 import { useCallback } from "react";
@@ -37,6 +38,19 @@ export const useUserData = () => {
     (index: number) => setScales(deleteItemAtIndex(scales, index)),
     [scales, setScales],
   );
+  /** A new default scale at `index` (0 = first). */
+  const insertScale = useCallback(
+    (index: number) =>
+      setScales(insertItemAtIndex(scales, index, defaultScales[0])),
+    [scales, setScales],
+  );
+  const moveScale = useCallback(
+    (from: number, to: number) => {
+      if (from !== to && to >= 0 && to < scales.length)
+        setScales(moveItem(scales, from, to));
+    },
+    [scales, setScales],
+  );
   const duplicateScale = useCallback(
     (index: number) =>
       setScales(insertItemAtIndex(scales, index + 1, scales[index])),
@@ -47,6 +61,8 @@ export const useUserData = () => {
     updateScale,
     updateScales,
     addNewScale,
+    insertScale,
+    moveScale,
     deleteScale,
     duplicateScale,
   };

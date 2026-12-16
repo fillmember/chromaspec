@@ -28,6 +28,7 @@ import {
   MenuButton,
   MenuItem,
   MenuItems,
+  MenuSeparator,
   Popover,
   PopoverButton,
   PopoverPanel,
@@ -35,7 +36,7 @@ import {
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import * as icons from "lucide-react";
-import { useState } from "react";
+import { DOMAttributes, useState } from "react";
 import { ChromaCurveChart } from "./ChromaCurveChart";
 import { RadioGroup, RadioOption } from "./RadioGroup";
 import { HueSlider, Slider } from "./Slider";
@@ -57,17 +58,44 @@ export interface IRowScale {
  * One scale on the Scales page: its controls, then one cell per level. It
  * renders `display: contents`, so the cells line up with the page's grid.
  */
+/** What a scale's row can do to the list; absent moves are unavailable. */
+export interface RowActions {
+  deleteScale: () => void;
+  duplicateScale: () => void;
+  addAbove: () => void;
+  addBelow: () => void;
+  moveUp?: () => void;
+  moveDown?: () => void;
+}
+
 export function RowScale(
-  props: IRowScale & { deleteScale: () => void; duplicateScale: () => void },
+  props: IRowScale &
+    RowActions & {
+      /** Pointer handlers for the grip that drags the row to reorder it. */
+      grip: DOMAttributes<HTMLButtonElement>;
+      /** This row is being dragged. */
+      dragging?: boolean;
+    },
 ) {
-  const { scale, updateScale } = props;
+  const { scale, updateScale, grip, dragging } = props;
   return (
-    <div className="contents" role="row">
+    <div
+      className={clsx("contents", dragging && "[&>*]:opacity-40")}
+      role="row"
+    >
       <header
         className="col-span-full space-y-1 pb-1 pt-4 md:col-span-1 md:py-1 md:pr-4"
         role="rowheader"
       >
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            className="-ml-1 shrink-0 cursor-grab touch-none rounded p-0.5 text-zinc-300 hover:text-zinc-700 active:cursor-grabbing"
+            aria-label={`Drag to reorder ${scale.name}`}
+            {...grip}
+          >
+            <icons.GripVertical />
+          </button>
           <FieldName
             className={clsx(clsHeaderField, "min-w-0 flex-grow")}
             labelClassName="sr-only"
@@ -170,10 +198,15 @@ function ScaleMenu({
   scale,
   deleteScale,
   duplicateScale,
-}: IRowScale & { deleteScale: () => void; duplicateScale: () => void }) {
+  addAbove,
+  addBelow,
+  moveUp,
+  moveDown,
+}: IRowScale & RowActions) {
   const [confirming, setConfirming] = useState(false);
   const clsItem =
     "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-[focus]:bg-zinc-100";
+  const clsItemMove = clsx(clsItem, "data-[disabled]:opacity-40");
   return (
     <>
       <Menu>
@@ -186,8 +219,35 @@ function ScaleMenu({
         <MenuItems
           anchor="bottom end"
           transition
-          className="z-20 w-44 rounded-lg border bg-white p-1 text-sm shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
+          className="z-20 w-48 rounded-lg border bg-white p-1 text-sm shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
         >
+          <MenuItem>
+            <button className={clsItem} onClick={addAbove}>
+              <icons.BetweenHorizontalStart /> Add scale above
+            </button>
+          </MenuItem>
+          <MenuItem>
+            <button className={clsItem} onClick={addBelow}>
+              <icons.BetweenHorizontalEnd /> Add scale below
+            </button>
+          </MenuItem>
+          <MenuItem>
+            <button className={clsItem} onClick={duplicateScale}>
+              <icons.CopyPlus /> Duplicate
+            </button>
+          </MenuItem>
+          <MenuSeparator className="my-1 h-px bg-zinc-200" />
+          <MenuItem disabled={!moveUp}>
+            <button className={clsItemMove} onClick={moveUp}>
+              <icons.ArrowUp /> Move up
+            </button>
+          </MenuItem>
+          <MenuItem disabled={!moveDown}>
+            <button className={clsItemMove} onClick={moveDown}>
+              <icons.ArrowDown /> Move down
+            </button>
+          </MenuItem>
+          <MenuSeparator className="my-1 h-px bg-zinc-200" />
           <MenuItem>
             <button
               className={clsItem}
@@ -196,11 +256,6 @@ function ScaleMenu({
               }
             >
               <icons.Copy /> Copy SVG
-            </button>
-          </MenuItem>
-          <MenuItem>
-            <button className={clsItem} onClick={duplicateScale}>
-              <icons.CopyPlus /> Duplicate
             </button>
           </MenuItem>
           <MenuItem>
