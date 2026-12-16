@@ -120,7 +120,14 @@ export function LevelContrastTable({
                         }
                         onClick={() => onSelect(i, j)}
                       >
-                        {i === j ? "–" : (Math.floor(r * 10) / 10).toFixed(1)}
+                        <div
+                          className={clsx(
+                            "transition",
+                            isSelected && "scale-125",
+                          )}
+                        >
+                          {i === j ? "–" : (Math.floor(r * 10) / 10).toFixed(1)}
+                        </div>
                       </button>
                     </td>
                   );
