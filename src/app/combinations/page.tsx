@@ -1,28 +1,19 @@
 "use client";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
-import { Cell, ContrastPicker, Pair } from "@/components/ContrastPicker";
+import {
+  Cell,
+  ContrastPicker,
+  isPair,
+  Pair,
+} from "@/components/ContrastPicker";
 import { LevelContrastTable } from "@/components/LevelContrastTable";
+import { validatedJSONStorage } from "@/utils/validatedStorage";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp } from "lodash";
 import Link from "next/link";
-import { validatedJSONStorage } from "@/utils/validatedStorage";
 
-const isCell = (x: unknown): x is Cell =>
-  Array.isArray(x) &&
-  x.length === 2 &&
-  x.every((n) => Number.isInteger(n) && n >= 0);
-
-const isPair = (x: unknown): x is Pair =>
-  typeof x === "object" &&
-  x !== null &&
-  isCell((x as Pair).bg) &&
-  isCell((x as Pair).fg);
-
-// localStorage, like the other UI prefs: not part of shareable links. A
-// malformed stored value falls back to the default. Scales are stored by
-// index, so the page still clamps the pair to whatever exists.
 const atomPair = atomWithStorage<Pair>(
   "chromaspec-contrast-pair",
   { bg: [0, 1], fg: [0, 10] },

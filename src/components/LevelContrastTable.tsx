@@ -1,5 +1,3 @@
-"use client";
-
 import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 import clsx from "clsx";
 import { useMemo } from "react";

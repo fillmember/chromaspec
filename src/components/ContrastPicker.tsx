@@ -1,5 +1,3 @@
-"use client";
-
 import {
   ScaleDataWithComputedData,
   Swatch,
@@ -26,6 +24,17 @@ export interface Pair {
 }
 type Role = keyof Pair;
 type Mode = Role | "both";
+
+const isCell = (x: unknown): x is Cell =>
+  Array.isArray(x) &&
+  x.length === 2 &&
+  x.every((n) => Number.isInteger(n) && n >= 0);
+
+export const isPair = (x: unknown): x is Pair =>
+  typeof x === "object" &&
+  x !== null &&
+  isCell((x as Pair).bg) &&
+  isCell((x as Pair).fg);
 
 const other = (role: Role): Role => (role === "bg" ? "fg" : "bg");
 const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
