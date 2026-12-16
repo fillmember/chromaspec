@@ -5,12 +5,9 @@ import {
   chromaModeOf,
   multiplierMax,
   multiplierStep,
+  roundMultiplier,
   ScaleData,
 } from "@/atoms/userdata";
-
-/** The multiplier that reaches the wheel's outer ring (1.5 × unitR). */
-const wheelMax = (mode: ChromaMode) =>
-  mode === "legacy" ? 1.5 : multiplierMax(mode);
 import { MiniColorScales } from "@/components/MiniColorScales";
 import { FieldName } from "@/components/RowScale";
 import { Slider } from "@/components/Slider";
@@ -20,6 +17,10 @@ import { clampChroma, formatCss } from "culori";
 import { clamp, round } from "lodash";
 import { useMemo } from "react";
 import { useMeasure } from "react-use";
+
+/** The multiplier that reaches the wheel's outer ring (1.5 × unitR). */
+const wheelMax = (mode: ChromaMode) =>
+  mode === "legacy" ? 1.5 : multiplierMax(mode);
 
 const hues = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360];
 const fnHueToCSSLCHString = (hue: number, saturation = 1) =>
@@ -194,13 +195,21 @@ const ColorScale = (
       const {
         offset: [x, y],
       } = state;
+      const mode = chromaModeOf(props.chroma);
       const multiplier = clamp(
-        round(
-          (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-            (unitR * 1.5)) *
-            max,
-          3,
-        ),
+        mode === "legacy"
+          ? round(
+              (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
+                (unitR * 1.5)) *
+                max,
+              2,
+            )
+          : roundMultiplier(
+              (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
+                (unitR * 1.5)) *
+                max,
+              mode,
+            ),
         0,
         max,
       );

@@ -48,6 +48,12 @@ export const multiplierMax = (mode: ChromaMode) =>
 export const multiplierStep = (mode: ChromaMode) =>
   mode === "absolute" ? 0.005 : 0.01;
 
+/** Round a multiplier onto its mode's slider step. */
+export const roundMultiplier = (m: number, mode: ChromaMode) => {
+  const step = multiplierStep(mode);
+  return _.round(Math.round(m / step) * step, 3);
+};
+
 export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
 
 const finiteNumber = purify.Codec.custom<number>({
@@ -58,11 +64,22 @@ const finiteNumber = purify.Codec.custom<number>({
   encode: (input) => input,
 });
 
+// An unknown mode (a link from a newer version, or a typo) decodes as
+// legacy for that scale instead of failing the whole palette, which would
+// fall back to the default scales and overwrite the URL on the next edit.
+const storedModeCodec = purify.Codec.custom<StoredChromaMode | undefined>({
+  decode: (input) =>
+    purify.Right(
+      input === "absolute" || input === "relative" ? input : undefined,
+    ),
+  encode: (input) => input,
+});
+
 const chromaCodec = purify.Codec.interface({
   multiplier: purify.number,
   peak: purify.number,
   steepness: purify.number,
-  mode: purify.optional(purify.exactly("absolute", "relative")),
+  mode: purify.optional(storedModeCodec),
 });
 
 const scaleDataCodec = purify.Codec.interface({
@@ -205,13 +222,16 @@ export const convertChromaMode = (
   if (from === "legacy") {
     peak = _.round(1 - l, 2);
     // How far lightness moves per unit of legacy position, around the peak.
+    // The window is kept inside the levels (lightnessAt is flat past the
+    // first and last level), so it is one-sided at the ends.
     const dt = 0.5 / levels.length;
+    const last = (levels.length - 1) / levels.length;
+    const a = _.clamp(chroma.peak - dt, 0, last);
+    const b = _.clamp(chroma.peak + dt, 0, last);
     const slope =
-      Math.abs(
-        fromAxis.lightnessAt(chroma.peak + dt) -
-          fromAxis.lightnessAt(chroma.peak - dt),
-      ) /
-      (2 * dt);
+      b > a
+        ? Math.abs(fromAxis.lightnessAt(b) - fromAxis.lightnessAt(a)) / (b - a)
+        : 0;
     if (slope > 0)
       steepness = _.round(
         _.clamp(steepnessOf(varianceOf(steepness) * slope * slope), 0, 1),
@@ -226,7 +246,10 @@ export const convertChromaMode = (
     mode,
     peak,
     steepness,
-    multiplier: _.round(_.clamp(multiplier, 0, multiplierMax(mode)), 3),
+    multiplier: roundMultiplier(
+      _.clamp(multiplier, 0, multiplierMax(mode)),
+      mode,
+    ),
   };
 };
 
