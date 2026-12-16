@@ -59,13 +59,13 @@ export function RowScale(
       role="row"
     >
       <header
-        className="col-span-full space-y-1 pb-1 pt-4 md:col-span-1 md:py-1 md:pr-4"
+        className="col-span-full space-y-1 py-2.5 pr-2 md:col-span-1"
         role="rowheader"
       >
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="-ml-1 shrink-0 cursor-grab touch-none rounded p-0.5 text-zinc-300 hover:text-zinc-700 active:cursor-grabbing"
+            className="-ml-1 shrink-0 cursor-grab touch-none rounded p-0.5 text-zinc-500 hover:text-zinc-700 active:cursor-grabbing"
             aria-label={`Drag to reorder ${scale.name}`}
             {...grip}
           >
@@ -309,7 +309,10 @@ function ChromaPopover(props: IRowScale) {
   return (
     <Popover>
       <PopoverButton
-        className={clsx(clsHeaderField, "w-full data-[open]:bg-zinc-200")}
+        className={clsx(
+          clsHeaderField,
+          "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 hover:bg-zinc-100 data-[open]:bg-zinc-200",
+        )}
       >
         <span className="w-10 shrink-0 text-left">Chroma</span>
         <ChromaSparkline

@@ -27,8 +27,7 @@ import { Slider } from "./Slider";
  * Fields for editing one scale, shared by the Scales and Palette pages.
  */
 
-export const clsHeaderField =
-  "flex items-center gap-2 rounded-lg bg-zinc-100 hover:bg-zinc-50 px-2 py-1.5";
+export const clsHeaderField = "flex items-center gap-2 py-1";
 
 export interface IRowScaleField {
   scale: ScaleData;

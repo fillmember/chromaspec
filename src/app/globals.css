@@ -102,17 +102,10 @@
 @layer components {
   /* A colour swatch: background is set with `--swatch` */
   .swatch {
-    --swatch-text: clamp(
-      0,
-      (0.179 - (0.2126 * r + 0.7152 * g + 0.0722 * b)) * 1e6,
-      1
-    );
     background: var(--swatch);
-    /* Fallback color picking */
-    color: color(
-      from var(--swatch) srgb-linear var(--swatch-text) var(--swatch-text)
-        var(--swatch-text)
-    );
+    /* Fallback color picking: white below OKLCH lightness 0.6, else black.
+       An approximation of contrast-color()'s WCAG choice. */
+    color: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
   }
   @supports (color: contrast-color(red)) {
     .swatch {
