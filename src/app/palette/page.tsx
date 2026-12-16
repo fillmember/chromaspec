@@ -1,6 +1,16 @@
 "use client";
 
-import { multiplierMax, ScaleData } from "@/atoms/userdata";
+import {
+  ChromaMode,
+  chromaModeOf,
+  multiplierMax,
+  multiplierStep,
+  ScaleData,
+} from "@/atoms/userdata";
+
+/** The multiplier that reaches the wheel's outer ring (1.5 × unitR). */
+const wheelMax = (mode: ChromaMode) =>
+  mode === "legacy" ? 1.5 : multiplierMax(mode);
 import { MiniColorScales } from "@/components/MiniColorScales";
 import { FieldName } from "@/components/RowScale";
 import { Slider } from "@/components/Slider";
@@ -75,8 +85,12 @@ export default function PageInfo() {
                   </span>
                 }
                 min={0}
-                max={Math.min(1.5, multiplierMax(props.scale.chroma.mode))}
-                step={0.05}
+                max={wheelMax(chromaModeOf(props.scale.chroma))}
+                step={
+                  chromaModeOf(props.scale.chroma) === "legacy"
+                    ? 0.05
+                    : multiplierStep(chromaModeOf(props.scale.chroma))
+                }
                 value={props.scale.chroma.multiplier}
                 setValue={(multiplier) =>
                   props.updateScale({
@@ -169,8 +183,9 @@ const ColorScale = (
     bounds,
     updateScale,
   } = props;
+  const max = wheelMax(chromaModeOf(props.chroma));
   const rotation = hue - 90;
-  const r = unitR * chromaMultiplier;
+  const r = (unitR * 1.5 * chromaMultiplier) / max;
   const cx = originX + r * Math.cos(rotation * 0.0174533);
   const cy = originY + r * Math.sin(rotation * 0.0174533);
   const strokeWidth = 1;
@@ -181,12 +196,13 @@ const ColorScale = (
       } = state;
       const multiplier = clamp(
         round(
-          Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-            unitR,
-          2,
+          (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
+            (unitR * 1.5)) *
+            max,
+          3,
         ),
         0,
-        Math.min(1.5, multiplierMax(props.chroma.mode)),
+        max,
       );
       const theta = Math.atan2(y - originY, x - originX);
       const rotation = theta * 57.2958;

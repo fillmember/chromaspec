@@ -3,7 +3,10 @@
 import {
   chromaAt,
   chromaUnitAt,
-  lightnessAtPosition,
+  chromaModeOf,
+  curveAxis,
+  multiplierStep,
+  steepnessOf,
   multiplierMax,
   ScaleData,
   ScaleDataWithComputedData,
@@ -36,10 +39,6 @@ const COLORS = {
   p3Only: { fill: "fill-amber-50" },
   marker: { fill: "fill-white" },
 };
-
-/** Curvature (0–1) for a bell-curve variance; inverse of chromaAt's mapping. */
-const steepnessOf = (variance: number) =>
-  Math.log(variance / 0.001) / Math.log(1000);
 
 /**
  * The Curvature that makes the curve pass through chroma `c` at position
@@ -81,22 +80,25 @@ interface Props {
  */
 export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const { hue, chroma, swatches } = scale;
-  const count = levels.length;
   const uid = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  // x: curve position t (level i sits at t = i / count), one column per level.
-  const tMin = -0.5 / count;
-  const tMax = (count - 0.5) / count;
+  // x: curve position t. Absolute/relative modes put level n at n / 100, so
+  // the x axis is lightness; legacy mode gives each level an equal column.
+  const mode = chromaModeOf(chroma);
+  const axis = useMemo(() => curveAxis(mode, levels), [mode, levels]);
+  const { tMin, tMax, positions } = axis;
   const x = (t: number) => M.left + ((t - tMin) / (tMax - tMin)) * PLOT_W;
   const tFromX = (px: number) =>
     tMin + ((px - M.left) / PLOT_W) * (tMax - tMin);
 
-  const lightnessAt = (t: number) => lightnessAtPosition(levels, t);
+  const lightnessAt = axis.lightnessAt;
   const unitAt = (t: number) =>
-    chromaUnitAt(chroma.mode, lightnessAt(clamp(t, tMin, tMax)), hue);
-  const mMax = multiplierMax(chroma.mode);
+    chromaUnitAt(mode, lightnessAt(clamp(t, tMin, tMax)), hue);
+  const mMax = multiplierMax(mode);
+  const mStep = multiplierStep(mode);
+  const roundM = (m: number) => round(Math.round(m / mStep) * mStep, 3);
 
   const curve = useMemo(() => {
     const steps = 120;
@@ -104,9 +106,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       const t = tMin + (s / steps) * (tMax - tMin);
       return [t, chromaAt(chroma, t, lightnessAt(t), hue)] as [number, number];
     });
-    // lightnessAt only depends on levels/count
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chroma, hue, levels, tMin, tMax]);
+  }, [chroma, hue, lightnessAt, tMin, tMax]);
 
   // y: chroma. The scale grows to fit tall curves, but is frozen while
   // dragging so the handle doesn't run away from the pointer.
@@ -121,8 +121,8 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
   // Gamut limits, sampled between levels with lightness interpolated.
   const limits = useMemo(() => {
-    if (count === 0) return { p3: [], srgb: [] };
-    const steps = count * 8;
+    if (levels.length === 0) return { p3: [], srgb: [] };
+    const steps = 160;
     const p3: [number, number][] = [];
     const srgb: [number, number][] = [];
     for (let s = 0; s <= steps; s++) {
@@ -132,8 +132,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       srgb.push([t, maxChroma(l, hue, "rgb")]);
     }
     return { p3, srgb };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, levels, hue]);
+  }, [lightnessAt, hue, tMin, tMax]);
 
   const plot = (pts: [number, number][]) =>
     pts.map(([t, c]) => [x(t), y(c)] as [number, number]);
@@ -201,7 +200,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     setChroma({
       ...chroma,
       peak: round(clamp(grab.peak + dt, 0, 1), 2),
-      multiplier: round(clamp(grab.multiplier + dc / perUnit, 0, mMax), 2),
+      multiplier: roundM(clamp(grab.multiplier + dc / perUnit, 0, mMax)),
     });
   };
   const endDrag = () => {
@@ -264,11 +263,13 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     setChroma({
       ...chroma,
       peak: round(clamp(chroma.peak + d[0], 0, 1), 2),
-      multiplier: round(clamp(chroma.multiplier + d[1], 0, mMax), 2),
+      multiplier: roundM(
+        clamp(chroma.multiplier + d[1] * (mStep / 0.01), 0, mMax),
+      ),
     });
   };
 
-  if (count === 0)
+  if (levels.length === 0)
     return (
       <p className="text-sm text-zinc-500">
         Add a level to see the chroma curve.
@@ -368,7 +369,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
           {/* per-level output: where the curve was clamped, a stem shows by how much */}
           {swatches.map((s, i) => {
-            const cx = x(i / count);
+            const cx = x(positions[i]);
             const clamped = s.requestedChroma - s.oklch.c > 1e-4;
             return (
               <g key={s.level}>
@@ -416,7 +417,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         {levels.map((level, i) => (
           <text
             key={i}
-            x={x(i / count)}
+            x={x(positions[i])}
             y={H - M.bottom + 12}
             textAnchor="middle"
             fontSize="8"

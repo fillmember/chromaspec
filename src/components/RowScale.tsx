@@ -6,9 +6,11 @@ import {
 } from "@/atoms/applicationState";
 import {
   atomLevels,
-  ChromaMode,
+  chromaModeOf,
   convertChromaMode,
   multiplierMax,
+  multiplierStep,
+  StoredChromaMode,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -219,8 +221,8 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { scale, updateScale } = props;
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
-  const mode = chroma.mode ?? "absolute";
-  const modes: { value: ChromaMode; label: string; title: string }[] = [
+  const mode = chromaModeOf(chroma);
+  const modes: { value: StoredChromaMode; label: string; title: string }[] = [
     {
       value: "relative",
       label: "Gamut-relative",
@@ -229,7 +231,8 @@ export function ChromaCurveEditor(props: IRowScale) {
     {
       value: "absolute",
       label: "Absolute",
-      title: "Chroma is an OKLCH value, clamped where it leaves the gamut",
+      title:
+        "Multiplier is the peak OKLCH chroma, clamped where it leaves the gamut",
     },
   ];
   return (
@@ -239,6 +242,16 @@ export function ChromaCurveEditor(props: IRowScale) {
         aria-label="Chroma mode"
         className="col-span-full flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs"
       >
+        {mode === "legacy" && (
+          <span
+            role="radio"
+            aria-checked
+            title="From a link made before chroma modes. Pick a mode to convert; the curve is kept as close as possible."
+            className="rounded-md bg-white px-2.5 py-1 shadow-sm"
+          >
+            Legacy
+          </span>
+        )}
         {modes.map((m) => (
           <button
             key={m.value}
@@ -299,10 +312,16 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsOutput="text-right tabular-nums"
       />
       <Slider
-        label={mode === "relative" ? "Gamut share" : "Multiplier"}
+        label={
+          {
+            relative: "Gamut share",
+            absolute: "Peak chroma",
+            legacy: "Multiplier",
+          }[mode]
+        }
         min={0}
         max={multiplierMax(mode)}
-        step={0.01}
+        step={multiplierStep(mode)}
         value={chroma.multiplier}
         setValue={(newValue) =>
           updateScale({ chroma: { ...chroma, multiplier: newValue } })
