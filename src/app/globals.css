@@ -45,12 +45,6 @@
   }
 }
 
-/*
- * Site navigation: the current page sits on a dark highlight, and a light
- * one slides to the hovered link. Each highlight is anchored (CSS anchor
- * positioning) to one link at a time. With nothing hovered, the light one
- * rests, hidden, under the current page, so it slides out from there.
- */
 @layer components {
   .nav-link {
     @apply relative z-10 text-black transition-colors duration-200;
@@ -106,12 +100,7 @@
 }
 
 @layer components {
-  /*
-   * A colour swatch: background `--swatch`, and black or white text,
-   * whichever contrasts more with it (WCAG 2), as contrast-color() picks.
-   * The fallback works that out itself: WCAG luminance from the linear sRGB
-   * channels, stepped at 0.179, where black and white contrast equally.
-   */
+  /* A colour swatch: background is set with `--swatch` */
   .swatch {
     --swatch-text: clamp(
       0,
@@ -119,6 +108,7 @@
       1
     );
     background: var(--swatch);
+    /* Fallback color picking */
     color: color(
       from var(--swatch) srgb-linear var(--swatch-text) var(--swatch-text)
         var(--swatch-text)

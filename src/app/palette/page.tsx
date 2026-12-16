@@ -20,7 +20,7 @@ import {
   ChromaCurveEditor,
   clsHeaderField,
   FieldName,
-} from "@/components/RowScale";
+} from "@/components/ScaleFields";
 import { HueSlider } from "@/components/Slider";
 import {
   harmonies,
