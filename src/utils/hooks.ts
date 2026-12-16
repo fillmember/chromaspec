@@ -4,7 +4,6 @@
  * Generic React hooks. Keep this a leaf: import React only, nothing from
  * the app (hooks over atoms live next to their atoms).
  */
-
 import { useEffect, useRef, useState } from "react";
 
 /**

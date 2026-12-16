@@ -1,5 +1,10 @@
 "use client";
 
+import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
+import { useAtom } from "jotai";
+import * as icons from "lucide-react";
+import { ReactNode, Suspense } from "react";
+
 import {
   atomCSSVariables,
   atomJSONDesignTokens,
@@ -8,10 +13,6 @@ import {
 } from "@/atoms/userdata";
 import { MiniColorScales } from "@/components/MiniColorScales";
 import { SharableLink } from "@/components/SharableLink";
-import { Tab, TabGroup, TabList, TabPanel, TabPanels } from "@headlessui/react";
-import { useAtom } from "jotai";
-import * as icons from "lucide-react";
-import { ReactNode, Suspense } from "react";
 
 const clsTabButton =
   "px-2 py-1 hover:bg-zinc-200 data-[selected]:bg-zinc-900 data-[selected]:text-zinc-50";

@@ -26,7 +26,7 @@ pnpm dev       # next dev
 pnpm build     # next build (use this to verify everything compiles)
 pnpm check     # oxlint + prettier --check  (run before finishing)
 pnpm typecheck # tsc --noEmit (fast)
-pnpm format    # prettier -w .
+pnpm format    # prettier -w .  (also sorts imports)
 pnpm lint      # oxlint + next lint
 ```
 
@@ -113,6 +113,9 @@ wheel, harmony guides) · `/combinations`
 - Components reading computed colors take `ScaleDataWithComputedData`; editing
   components take the raw `ScaleData`.
 - Path alias `@/*` → `src/*`.
+- Imports are sorted by Prettier (`@ianvs/prettier-plugin-sort-imports`):
+  packages, then `@/` aliases, then relative paths. Run `pnpm format`
+  rather than ordering them by hand.
 - Mutating helpers use immer (`src/utils/array.ts`).
 
 ## Known sharp edges (don't reintroduce; fix carefully)

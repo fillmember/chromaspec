@@ -1,4 +1,14 @@
-import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
+import clsx from "clsx";
+import { clamp, round } from "lodash";
+import {
+  KeyboardEvent,
+  PointerEvent,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
+
 import {
   chromaAt,
   chromaModeOf,
@@ -10,17 +20,8 @@ import {
   requestedPeakChroma,
   steepnessOf,
 } from "@/atoms/chromaCurve";
+import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/color";
-import clsx from "clsx";
-import { clamp, round } from "lodash";
-import {
-  KeyboardEvent,
-  PointerEvent,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
 
 const W = 440;
 const H = 220;

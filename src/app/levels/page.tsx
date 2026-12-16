@@ -1,13 +1,14 @@
 "use client";
 
-import { atomLevels, defaultLevels } from "@/atoms/userdata";
-import { deleteItemAtIndex } from "@/utils/array";
 import { Input } from "@headlessui/react";
 import { formatCss } from "culori";
 import { produce } from "immer";
 import { useAtom } from "jotai/react";
 import sortedUniq from "lodash/sortedUniq";
 import * as icons from "lucide-react";
+
+import { atomLevels, defaultLevels } from "@/atoms/userdata";
+import { deleteItemAtIndex } from "@/utils/array";
 
 export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);

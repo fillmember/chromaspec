@@ -3,10 +3,11 @@
  * at n / 100), read as absolute OKLCH chroma or as a share of the gamut, and
  * how a scale sits relative to the P3 gamut.
  */
-import type { ScaleData, Swatch } from "@/atoms/userdata";
-import { clampToGamut, maxChroma } from "@/utils/color";
 import * as culori from "culori";
 import _ from "lodash";
+
+import type { ScaleData, Swatch } from "@/atoms/userdata";
+import { clampToGamut, maxChroma } from "@/utils/color";
 
 export type ChromaMode = "absolute" | "relative";
 

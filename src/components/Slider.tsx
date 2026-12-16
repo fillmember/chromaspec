@@ -1,7 +1,8 @@
 import { Field, Input, Label } from "@headlessui/react";
-import { hueColor, hueLinearGradient } from "@/utils/color";
 import clsx from "clsx";
 import { CSSProperties, ReactNode } from "react";
+
+import { hueColor, hueLinearGradient } from "@/utils/color";
 
 export const Slider = ({
   label,

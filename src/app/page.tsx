@@ -1,11 +1,12 @@
 "use client";
 
-import { allColors, atomLevels } from "@/atoms/userdata";
-import { RowScale } from "@/components/RowScale";
-import { useUserData } from "@/atoms/useUserData";
 import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, Fragment, PointerEvent, useRef, useState } from "react";
+
+import { allColors, atomLevels } from "@/atoms/userdata";
+import { useUserData } from "@/atoms/useUserData";
+import { RowScale } from "@/components/RowScale";
 
 export default function Page() {
   const {

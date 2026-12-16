@@ -1,23 +1,6 @@
 "use client";
 
 import {
-  atomLevels,
-  exportScalesAsSVG,
-  ScaleData,
-  ScaleDataWithComputedData,
-  Swatch,
-} from "@/atoms/userdata";
-import {
-  chromaModeOf,
-  convertChromaMode,
-  multiplierMax,
-  multiplierStep,
-  ChromaMode,
-  shownPeak,
-} from "@/atoms/chromaCurve";
-import { autoName } from "@/features/autoName";
-import { useCopy } from "@/utils/hooks";
-import {
   Button,
   Dialog,
   DialogPanel,
@@ -39,6 +22,25 @@ import clsx from "clsx";
 import { useAtom } from "jotai";
 import * as icons from "lucide-react";
 import { DOMAttributes, useState } from "react";
+
+import {
+  ChromaMode,
+  chromaModeOf,
+  convertChromaMode,
+  multiplierMax,
+  multiplierStep,
+  shownPeak,
+} from "@/atoms/chromaCurve";
+import {
+  atomLevels,
+  exportScalesAsSVG,
+  ScaleData,
+  ScaleDataWithComputedData,
+  Swatch,
+} from "@/atoms/userdata";
+import { autoName } from "@/features/autoName";
+import { useCopy } from "@/utils/hooks";
+
 import { ChromaCurveChart } from "./ChromaCurveChart";
 import { RadioGroup, RadioOption } from "./RadioGroup";
 import { HueSlider, Slider } from "./Slider";

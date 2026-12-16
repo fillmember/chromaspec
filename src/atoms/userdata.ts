@@ -1,13 +1,15 @@
-import { urlStorage } from "@/utils/storage";
 import * as culori from "culori";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import * as jsoncrush from "jsoncrush";
 import _ from "lodash";
 import * as purify from "purify-ts";
-import { defaultScales } from "./defaultScales";
-import { type ChromaMode, chromaAt, levelPosition } from "@/atoms/chromaCurve";
+
+import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
 import { clampToGamut } from "@/utils/color";
+import { urlStorage } from "@/utils/storage";
+
+import { defaultScales } from "./defaultScales";
 
 export interface ScaleData {
   name: string;

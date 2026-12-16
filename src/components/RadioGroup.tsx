@@ -1,4 +1,4 @@
-import { Radio, RadioGroup as HeadlessRadioGroup } from "@headlessui/react";
+import { RadioGroup as HeadlessRadioGroup, Radio } from "@headlessui/react";
 import clsx from "clsx";
 import { ReactNode } from "react";
 

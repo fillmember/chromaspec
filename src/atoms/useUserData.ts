@@ -1,15 +1,16 @@
 "use client";
 
-import { atomUserData, ScaleData } from "@/atoms/userdata";
 import { useAtom } from "jotai/react";
+import { useCallback } from "react";
+
+import { defaultScales } from "@/atoms/defaultScales";
+import { atomUserData, ScaleData } from "@/atoms/userdata";
 import {
   deleteItemAtIndex,
   insertItemAtIndex,
   moveItem,
   setItemAtIndex,
 } from "@/utils/array";
-import { useCallback } from "react";
-import { defaultScales } from "@/atoms/defaultScales";
 
 export const useUserData = () => {
   const [scales, setScales] = useAtom(atomUserData);
