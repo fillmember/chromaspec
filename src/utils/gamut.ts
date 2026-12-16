@@ -9,7 +9,7 @@ const CHROMA_CEILING = 0.5;
  * Round chroma *down*, so rounding can never push a clamped colour back
  * outside the gamut it was clamped to.
  */
-export const floorChroma = (c: number, digits = 5) => {
+const floorChroma = (c: number, digits = 5) => {
   const f = Math.pow(10, digits);
   return Math.floor(c * f) / f;
 };

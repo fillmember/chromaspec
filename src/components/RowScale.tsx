@@ -237,7 +237,7 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsLabel="col-span-2"
         clsField="contents"
         clsInput="col-span-5"
-        clsOutput="text-right font-mono"
+        clsOutput="text-right tabular-nums"
       />
       <Slider
         label="Curvature"
@@ -251,7 +251,7 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsLabel="col-span-2"
         clsField="contents"
         clsInput="col-span-5"
-        clsOutput="text-right font-mono"
+        clsOutput="text-right tabular-nums"
       />
       <Slider
         label="Multiplier"
@@ -265,7 +265,7 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsLabel="col-span-2"
         clsField="contents"
         clsInput="col-span-5"
-        clsOutput="text-right font-mono"
+        clsOutput="text-right tabular-nums"
       />
     </Fieldset>
   );
