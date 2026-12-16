@@ -104,10 +104,15 @@ export function ContrastPicker({
     setFocus(cell);
   };
 
-  // Dragging a marker moves that role, whatever the mode.
-  const drag = useRef<{ role: Role; from: string; moved: boolean } | null>(
-    null,
-  );
+  // Dragging a marker moves that role. In Both mode it moves both markers
+  // by the same offset, stopping where either would leave the grid.
+  const drag = useRef<{
+    role: Role;
+    both: boolean;
+    from: Cell;
+    start: Pair;
+    moved: boolean;
+  } | null>(null);
   const [dragging, setDragging] = useState<Role | null>(null);
   const suppressClick = useRef(false);
 
@@ -118,7 +123,13 @@ export function ContrastPicker({
     const preferred = effective(evt.shiftKey);
     const role: Role =
       isBG && isFG ? (preferred === "fg" ? "fg" : "bg") : isBG ? "bg" : "fg";
-    drag.current = { role, from: cellKey(cell), moved: false };
+    drag.current = {
+      role,
+      both: mode === "both",
+      from: cell,
+      start: pair,
+      moved: false,
+    };
     evt.currentTarget.setPointerCapture(evt.pointerId);
   };
   const onPointerMove = (evt: PointerEvent<HTMLElement>) => {
@@ -128,11 +139,31 @@ export function ContrastPicker({
       .elementFromPoint(evt.clientX, evt.clientY)
       ?.closest<HTMLElement>("[data-cell]");
     const key = target?.dataset.cell;
-    if (!key || (key === d.from && !d.moved)) return;
+    if (!key || (key === cellKey(d.from) && !d.moved)) return;
     d.moved = true;
     setDragging(d.role);
     const cell = key.split(",").map(Number) as Cell;
-    if (!sameCell(pair[d.role], cell)) setPair({ ...pair, [d.role]: cell });
+    if (!d.both) {
+      if (!sameCell(pair[d.role], cell)) setPair({ ...pair, [d.role]: cell });
+      return;
+    }
+    const { bg, fg } = d.start;
+    const ds = clamp(
+      cell[0] - d.from[0],
+      -Math.min(bg[0], fg[0]),
+      scales.length - 1 - Math.max(bg[0], fg[0]),
+    );
+    const dl = clamp(
+      cell[1] - d.from[1],
+      -Math.min(bg[1], fg[1]),
+      levels.length - 1 - Math.max(bg[1], fg[1]),
+    );
+    const next: Pair = {
+      bg: [bg[0] + ds, bg[1] + dl],
+      fg: [fg[0] + ds, fg[1] + dl],
+    };
+    if (!sameCell(next.bg, pair.bg) || !sameCell(next.fg, pair.fg))
+      setPair(next);
   };
   const onPointerUp = () => {
     if (drag.current?.moved) {
