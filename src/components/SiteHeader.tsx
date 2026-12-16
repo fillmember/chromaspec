@@ -4,10 +4,13 @@ import { Menu, MenuButton, MenuItem, MenuItems } from "@headlessui/react";
 import clsx from "clsx";
 import * as icons from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 
-const clsLink =
-  "px-2 -mx-0.5 text-black hover:bg-black hover:text-white rounded";
+const clsLink = (active: boolean) =>
+  clsx(
+    "rounded px-2 -mx-0.5",
+    active ? "bg-zinc-900 text-white" : "text-black hover:bg-zinc-200",
+  );
 
 const menuItems = [
   { label: "Levels", href: "/levels" },
@@ -20,6 +23,7 @@ const menuItems = [
 
 export const SiteHeader = () => {
   const searchParams = useSearchParams();
+  const pathname = usePathname();
   const fHRef = (pathname: string) => ({
     pathname,
     query: searchParams.toString(),
@@ -31,21 +35,31 @@ export const SiteHeader = () => {
       </h1>
       <nav className="col-span-full hidden font-mono md:flex">
         {menuItems.map(({ label, href }) => (
-          <Link className={clsLink} href={fHRef(href)} key={href}>
+          <Link
+            className={clsLink(pathname === href)}
+            aria-current={pathname === href ? "page" : undefined}
+            href={fHRef(href)}
+            key={href}
+          >
             {label}
           </Link>
         ))}
       </nav>
       <Menu>
         <MenuButton className="btn font-medium md:hidden">
-          <icons.Menu /> Menu
+          <icons.Menu />
+          {menuItems.find(({ href }) => href === pathname)?.label ?? "Menu"}
           <MenuItems
             anchor="bottom end"
             className="xs:-translate-x-8 grid transform gap-2 rounded-lg border bg-white p-4 [--anchor-gap:4px]"
           >
             {menuItems.map(({ label, href }) => (
               <MenuItem key={href}>
-                <Link className={clsx(clsLink, "py-2")} href={fHRef(href)}>
+                <Link
+                  className={clsx(clsLink(pathname === href), "py-2")}
+                  aria-current={pathname === href ? "page" : undefined}
+                  href={fHRef(href)}
+                >
                   {label}
                 </Link>
               </MenuItem>
