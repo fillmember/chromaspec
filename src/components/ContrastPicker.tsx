@@ -299,10 +299,6 @@ export function ContrastPicker({
             );
           })}
         </dl>
-        <p className="text-xs text-zinc-500">
-          WCAG 2 contrast of the worse of the P3 (CSS) and sRGB (HEX) pair,
-          rounded down, so a pair never shows as passing when it falls short.
-        </p>
       </div>
     </div>
   );
