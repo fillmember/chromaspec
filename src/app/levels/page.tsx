@@ -4,6 +4,7 @@ import { Input } from "@headlessui/react";
 import { formatCss } from "culori";
 import { produce } from "immer";
 import { useAtom } from "jotai/react";
+import round from "lodash/round";
 import sortedUniq from "lodash/sortedUniq";
 import * as icons from "lucide-react";
 
@@ -60,7 +61,8 @@ export default function PageLevels() {
 const Level = (props: { index: number; level: number }) => {
   const { index, level } = props;
   const [levels, setLevels] = useAtom(atomLevels);
-  const luminance = 100 - level;
+  // Rounded: subtracting a fractional level leaves float noise.
+  const luminance = round(100 - level, 3);
   return (
     <tr>
       <td>

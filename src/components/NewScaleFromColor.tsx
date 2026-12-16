@@ -9,6 +9,7 @@ import {
   Input,
   Label,
 } from "@headlessui/react";
+import { formatHex } from "culori";
 import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, FormEvent, useState } from "react";
@@ -21,6 +22,8 @@ import {
   levelForLightness,
   nearestLevel,
   scaleFromColor,
+  shortestLevel,
+  snapMatters,
 } from "@/features/scaleFromColor";
 
 const clsPrimary =
@@ -52,47 +55,139 @@ export function NewScaleFromColor() {
   );
 }
 
+/**
+ * Step one takes the hex code. Step two confirms: one option when a level
+ * already fits, otherwise a choice between adding a level and snapping.
+ */
 function ColorForm({ close }: { close: () => void }) {
   const [input, setInput] = useState("");
+  const [confirming, setConfirming] = useState(false);
   const [levels, setLevels] = useAtom(atomLevels);
   const { scales, addScale } = useUserData();
 
   const color = hexToOklch(input);
   const exact = color && levelForLightness(color.l);
-  const exists = exact !== undefined && levels.includes(exact);
   const nearest = exact === undefined ? undefined : nearestLevel(levels, exact);
+  const original = color && formatHex(color);
 
   /** The scale this colour makes at `level`, and its swatch there. */
   const build = (level: number) => {
-    const nextLevels = insertLevel(levels, level);
     const scale = scaleFromColor(
       color!,
       level,
       scales.map((s) => s.name),
     );
-    return {
-      scale,
-      nextLevels,
-      swatch: computeScale(scale, [level]).swatches[0],
-    };
+    return { scale, swatch: computeScale(scale, [level]).swatches[0] };
   };
 
   const create = (level: number) => {
-    const { scale, nextLevels } = build(level);
+    const nextLevels = insertLevel(levels, level);
     if (nextLevels !== levels) setLevels(nextLevels);
-    addScale(scale);
+    addScale(build(level).scale);
     close();
   };
 
-  // Enter creates straight away only when there is nothing to choose.
   const onSubmit = (evt: FormEvent) => {
     evt.preventDefault();
-    if (exists) create(exact);
+    if (color) setConfirming(true);
   };
 
-  const original = input.trim().replace(/^#?/, "#");
-  const snapped =
-    color && !exists && nearest !== undefined ? build(nearest) : undefined;
+  if (confirming && color && exact !== undefined) {
+    /** An existing level that is as good as a new one, so nothing to choose. */
+    const fits =
+      nearest !== undefined &&
+      !snapMatters(exact, nearest, original!, build(nearest).swatch.hex)
+        ? nearest
+        : undefined;
+    const shortest = shortestLevel(
+      exact,
+      (level) => build(level).swatch.hex === original,
+    );
+    const whole = Math.round(exact);
+    const options =
+      fits !== undefined
+        ? [
+            {
+              level: fits,
+              title: `Use level ${fits}`,
+              text:
+                build(fits).swatch.hex === original
+                  ? "This level gives exactly your color."
+                  : "Your color changes very slightly.",
+              action: "Create scale",
+            },
+          ]
+        : [
+            {
+              level: shortest,
+              title: `Add level ${shortest}`,
+              text: "The shortest level number that matches your color.",
+              action: "Add level and create",
+            },
+            // The same level twice would be no choice.
+            whole !== shortest && {
+              level: whole,
+              title: `Add level ${whole}`,
+              text: "A whole number. Compare the colors below.",
+              action: "Add level and create",
+            },
+            nearest !== undefined && {
+              level: nearest,
+              title: `Snap to level ${nearest}`,
+              text: "Uses the nearest level you already have.",
+              action: "Snap and create",
+            },
+          ].filter((option) => !!option);
+
+    return (
+      <div className="space-y-4">
+        <p className="text-sm text-zinc-600">
+          {fits === undefined
+            ? "No level has the lightness of "
+            : "A level already fits "}
+          <span className="font-mono">{original}</span> (
+          {(color.l * 100).toFixed(2)}%).
+          {fits === undefined && " A new level is added to every scale."}
+        </p>
+        {options.map(({ level, title, text, action }) => {
+          const { css, hex } = build(level).swatch;
+          return (
+            <section key={title} className="space-y-2 rounded-lg border p-3">
+              <h3 className="font-medium">{title}</h3>
+              <p className="text-sm text-zinc-600">{text}</p>
+              <div className="grid grid-cols-2 font-mono text-xs">
+                <Sample label="Original" css={original!} hex={original!} />
+                <Sample label={`Level ${level}`} css={css} hex={hex} />
+              </div>
+              <Button
+                type="button"
+                className={clsPrimary}
+                // Lets Enter confirm when there is only one thing to do.
+                autoFocus={options.length === 1}
+                onClick={() => create(level)}
+              >
+                {action}
+              </Button>
+            </section>
+          );
+        })}
+        <div className="flex justify-between gap-2">
+          <Button
+            type="button"
+            className="btn"
+            autoFocus={options.length > 1}
+            onClick={() => setConfirming(false)}
+          >
+            <icons.ArrowLeft />
+            Back
+          </Button>
+          <Button type="button" className="btn" onClick={close}>
+            Cancel
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
@@ -108,77 +203,36 @@ function ColorForm({ close }: { close: () => void }) {
             value={input}
             onChange={(evt) => setInput(evt.target.value)}
           />
+          {/* The native input is invisible so that no colour looks chosen
+              before there is one; clicking it opens the OS colour picker. */}
           <div
-            className="size-10 shrink-0 rounded-lg border"
-            style={{ background: color ? original : undefined }}
-            aria-hidden
-          />
+            className="relative size-10 shrink-0 rounded-lg border focus-within:ring-2 focus-within:ring-blue-500"
+            style={{ background: original }}
+          >
+            <input
+              type="color"
+              className="absolute inset-0 size-full cursor-pointer opacity-0"
+              aria-label="Pick a color"
+              title="Pick a color"
+              // It only takes #rrggbb; this matches the text placeholder.
+              value={original ?? "#3b82f6"}
+              onChange={(evt) => setInput(evt.target.value)}
+            />
+          </div>
         </div>
+        {/* Always one line tall, so typing never resizes the dialog. */}
+        <p className="h-5 text-sm text-zinc-600" aria-live="polite">
+          {!color && input.trim() && "Enter 3 or 6 hex digits."}
+        </p>
       </Field>
-
-      <p className="text-sm text-zinc-600" aria-live="polite">
-        {!color
-          ? input.trim() && "Enter 3 or 6 hex digits."
-          : `OKLCH lightness ${(color.l * 100).toFixed(2)}%, chroma ${(color.c ?? 0).toFixed(3)}, hue ${(color.h ?? 0).toFixed(1)}. ` +
-            (exists
-              ? `Level ${exact} has this lightness.`
-              : "No level has this lightness.")}
-      </p>
-
-      {color && !exists && (
-        <>
-          <section className="space-y-2 rounded-lg border p-3">
-            <h3 className="font-medium">Add level {exact}</h3>
-            <p className="text-sm text-zinc-600">
-              Keeps your color’s lightness. Every scale gets the new level.
-            </p>
-            <Button
-              type="button"
-              className={clsPrimary}
-              onClick={() => create(exact!)}
-            >
-              Add level and create
-            </Button>
-          </section>
-          {snapped && (
-            <section className="space-y-2 rounded-lg border p-3">
-              <h3 className="font-medium">Snap to level {nearest}</h3>
-              <p className="text-sm text-zinc-600">
-                Changes your color’s lightness to the nearest level.
-              </p>
-              <div className="grid grid-cols-2 font-mono text-xs">
-                <Sample
-                  label="Original"
-                  css={original}
-                  hex={original.toLowerCase()}
-                />
-                <Sample
-                  label={`Level ${nearest}`}
-                  css={snapped.swatch.css}
-                  hex={snapped.swatch.hex}
-                />
-              </div>
-              <Button
-                type="button"
-                className={clsPrimary}
-                onClick={() => create(nearest!)}
-              >
-                Snap and create
-              </Button>
-            </section>
-          )}
-        </>
-      )}
 
       <div className="flex justify-end gap-2">
         <Button type="button" className="btn" onClick={close}>
           Cancel
         </Button>
-        {(!color || exists) && (
-          <Button type="submit" className={clsPrimary} disabled={!exists}>
-            Create scale
-          </Button>
-        )}
+        <Button type="submit" className={clsPrimary} disabled={!color}>
+          Continue
+        </Button>
       </div>
     </form>
   );
@@ -195,7 +249,7 @@ function Sample({
 }) {
   return (
     <figure
-      className="swatch flex h-24 flex-col justify-end p-2"
+      className="swatch flex h-16 flex-col justify-end p-2"
       style={{ "--swatch": css } as CSSProperties}
     >
       <figcaption>{label}</figcaption>

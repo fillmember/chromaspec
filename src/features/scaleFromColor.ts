@@ -38,6 +38,30 @@ export const nearestLevel = (
 ): number | undefined =>
   _.minBy(levels.filter(Number.isFinite), (level) => Math.abs(level - target));
 
+/**
+ * `exact` at the fewest decimals for which `reproduces` still holds, so a new
+ * level is no longer than the colour needs. Falls back to `exact`.
+ */
+export const shortestLevel = (
+  exact: number,
+  reproduces: (level: number) => boolean,
+) => [0, 1, 2].map((d) => _.round(exact, d)).find(reproduces) ?? exact;
+
+/** Levels (lightness %) closer than this aren't worth a new one. */
+const SAME_LEVEL_BELOW = 1;
+
+/**
+ * Whether moving a colour from its own level to `nearest` changes it enough
+ * to ask about: not if the levels are under 1 apart, or the hex is unchanged.
+ */
+export const snapMatters = (
+  exact: number,
+  nearest: number,
+  originalHex: string,
+  snappedHex: string,
+) =>
+  Math.abs(exact - nearest) >= SAME_LEVEL_BELOW && originalHex !== snappedHex;
+
 /** `levels` with `level` placed before the first larger one. */
 export const insertLevel = (levels: number[], level: number) => {
   if (levels.includes(level)) return levels;
