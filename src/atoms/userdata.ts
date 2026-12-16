@@ -69,7 +69,7 @@ const scaleDataCodec = purify.Codec.interface({
 
 const arrEncoder = (x: number[]) => x.join("_");
 const arrDecode = (raw: string): purify.Either<string, number[]> =>
-  purify.array(finiteNumber).decode(raw.split("_").map((x) => parseInt(x)));
+  purify.array(finiteNumber).decode(raw.split("_").map((x) => parseFloat(x)));
 
 const objEncoder = (x: object) =>
   encodeURIComponent(jsoncrush.default.crush(JSON.stringify(x)));
@@ -168,19 +168,22 @@ const computeSwatch = (
   };
 };
 
+/** A scale with its swatches at `levels`. */
+export const computeScale = (
+  { name, hue, chroma }: ScaleData,
+  levels: number[],
+): ScaleDataWithComputedData => ({
+  name,
+  hue,
+  chroma,
+  swatches: levels.map((level) =>
+    computeSwatch(level, levelPosition(level), hue, chroma),
+  ),
+});
+
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
-  const userData = get(atomUserData);
-  return userData.map(({ name, hue, chroma }) => {
-    return {
-      name,
-      hue,
-      chroma,
-      swatches: levels.map((level) =>
-        computeSwatch(level, levelPosition(level), hue, chroma),
-      ),
-    };
-  });
+  return get(atomUserData).map((scale) => computeScale(scale, levels));
 });
 
 /* - - - - */
@@ -239,7 +242,10 @@ export const atomCSSVariables = atom<string>((get) => {
   return scales
     .flatMap((scale) =>
       scale.swatches.map(
-        (swatch) => `--color-${scale.name}-${swatch.level}: ${swatch.css};`,
+        (
+          swatch, // A "." is not allowed in a custom property name.
+        ) =>
+          `--color-${scale.name}-${String(swatch.level).replace(".", "_")}: ${swatch.css};`,
       ),
     )
     .join("\n");

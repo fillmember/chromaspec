@@ -72,7 +72,7 @@ const Level = (props: { index: number; level: number }) => {
           value={level}
           className="w-20 border p-2"
           onChange={(evt) => {
-            const newLevelValue = parseInt(evt.target.value);
+            const newLevelValue = parseFloat(evt.target.value);
             setLevels(
               produce<number[]>(levels, (draftState) => {
                 draftState[index] = newLevelValue;

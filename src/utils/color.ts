@@ -1,4 +1,4 @@
-import { clampChroma, formatCss, type Oklch } from "culori";
+import { clampChroma, converter, formatCss, type Oklch } from "culori";
 
 export type Gamut = "rgb" | "p3";
 
@@ -14,13 +14,31 @@ const floorChroma = (c: number, digits = 5) => {
   return Math.floor(c * f) / f;
 };
 
+const toRgb = converter("rgb");
+const toP3 = converter("p3");
+
+/** How far a channel (0–1) may overshoot: under half an 8-bit step. */
+const CHANNEL_TOLERANCE = 1e-3;
+
+/** Whether `color` is in `gamut`, give or take rounding. */
+const fitsChannels = (color: Oklch, gamut: Gamut) => {
+  const { r, g, b } = gamut === "rgb" ? toRgb(color) : toP3(color);
+  return [r, g, b].every(
+    (x) => x >= -CHANNEL_TOLERANCE && x <= 1 + CHANNEL_TOLERANCE,
+  );
+};
+
 /**
  * Reduce chroma (keeping OKLCH lightness and hue) until the colour fits in
  * `gamut`. Unlike per-channel RGB clipping, this keeps perceived lightness,
  * which is what the WCAG contrast numbers depend on.
  */
 export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
-  const clamped = clampChroma(color, "oklch", gamut) as Oklch;
+  // Near blue the gamut boundary folds back on itself, so clamping a colour
+  // that is only a rounding error outside can cut far more chroma than needed.
+  const clamped = fitsChannels(color, gamut)
+    ? color
+    : (clampChroma(color, "oklch", gamut) as Oklch);
   return {
     mode: "oklch",
     l: clamped.l,

@@ -6,6 +6,7 @@ import { CSSProperties, Fragment, PointerEvent, useRef, useState } from "react";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
+import { NewScaleFromColor } from "@/components/NewScaleFromColor";
 import { RowScale } from "@/components/RowScale";
 
 export default function Page() {
@@ -107,11 +108,12 @@ export default function Page() {
           </Fragment>
         ))}
         {dropLine(data.length)}
-        <div className="col-span-full pt-3 md:col-span-1 md:pr-4">
-          <button className="btn w-full justify-center" onClick={addNewScale}>
+        <div className="col-span-full flex flex-wrap gap-2 pt-3">
+          <button className="btn" onClick={addNewScale}>
             <icons.Plus />
             Add scale
           </button>
+          <NewScaleFromColor />
         </div>
       </div>
     </div>

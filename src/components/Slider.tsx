@@ -57,6 +57,8 @@ export const HueSlider = ({
   <Slider
     label="Hue"
     {...props}
+    // Hues taken from a colour have decimals; the slider works in degrees.
+    value={Math.round(props.value)}
     min={0}
     max={360}
     step={1}
