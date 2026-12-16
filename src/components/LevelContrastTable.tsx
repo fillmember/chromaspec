@@ -49,7 +49,7 @@ export function LevelContrastTable({
 
   return (
     <section className="space-y-3">
-      <h3 className="text-lg font-medium">Contrast chart</h3>
+      <h3 className="sr-only">Contrast chart</h3>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse font-mono text-xs tabular-nums">
           <thead>
