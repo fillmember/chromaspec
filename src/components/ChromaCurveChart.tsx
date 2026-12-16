@@ -2,15 +2,15 @@
 
 import {
   chromaAt,
-  chromaUnitAt,
   chromaModeOf,
+  chromaUnitAt,
   levelPosition,
   lightnessAt,
-  multiplierStep,
-  steepnessOf,
   multiplierMax,
+  multiplierStep,
   ScaleData,
   ScaleDataWithComputedData,
+  steepnessOf,
 } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/gamut";
 import clsx from "clsx";
@@ -155,9 +155,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       : undefined;
   };
 
-  // The handle moves by how far the pointer moved, not to where it is, so
-  // grabbing it off-centre (or where it is drawn clamped at the edge) does
-  // not make it jump.
   const handleGrab = useRef<{
     x: number;
     y: number;
@@ -183,7 +180,8 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     const pt = toSvgPoint(evt);
     if (!grab || !pt || !evt.currentTarget.hasPointerCapture(evt.pointerId))
       return;
-    // Horizontal moves the peak, vertical the multiplier, independently.
+    // Horizontal: moves the peak.
+    // Vertical: moves the multiplier.
     // The vertical scale is fixed at grab time so a gamut-relative handle
     // near the black/white ends (where the unit is ~0) can't snap or reset.
     const dt = tFromX(pt.x) - tFromX(grab.x);
@@ -201,8 +199,8 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     setDragging(false);
   };
 
-  // Dragging the curve itself sets Curvature: the curve is re-shaped so it
-  // passes through the pointer at the position where it was grabbed.
+  // Dragging the curve adjusts Curvature - reshape the curve so it
+  // passes through the cursor at where it is grabbed.
   const curveGrab = useRef<{
     t: number;
     y: number;
