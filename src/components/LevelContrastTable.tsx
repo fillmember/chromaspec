@@ -115,7 +115,11 @@ export function LevelContrastTable({
                             : undefined
                         }
                         aria-current={isSelected || undefined}
-                        aria-label={`Background ${level}, text ${levels[j]}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`}
+                        aria-label={
+                          i === j
+                            ? `Background and text ${level}: same level`
+                            : `Background ${level}, text ${levels[j]}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`
+                        }
                         onClick={() => onSelect(i, j)}
                       >
                         {i === j ? "–" : (Math.floor(r * 10) / 10).toFixed(1)}

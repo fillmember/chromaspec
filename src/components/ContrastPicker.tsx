@@ -44,18 +44,27 @@ const MODES: { value: Mode; label: string; icon: ReactNode }[] = [
   { value: "both", label: "Both", icon: <IconBoth /> },
 ];
 
-/** Tracks whether Shift is held anywhere on the page. */
+/**
+ * Tracks whether Shift is held anywhere on the page. Pointer events refresh
+ * it too, so a Shift keyup the OS swallows (e.g. a screenshot shortcut)
+ * doesn't leave it stuck.
+ */
 function useShiftKey() {
   const [shift, setShift] = useState(false);
   useEffect(() => {
-    const onKey = (evt: globalThis.KeyboardEvent) => setShift(evt.shiftKey);
+    const sync = (evt: globalThis.KeyboardEvent | globalThis.PointerEvent) =>
+      setShift(evt.shiftKey);
     const reset = () => setShift(false);
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("keyup", onKey);
+    window.addEventListener("keydown", sync);
+    window.addEventListener("keyup", sync);
+    window.addEventListener("pointermove", sync);
+    window.addEventListener("pointerdown", sync);
     window.addEventListener("blur", reset);
     return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("keyup", onKey);
+      window.removeEventListener("keydown", sync);
+      window.removeEventListener("keyup", sync);
+      window.removeEventListener("pointermove", sync);
+      window.removeEventListener("pointerdown", sync);
       window.removeEventListener("blur", reset);
     };
   }, []);
@@ -85,7 +94,16 @@ export function ContrastPicker({
     mode === "both" || !shiftKey ? mode : other(mode);
   const shownMode = effective(shift);
 
-  const [focus, setFocus] = useState<Cell>(pair.bg);
+  // The roving tab stop. Until the user moves it, it follows the background
+  // marker (the stored pair only arrives after hydration); it is clamped in
+  // case the grid shrinks.
+  const [focusState, setFocus] = useState<Cell | null>(null);
+  const focus: Cell = focusState
+    ? [
+        Math.min(focusState[0], scales.length - 1),
+        Math.min(focusState[1], levels.length - 1),
+      ]
+    : pair.bg;
   const gridRef = useRef<HTMLDivElement>(null);
   const focusCell = (cell: Cell) => {
     setFocus(cell);
@@ -176,7 +194,9 @@ export function ContrastPicker({
 
   const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
     if (suppressClick.current) return;
-    pick(cell, evt.shiftKey || shift);
+    // A pointer click carries its own modifier state; only a click from the
+    // keyboard (detail 0: Enter/Space) relies on the tracked Shift.
+    pick(cell, evt.detail > 0 ? evt.shiftKey : evt.shiftKey || shift);
   };
 
   const onKeyDown = (evt: KeyboardEvent<HTMLElement>, [s, l]: Cell) => {
@@ -290,7 +310,7 @@ export function ContrastPicker({
               key={m.value}
               type="button"
               role="radio"
-              aria-checked={shownMode === m.value}
+              aria-checked={mode === m.value}
               className={clsx(
                 "flex items-center justify-center gap-2 px-3 py-2 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-zinc-900",
                 shownMode === m.value

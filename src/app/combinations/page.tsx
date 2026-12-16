@@ -10,10 +10,20 @@ import Link from "next/link";
 
 // localStorage, like the other UI prefs: not part of shareable links.
 // Scales are stored by index, so this is clamped to whatever exists.
-const atomPair = atomWithStorage<Pair>("chromaspec-contrast-pair", {
-  bg: [0, 1],
-  fg: [0, 10],
-});
+const defaultPair: Pair = { bg: [0, 1], fg: [0, 10] };
+const atomPair = atomWithStorage<Pair>("chromaspec-contrast-pair", defaultPair);
+
+// localStorage is not validated by jotai; a malformed value (a hand edit,
+// an older shape) falls back to the default instead of crashing the page.
+const isCell = (x: unknown): x is Cell =>
+  Array.isArray(x) &&
+  x.length === 2 &&
+  x.every((n) => Number.isInteger(n) && n >= 0);
+const isPair = (x: unknown): x is Pair =>
+  typeof x === "object" &&
+  x !== null &&
+  isCell((x as Pair).bg) &&
+  isCell((x as Pair).fg);
 
 export default function PageCombinations() {
   const [scales] = useAtom(allColors);
@@ -35,7 +45,9 @@ export default function PageCombinations() {
     clamp(s, 0, scales.length - 1),
     clamp(l, 0, levels.length - 1),
   ];
-  const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
+  const pair: Pair = isPair(stored)
+    ? { bg: fit(stored.bg), fg: fit(stored.fg) }
+    : { bg: fit(defaultPair.bg), fg: fit(defaultPair.fg) };
 
   return (
     <div className="my-8 space-y-12">
