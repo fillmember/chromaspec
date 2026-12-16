@@ -49,6 +49,10 @@ export default function PageCombinations() {
         scales={scales}
         levels={levels}
         selected={[pair.bg[1], pair.fg[1]]}
+        selectedColors={{
+          bg: scales[pair.bg[0]].swatches[pair.bg[1]].css,
+          fg: scales[pair.fg[0]].swatches[pair.fg[1]].css,
+        }}
         onSelect={(bgLevel, fgLevel) =>
           setPair({
             bg: [pair.bg[0], bgLevel],

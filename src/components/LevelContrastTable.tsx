@@ -22,12 +22,15 @@ export function LevelContrastTable({
   scales,
   levels,
   selected,
+  selectedColors,
   onSelect,
 }: {
   scales: ScaleDataWithComputedData[];
   levels: number[];
   /** [background level index, text level index] of the current pair. */
   selected: [number, number];
+  /** CSS colours of the current pair; the selected cell is painted with them. */
+  selectedColors: { bg: string; fg: string };
   onSelect: (bgLevel: number, fgLevel: number) => void;
 }) {
   const worst = useMemo(
@@ -59,8 +62,10 @@ export function LevelContrastTable({
                   key={j}
                   scope="col"
                   className={clsx(
-                    "p-1 font-normal",
-                    j === selected[1] ? "text-zinc-900" : "text-zinc-500",
+                    "p-1",
+                    j === selected[1]
+                      ? "bg-zinc-900 font-bold text-white"
+                      : "font-normal text-zinc-500",
                   )}
                 >
                   {level}
@@ -74,8 +79,10 @@ export function LevelContrastTable({
                 <th
                   scope="row"
                   className={clsx(
-                    "p-1 text-left font-normal",
-                    i === selected[0] ? "text-zinc-900" : "text-zinc-500",
+                    "p-1 text-left",
+                    i === selected[0]
+                      ? "bg-zinc-900 font-bold text-white"
+                      : "font-normal text-zinc-500",
                   )}
                 >
                   {level}
@@ -84,15 +91,30 @@ export function LevelContrastTable({
                   const r = worst[i][j];
                   const isSelected = i === selected[0] && j === selected[1];
                   return (
-                    <td key={j} className="border border-white p-0">
+                    <td
+                      key={j}
+                      className={clsx(
+                        "border border-white p-0",
+                        isSelected && "relative z-10",
+                      )}
+                    >
                       <button
                         type="button"
                         className={clsx(
                           "block w-full px-1 py-2 text-center",
-                          tier(r),
-                          isSelected &&
-                            "shadow-[inset_0_0_0_2px_white,inset_0_0_0_4px_#18181b]",
+                          isSelected
+                            ? "text-sm font-bold outline outline-[3px] outline-zinc-900"
+                            : tier(r),
                         )}
+                        style={
+                          isSelected
+                            ? {
+                                background: selectedColors.bg,
+                                color: selectedColors.fg,
+                              }
+                            : undefined
+                        }
+                        aria-current={isSelected || undefined}
                         aria-label={`Background ${level}, text ${levels[j]}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`}
                         onClick={() => onSelect(i, j)}
                       >
