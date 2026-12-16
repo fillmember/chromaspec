@@ -6,6 +6,7 @@ import {
   ScaleDataWithComputedData,
 } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/gamut";
+import clsx from "clsx";
 import { clamp, round } from "lodash";
 import {
   KeyboardEvent,
@@ -26,12 +27,15 @@ const M = { top: 10, right: 10, bottom: 26, left: 34 };
 const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
-const COLOR = {
-  curve: "#18181b", // zinc-900
-  p3: "#e11d48", // rose-600
-  srgb: "#d97706", // amber-600
-  grid: "#e4e4e7", // zinc-200
-  axis: "#71717a", // zinc-500
+const COLORS = {
+  curve: { stroke: "stroke-zinc-900", fill: "fill-zinc-900" },
+  p3: { stroke: "stroke-rose-600", fill: "fill-rose-600" },
+  srgb: { stroke: "stroke-amber-600", fill: "fill-amber-600" },
+  grid: { stroke: "stroke-zinc-200", fill: "fill-zinc-200" },
+  axis: { stroke: "stroke-zinc-500", fill: "fill-zinc-500" },
+  hatch: { stroke: "stroke-rose-200", fill: "fill-rose-50" },
+  p3Only: { fill: "fill-amber-50" },
+  marker: { fill: "fill-white" },
 };
 
 /** Curvature (0–1) for a bell-curve variance; inverse of chromaAt's mapping. */
@@ -282,13 +286,13 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
             patternUnits="userSpaceOnUse"
             patternTransform="rotate(45)"
           >
-            <rect width="6" height="6" fill="#fff1f2" />
+            <rect width="6" height="6" className={COLORS.hatch.fill} />
             <line
               x1="0"
               y1="0"
               x2="0"
               y2="6"
-              stroke="#fecdd3"
+              className={COLORS.hatch.stroke}
               strokeWidth="2"
             />
           </pattern>
@@ -302,7 +306,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
               x2={W - M.right}
               y1={y(c)}
               y2={y(c)}
-              stroke={COLOR.grid}
+              className={COLORS.grid.stroke}
               strokeWidth="0.75"
             />
             <text
@@ -311,8 +315,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
               textAnchor="end"
               dominantBaseline="middle"
               fontSize="7.5"
-              fill={COLOR.axis}
-              className="font-mono"
+              className={clsx(COLORS.axis.fill, "font-mono")}
             >
               {c.toFixed(1)}
             </text>
@@ -328,24 +331,29 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
               toPath(plot([...limits.p3].reverse())).replace("M", "L") +
               "Z"
             }
-            fill="#fffbeb"
+            className={COLORS.p3Only.fill}
           />
 
           {/* gamut limits */}
           <path
             d={srgbPath}
             fill="none"
-            stroke={COLOR.srgb}
+            className={COLORS.srgb.stroke}
             strokeWidth="0.75"
             strokeDasharray="4 3"
           />
-          <path d={p3Path} fill="none" stroke={COLOR.p3} strokeWidth="0.75" />
+          <path
+            d={p3Path}
+            fill="none"
+            className={COLORS.p3.stroke}
+            strokeWidth="0.75"
+          />
 
           {/* the requested curve */}
           <path
             d={curvePath}
             fill="none"
-            stroke={COLOR.curve}
+            className={COLORS.curve.stroke}
             strokeWidth="1.25"
           />
 
@@ -362,7 +370,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                       x2={cx}
                       y1={y(Math.min(s.requestedChroma, cMax))}
                       y2={y(s.oklch.c)}
-                      stroke={COLOR.p3}
+                      className={COLORS.p3.stroke}
                       strokeWidth="0.75"
                       strokeDasharray="2 2"
                     />
@@ -370,8 +378,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                       cx={cx}
                       cy={y(s.requestedChroma)}
                       r="2"
-                      fill="white"
-                      stroke={COLOR.curve}
+                      className={clsx(COLORS.marker.fill, COLORS.curve.stroke)}
                       strokeWidth="0.75"
                     />
                   </>
@@ -381,7 +388,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                   cy={y(s.oklch.c)}
                   r="4"
                   fill={s.css}
-                  stroke={clamped ? COLOR.p3 : COLOR.curve}
+                  className={clamped ? COLORS.p3.stroke : COLORS.curve.stroke}
                   strokeWidth="0.75"
                 >
                   <title>
@@ -404,8 +411,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
             y={H - M.bottom + 12}
             textAnchor="middle"
             fontSize="8"
-            fill={COLOR.axis}
-            className="font-mono"
+            className={clsx("font-mono", COLORS.axis.fill)}
           >
             {level}
           </text>
@@ -415,7 +421,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           x2={W - M.right}
           y1={y(0)}
           y2={y(0)}
-          stroke={COLOR.axis}
+          className={COLORS.axis.stroke}
           strokeWidth="0.75"
         />
 
@@ -443,7 +449,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           x2={handleX}
           y1={handleY}
           y2={y(0)}
-          stroke={COLOR.curve}
+          className={COLORS.curve.stroke}
           strokeOpacity="0.3"
           strokeDasharray="3 3"
         />
@@ -468,17 +474,24 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
             cx={handleX}
             cy={handleY}
             r="5"
-            fill="white"
-            stroke={COLOR.curve}
+            className={clsx(COLORS.marker.fill, COLORS.curve.stroke)}
             strokeWidth="1.25"
           />
         </g>
       </svg>
 
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-        <LegendLine color={COLOR.curve} width={1.25} label="Requested" />
-        <LegendLine color={COLOR.p3} label="P3 limit (CSS)" />
-        <LegendLine color={COLOR.srgb} dashed label="sRGB limit (HEX)" />
+        <LegendLine
+          strokeColor={COLORS.curve.stroke}
+          width={1.25}
+          label="Requested"
+        />
+        <LegendLine strokeColor={COLORS.p3.stroke} label="P3 limit (CSS)" />
+        <LegendLine
+          strokeColor={COLORS.srgb.stroke}
+          dashed
+          label="sRGB limit (HEX)"
+        />
         <span className="ml-auto font-mono">
           {clippedP3 === 0 && clippedSRGB === 0
             ? "all in gamut"
@@ -490,12 +503,12 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 }
 
 const LegendLine = ({
-  color,
+  strokeColor,
   label,
   dashed,
   width = 1,
 }: {
-  color: string;
+  strokeColor: string;
   label: string;
   dashed?: boolean;
   width?: number;
@@ -507,7 +520,7 @@ const LegendLine = ({
         x2="18"
         y1="3"
         y2="3"
-        stroke={color}
+        className={strokeColor}
         strokeWidth={width}
         strokeDasharray={dashed ? "4 3" : undefined}
       />
