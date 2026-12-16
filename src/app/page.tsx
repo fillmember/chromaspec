@@ -1,70 +1,53 @@
 "use client";
 
-import {
-  atomDataPointVisibility,
-  uiDataEnumViewDataPoint,
-} from "@/atoms/applicationState";
-import { allColors } from "@/atoms/userdata";
+import { allColors, atomLevels } from "@/atoms/userdata";
 import { RowScale } from "@/components/RowScale";
 import { useUserData } from "@/utils/useUserData";
-import { Field, Fieldset, Input, Label, Legend } from "@headlessui/react";
 import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
+import { CSSProperties } from "react";
 
 export default function Page() {
-  const [dataPointVisibility, setDataPointVisibility] = useAtom(
-    atomDataPointVisibility,
-  );
-  const { addNewScale, updateScale, deleteScale } = useUserData();
+  const { addNewScale, updateScale, deleteScale, duplicateScale } =
+    useUserData();
   const [data] = useAtom(allColors);
+  const [levels] = useAtom(atomLevels);
   return (
-    <>
-      <section className="mb-2 flex max-w-full flex-wrap items-center justify-between gap-4 overflow-auto">
-        <div className="flex items-center gap-2">
-          <button className="btn" onClick={addNewScale}>
-            <icons.PlusCircle />
-            add scale
-          </button>
-        </div>
-        <Fieldset className="flex flex-grow items-center justify-between gap-3 text-sm md:justify-end md:text-base">
-          <Legend>
-            <icons.Eye />
-          </Legend>
-          {uiDataEnumViewDataPoint.map(({ type, label }) => {
-            const checked = dataPointVisibility.includes(type);
-            return (
-              <Field className="flex items-center gap-1 leading-4" key={type}>
-                <Input
-                  type="checkbox"
-                  checked={checked}
-                  onChange={(evt) => {
-                    if (evt.target.checked) {
-                      setDataPointVisibility([...dataPointVisibility, type]);
-                    } else {
-                      setDataPointVisibility(
-                        dataPointVisibility.filter((item) => item !== type),
-                      );
-                    }
-                  }}
-                />
-                <Label>{label}</Label>
-              </Field>
-            );
-          })}
-        </Fieldset>
-      </section>
-      <section className="space-y-4">
-        {data.map((scale, index) => {
-          return (
+    <div className="my-6 space-y-4">
+      <div className="overflow-x-auto">
+        <div
+          role="table"
+          aria-label="Scales"
+          className="grid grid-cols-[repeat(var(--n),minmax(0,1fr))] gap-px md:grid-cols-[15rem_repeat(var(--n),minmax(4rem,1fr))]"
+          style={{ "--n": levels.length } as CSSProperties}
+        >
+          <div className="contents" role="row">
+            <div className="max-md:hidden" />
+            {levels.map((level) => (
+              <div
+                key={level}
+                role="columnheader"
+                className="pb-1 text-center font-mono text-xs text-zinc-500 md:text-sm"
+              >
+                {level}
+              </div>
+            ))}
+          </div>
+          {data.map((scale, index) => (
             <RowScale
               key={index}
               scale={scale}
               updateScale={(partialData) => updateScale(index, partialData)}
               deleteScale={() => deleteScale(index)}
+              duplicateScale={() => duplicateScale(index)}
             />
-          );
-        })}
-      </section>
-    </>
+          ))}
+        </div>
+      </div>
+      <button className="btn" onClick={addNewScale}>
+        <icons.Plus />
+        Add scale
+      </button>
+    </div>
   );
 }

@@ -2,7 +2,11 @@
 
 import { atomUserData, ScaleData } from "@/atoms/userdata";
 import { useAtom } from "jotai/react";
-import { deleteItemAtIndex, setItemAtIndex } from "./arrayManipulation";
+import {
+  deleteItemAtIndex,
+  insertItemAtIndex,
+  setItemAtIndex,
+} from "./arrayManipulation";
 import { useCallback } from "react";
 import { defaultScales } from "@/atoms/defaultScales";
 
@@ -21,5 +25,10 @@ export const useUserData = () => {
     (index: number) => setScales(deleteItemAtIndex(scales, index)),
     [scales, setScales],
   );
-  return { scales, updateScale, addNewScale, deleteScale };
+  const duplicateScale = useCallback(
+    (index: number) =>
+      setScales(insertItemAtIndex(scales, index + 1, scales[index])),
+    [scales, setScales],
+  );
+  return { scales, updateScale, addNewScale, deleteScale, duplicateScale };
 };
