@@ -10,7 +10,7 @@ import {
   convertChromaMode,
   multiplierMax,
   multiplierStep,
-  StoredChromaMode,
+  ChromaMode,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -222,7 +222,7 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
   const mode = chromaModeOf(chroma);
-  const modes: { value: StoredChromaMode; label: string; title: string }[] = [
+  const modes: { value: ChromaMode; label: string; title: string }[] = [
     {
       value: "relative",
       label: "Gamut-relative",
@@ -242,16 +242,6 @@ export function ChromaCurveEditor(props: IRowScale) {
         aria-label="Chroma mode"
         className="col-span-full flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs"
       >
-        {mode === "legacy" && (
-          <span
-            role="radio"
-            aria-checked
-            title="From a link made before chroma modes. Pick a mode to convert; the curve is kept as close as possible."
-            className="rounded-md bg-white px-2.5 py-1 shadow-sm"
-          >
-            Legacy
-          </span>
-        )}
         {modes.map((m) => (
           <button
             key={m.value}
@@ -268,7 +258,7 @@ export function ChromaCurveEditor(props: IRowScale) {
             onClick={() =>
               mode !== m.value &&
               updateScale({
-                chroma: convertChromaMode(chroma, m.value, levels, scale.hue),
+                chroma: convertChromaMode(chroma, m.value, scale.hue),
               })
             }
           >
@@ -316,7 +306,6 @@ export function ChromaCurveEditor(props: IRowScale) {
           {
             relative: "Gamut share",
             absolute: "Peak chroma",
-            legacy: "Multiplier",
           }[mode]
         }
         min={0}

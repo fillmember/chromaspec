@@ -4,7 +4,8 @@ import {
   chromaAt,
   chromaUnitAt,
   chromaModeOf,
-  curveAxis,
+  levelPosition,
+  lightnessAt,
   multiplierStep,
   steepnessOf,
   multiplierMax,
@@ -84,16 +85,15 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  // x: curve position t. Absolute/relative modes put level n at n / 100, so
-  // the x axis is lightness; legacy mode gives each level an equal column.
+  // x: curve position t. Level n sits at n / 100, so the x axis is lightness.
   const mode = chromaModeOf(chroma);
-  const axis = useMemo(() => curveAxis(mode, levels), [mode, levels]);
-  const { tMin, tMax, positions } = axis;
+  const tMin = 0;
+  const tMax = 1;
+  const positions = levels.map(levelPosition);
   const x = (t: number) => M.left + ((t - tMin) / (tMax - tMin)) * PLOT_W;
   const tFromX = (px: number) =>
     tMin + ((px - M.left) / PLOT_W) * (tMax - tMin);
 
-  const lightnessAt = axis.lightnessAt;
   const unitAt = (t: number) =>
     chromaUnitAt(mode, lightnessAt(clamp(t, tMin, tMax)), hue);
   const mMax = multiplierMax(mode);
@@ -106,7 +106,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       const t = tMin + (s / steps) * (tMax - tMin);
       return [t, chromaAt(chroma, t, lightnessAt(t), hue)] as [number, number];
     });
-  }, [chroma, hue, lightnessAt, tMin, tMax]);
+  }, [chroma, hue]);
 
   // y: chroma. The scale grows to fit tall curves, but is frozen while
   // dragging so the handle doesn't run away from the pointer.
@@ -119,9 +119,8 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const y = (c: number) => M.top + (1 - c / cMax) * PLOT_H;
   const cFromY = (py: number) => (1 - (py - M.top) / PLOT_H) * cMax;
 
-  // Gamut limits, sampled between levels with lightness interpolated.
+  // Gamut limits only depend on the hue now that x is lightness.
   const limits = useMemo(() => {
-    if (levels.length === 0) return { p3: [], srgb: [] };
     const steps = 160;
     const p3: [number, number][] = [];
     const srgb: [number, number][] = [];
@@ -132,7 +131,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       srgb.push([t, maxChroma(l, hue, "rgb")]);
     }
     return { p3, srgb };
-  }, [lightnessAt, hue, tMin, tMax]);
+  }, [hue]);
 
   const plot = (pts: [number, number][]) =>
     pts.map(([t, c]) => [x(t), y(c)] as [number, number]);

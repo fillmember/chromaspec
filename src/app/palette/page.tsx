@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  ChromaMode,
   chromaModeOf,
   multiplierMax,
   multiplierStep,
@@ -17,10 +16,6 @@ import { clampChroma, formatCss } from "culori";
 import { clamp, round } from "lodash";
 import { useMemo } from "react";
 import { useMeasure } from "react-use";
-
-/** The multiplier that reaches the wheel's outer ring (1.5 × unitR). */
-const wheelMax = (mode: ChromaMode) =>
-  mode === "legacy" ? 1.5 : multiplierMax(mode);
 
 const hues = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360];
 const fnHueToCSSLCHString = (hue: number, saturation = 1) =>
@@ -86,12 +81,8 @@ export default function PageInfo() {
                   </span>
                 }
                 min={0}
-                max={wheelMax(chromaModeOf(props.scale.chroma))}
-                step={
-                  chromaModeOf(props.scale.chroma) === "legacy"
-                    ? 0.05
-                    : multiplierStep(chromaModeOf(props.scale.chroma))
-                }
+                max={multiplierMax(chromaModeOf(props.scale.chroma))}
+                step={multiplierStep(chromaModeOf(props.scale.chroma))}
                 value={props.scale.chroma.multiplier}
                 setValue={(multiplier) =>
                   props.updateScale({
@@ -184,7 +175,8 @@ const ColorScale = (
     bounds,
     updateScale,
   } = props;
-  const max = wheelMax(chromaModeOf(props.chroma));
+  // The mode's largest multiplier reaches the wheel's outer ring.
+  const max = multiplierMax(chromaModeOf(props.chroma));
   const rotation = hue - 90;
   const r = (unitR * 1.5 * chromaMultiplier) / max;
   const cx = originX + r * Math.cos(rotation * 0.0174533);
@@ -197,19 +189,12 @@ const ColorScale = (
       } = state;
       const mode = chromaModeOf(props.chroma);
       const multiplier = clamp(
-        mode === "legacy"
-          ? round(
-              (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-                (unitR * 1.5)) *
-                max,
-              2,
-            )
-          : roundMultiplier(
-              (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-                (unitR * 1.5)) *
-                max,
-              mode,
-            ),
+        roundMultiplier(
+          (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
+            (unitR * 1.5)) *
+            max,
+          mode,
+        ),
         0,
         max,
       );

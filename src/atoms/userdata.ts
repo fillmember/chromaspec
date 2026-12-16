@@ -1,4 +1,3 @@
-import { bellShapeCurve } from "@/utils/bellShapeCurve";
 import * as urlStorage from "@/utils/searchStringStorage";
 import * as culori from "culori";
 import { atom } from "jotai";
@@ -17,32 +16,28 @@ export interface ScaleData {
     peak: number;
     steepness: number;
     /**
-     * How the curve is read. Absent on links made before modes existed
-     * ("legacy"); new scales always store one.
+     * How `multiplier` is read; absent means "relative".
      *
-     * Both stored modes place level `n` at position n / 100 along the curve,
-     * so `peak` is the level (÷100) where chroma peaks and adding or moving
-     * levels does not reshape the curve.
+     * Level `n` sits at position n / 100 along the curve, so `peak` is the
+     * level (÷100) where chroma peaks and adding or moving levels does not
+     * reshape the curve.
      * - "absolute": `multiplier` is the OKLCH chroma at the peak.
      * - "relative": `multiplier` is the share (0–1) of the widest chroma P3
      *   allows at each level's lightness and the scale's hue, so the scale
      *   follows its hue's gamut shape and never leaves P3.
-     * - legacy: level i sits at i / levels.length and the peak chroma is
-     *   multiplier / sqrt(2π). Kept so shared links render as they did.
      */
-    mode?: StoredChromaMode;
+    mode?: ChromaMode;
   };
 }
 
-export type StoredChromaMode = "absolute" | "relative";
-export type ChromaMode = StoredChromaMode | "legacy";
+export type ChromaMode = "absolute" | "relative";
 
 export const chromaModeOf = (chroma: ScaleData["chroma"]): ChromaMode =>
-  chroma.mode ?? "legacy";
+  chroma.mode ?? "relative";
 
 /** Largest `multiplier` the UI offers in each mode. */
 export const multiplierMax = (mode: ChromaMode) =>
-  ({ legacy: 2, absolute: 0.4, relative: 1 })[mode];
+  ({ absolute: 0.4, relative: 1 })[mode];
 
 /** Slider/keyboard step for `multiplier` in each mode. */
 export const multiplierStep = (mode: ChromaMode) =>
@@ -65,9 +60,9 @@ const finiteNumber = purify.Codec.custom<number>({
 });
 
 // An unknown mode (a link from a newer version, or a typo) decodes as
-// legacy for that scale instead of failing the whole palette, which would
+// relative for that scale instead of failing the whole palette, which would
 // fall back to the default scales and overwrite the URL on the next edit.
-const storedModeCodec = purify.Codec.custom<StoredChromaMode | undefined>({
+const storedModeCodec = purify.Codec.custom<ChromaMode | undefined>({
   decode: (input) =>
     purify.Right(
       input === "absolute" || input === "relative" ? input : undefined,
@@ -169,83 +164,29 @@ export const steepnessOf = (variance: number) =>
  * of `multiplier`.
  */
 export const chromaUnitAt = (mode: ChromaMode, l: number, hue: number) => {
-  if (mode === "relative") return maxChroma(l, hue, "p3");
-  return mode === "absolute" ? 1 : bellShapeCurve(0, 1, 0);
+  return mode === "relative" ? maxChroma(l, hue, "p3") : 1;
 };
 
-/**
- * How a mode lays the levels out along the curve: each level's position,
- * the OKLCH lightness at any position, and the range worth drawing.
- */
-export const curveAxis = (mode: ChromaMode, levels: number[]) => {
-  const count = levels.length;
-  if (mode === "legacy") {
-    return {
-      positions: levels.map((_level, i) => i / count),
-      lightnessAt: (t: number) => {
-        const u = t * count;
-        const i = _.clamp(Math.floor(u), 0, count - 1);
-        const j = _.clamp(i + 1, 0, count - 1);
-        const f = _.clamp(u - i, 0, 1);
-        return (100 - (levels[i] + (levels[j] - levels[i]) * f)) / 100;
-      },
-      tMin: -0.5 / count,
-      tMax: (count - 0.5) / count,
-    };
-  }
-  return {
-    positions: levels.map((level) => level / 100),
-    lightnessAt: (t: number) => _.clamp(1 - t, 0, 1),
-    tMin: 0,
-    tMax: 1,
-  };
-};
+/** Where a level sits along the curve: level n at n / 100. */
+export const levelPosition = (level: number) => level / 100;
 
-/**
- * Switch a scale's chroma mode. The curve keeps its height at the peak;
- * coming from legacy, the peak and width are also moved from level-index
- * positions to lightness positions (exact at the peak, approximate away from
- * it, since legacy spacing follows however the levels happen to be spaced).
- */
+/** OKLCH lightness at curve position `t`. */
+export const lightnessAt = (t: number) => _.clamp(1 - t, 0, 1);
+
+/** Switch a scale's chroma mode, keeping the curve's height at the peak. */
 export const convertChromaMode = (
   chroma: ScaleData["chroma"],
-  mode: StoredChromaMode,
-  levels: number[],
+  mode: ChromaMode,
   hue: number,
 ): ScaleData["chroma"] => {
-  const from = chromaModeOf(chroma);
-  const fromAxis = curveAxis(from, levels);
-  const l = fromAxis.lightnessAt(chroma.peak);
-  const peakChroma = chroma.multiplier * chromaUnitAt(from, l, hue);
-
-  let { peak, steepness } = chroma;
-  if (from === "legacy") {
-    peak = _.round(1 - l, 2);
-    // How far lightness moves per unit of legacy position, around the peak.
-    // The window is kept inside the levels (lightnessAt is flat past the
-    // first and last level), so it is one-sided at the ends.
-    const dt = 0.5 / levels.length;
-    const last = (levels.length - 1) / levels.length;
-    const a = _.clamp(chroma.peak - dt, 0, last);
-    const b = _.clamp(chroma.peak + dt, 0, last);
-    const slope =
-      b > a
-        ? Math.abs(fromAxis.lightnessAt(b) - fromAxis.lightnessAt(a)) / (b - a)
-        : 0;
-    if (slope > 0)
-      steepness = _.round(
-        _.clamp(steepnessOf(varianceOf(steepness) * slope * slope), 0, 1),
-        2,
-      );
-  }
-
-  const unit = chromaUnitAt(mode, 1 - peak, hue);
+  const l = lightnessAt(chroma.peak);
+  const peakChroma =
+    chroma.multiplier * chromaUnitAt(chromaModeOf(chroma), l, hue);
+  const unit = chromaUnitAt(mode, l, hue);
   const multiplier = unit > 0 ? peakChroma / unit : 0;
   return {
     ...chroma,
     mode,
-    peak,
-    steepness,
     multiplier: roundMultiplier(
       _.clamp(multiplier, 0, multiplierMax(mode)),
       mode,
@@ -302,13 +243,12 @@ export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
   const userData = get(atomUserData);
   return userData.map(({ name, hue, chroma }) => {
-    const { positions } = curveAxis(chromaModeOf(chroma), levels);
     return {
       name,
       hue,
       chroma,
-      swatches: levels.map((level, index) =>
-        computeSwatch(level, positions[index], hue, chroma),
+      swatches: levels.map((level) =>
+        computeSwatch(level, levelPosition(level), hue, chroma),
       ),
     };
   });
