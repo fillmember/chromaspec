@@ -9,6 +9,7 @@ import {
   useState,
 } from "react";
 
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import {
   ScaleDataWithComputedData,
   Swatch,
@@ -100,6 +101,7 @@ export function ContrastPicker({
   setPair: (pair: Pair) => void;
 }) {
   const [mode, setMode] = useState<Mode>("bg");
+  const format = useFormatLevel();
   const shift = useShiftKey();
   const effective = (shiftKey: boolean): Mode =>
     mode === "both" || !shiftKey ? mode : other(mode);
@@ -253,7 +255,7 @@ export function ContrastPicker({
               role="columnheader"
               className="pb-1 text-center font-mono text-xs text-zinc-500"
             >
-              {level}
+              {format(level)}
             </div>
           ))}
         </div>
@@ -278,7 +280,7 @@ export function ContrastPicker({
                   tabIndex={sameCell(focus, cell) ? 0 : -1}
                   aria-selected={isBG || isFG}
                   aria-label={
-                    `${scale.name} ${swatch.level}` +
+                    `${scale.name} ${swatch.label}` +
                     (isBG ? ", background" : "") +
                     (isFG ? ", text" : "")
                   }
@@ -370,8 +372,8 @@ function Preview({
       style={{ background: bg.css, color: fg.css }}
     >
       <figcaption className="text-sm">
-        {scales[pair.fg[0]].name} {fg.level} on {scales[pair.bg[0]].name}{" "}
-        {bg.level}
+        {scales[pair.fg[0]].name} {fg.label} on {scales[pair.bg[0]].name}{" "}
+        {bg.label}
       </figcaption>
       <p className="text-7xl font-semibold tabular-nums tracking-tight">
         <span aria-hidden>{(Math.floor(shown * 100) / 100).toFixed(2)}:1</span>

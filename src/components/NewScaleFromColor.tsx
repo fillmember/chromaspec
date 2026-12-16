@@ -14,7 +14,7 @@ import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, FormEvent, useState } from "react";
 
-import { atomLevels } from "@/atoms/userdata";
+import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
 import {
   insertLevel,
@@ -55,28 +55,31 @@ export function NewScaleFromColor() {
 const addLevel = "Add level and create";
 
 /** How each kind of option reads. */
-const describe = ({ kind, level, hex }: ScaleOption, original: string) =>
+const describe = ({ kind, label, hex }: ScaleOption, original: string) =>
   ({
     existing: {
-      title: `Use level ${level}`,
+      title: `Use level ${label}`,
       text:
         hex === original
           ? "This level gives exactly your color."
           : "Your color changes very slightly.",
       action: "Create scale",
     },
-    shortest: {
-      title: `Add level ${level}`,
-      text: "The shortest level number that matches your color.",
+    closest: {
+      title: `Add level ${label}`,
+      text:
+        hex === original
+          ? "The closest level. It gives exactly your color."
+          : "The closest level to your color.",
       action: addLevel,
     },
     whole: {
-      title: `Add level ${level}`,
-      text: "A whole number. Compare the colors below.",
+      title: `Add level ${label}`,
+      text: "A rounder number. Compare the colors below.",
       action: addLevel,
     },
     snap: {
-      title: `Snap to level ${level}`,
+      title: `Snap to level ${label}`,
       text: "Uses the nearest level you already have.",
       action: "Snap and create",
     },
@@ -91,11 +94,13 @@ function ColorForm({ close }: { close: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [levels, setLevels] = useAtom(atomLevels);
   const { scales, addScale } = useUserData();
+  const [levelScale, setLevelScale] = useAtom(atomLevelScale);
 
   const color = parseHexColor(input);
   const original = color && formatHex(color);
 
-  const create = ({ level, scale }: ScaleOption) => {
+  const create = ({ level, scale, switchesScale }: ScaleOption) => {
+    if (switchesScale) setLevelScale(1000);
     const nextLevels = insertLevel(levels, level);
     if (nextLevels !== levels) setLevels(nextLevels);
     addScale(scale);
@@ -112,6 +117,7 @@ function ColorForm({ close }: { close: () => void }) {
       color,
       levels,
       scales.map((s) => s.name),
+      levelScale,
     );
     const fits = options[0]?.kind === "existing";
 
@@ -132,10 +138,15 @@ function ColorForm({ close }: { close: () => void }) {
             >
               <h3 className="font-medium">{title}</h3>
               <p className="text-sm text-zinc-600">{text}</p>
+              {option.switchesScale && (
+                <p className="text-sm font-medium">
+                  Switches the whole palette to 0–1000.
+                </p>
+              )}
               <div className="grid grid-cols-2 font-mono text-xs">
                 <Sample label="Original" css={hex} hex={hex} />
                 <Sample
-                  label={`Level ${option.level}`}
+                  label={`Level ${option.label}`}
                   css={option.css}
                   hex={option.hex}
                 />

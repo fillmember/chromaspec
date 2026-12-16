@@ -65,8 +65,8 @@ export default function PageInfo() {
       <h3>Levels</h3>
       <p>
         Levels defines the steps in the color scales. In Chromaspec, level
-        ranges from 0 to 100, and calculates lightness with the following
-        formula:
+        ranges from 0 to 100, or 0 to 1000 (switch on the Levels page), and
+        calculates lightness with the following formula on the 0 to 100 scale:
         <pre>
           <code>lightness = 100 - level</code>
         </pre>

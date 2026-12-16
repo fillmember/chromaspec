@@ -20,6 +20,7 @@ import {
   requestedPeakChroma,
   steepnessOf,
 } from "@/atoms/chromaCurve";
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/color";
 
@@ -81,6 +82,7 @@ interface Props {
 export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const { hue, chroma, swatches } = scale;
   const uid = useId();
+  const format = useFormatLevel();
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState(false);
 
@@ -391,7 +393,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                   strokeWidth="0.75"
                 >
                   <title>
-                    {`lv.${s.level}: C ${round(s.oklch.c, 3)} (P3), ${round(s.srgb.c, 3)} (sRGB)` +
+                    {`lv.${s.label}: C ${round(s.oklch.c, 3)} (P3), ${round(s.srgb.c, 3)} (sRGB)` +
                       (clamped
                         ? `, requested ${round(s.requestedChroma, 3)}`
                         : "")}
@@ -412,7 +414,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
             fontSize="8"
             className={clsx("font-mono", COLORS.axis.fill)}
           >
-            {level}
+            {format(level)}
           </text>
         ))}
         <line

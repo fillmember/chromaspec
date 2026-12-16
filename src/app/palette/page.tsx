@@ -180,7 +180,7 @@ function SelectedScale({
         {scale.swatches.map((s) => (
           <li key={s.level} className="space-y-1">
             <div className="text-center font-mono text-xs text-zinc-500">
-              {s.level}
+              {s.label}
             </div>
             <div
               className="swatch relative h-14"

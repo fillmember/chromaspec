@@ -4,6 +4,7 @@ import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, Fragment, PointerEvent, useRef, useState } from "react";
 
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { allColors, atomLevels } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
 import { NewScaleFromColor } from "@/components/NewScaleFromColor";
@@ -20,6 +21,7 @@ export default function Page() {
   } = useUserData();
   const [data] = useAtom(allColors);
   const [levels] = useAtom(atomLevels);
+  const format = useFormatLevel();
   const gridRef = useRef<HTMLDivElement>(null);
   // Row being dragged, and the gap (0 = before the first row) it would drop into.
   const [drag, setDrag] = useState<{ from: number; slot: number }>();
@@ -82,7 +84,7 @@ export default function Page() {
               role="columnheader"
               className="pb-1 text-center font-mono text-xs text-zinc-500 md:text-sm"
             >
-              {level}
+              {format(level)}
             </div>
           ))}
         </div>

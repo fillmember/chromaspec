@@ -96,7 +96,7 @@ export function RowScale(
 }
 
 function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
-  const { level, oklch, hex, css, outsideSRGB } = swatch;
+  const { label, oklch, hex, css, outsideSRGB } = swatch;
   const [copied, copy] = useCopy();
   return (
     <div
@@ -128,8 +128,8 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       <button
         type="button"
         className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
-        title={`${name} ${level}: ${css}`}
-        aria-label={`Copy ${name} ${level} as OKLCH`}
+        title={`${name} ${label}: ${css}`}
+        aria-label={`Copy ${name} ${label} as OKLCH`}
         onClick={() => copy(css, "css")}
       />
       <span className="pointer-events-none absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-70">
@@ -144,7 +144,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
             type="button"
             className="pointer-events-auto -mx-0.5 rounded-sm px-0.5 uppercase hover:underline"
             title={outsideSRGB ? "sRGB" : undefined}
-            aria-label={`Copy ${name} ${level} as hex`}
+            aria-label={`Copy ${name} ${label} as hex`}
             onClick={() => copy(hex, "hex")}
           >
             {copied === "hex" ? (
