@@ -235,6 +235,45 @@ export const shownPeak = (
     { l: 0.5, c: 0 },
   );
 
+/**
+ * How saturated a scale is relative to what its hue allows: the requested
+ * peak chroma as a share of the widest P3 chroma at the peak's lightness,
+ * capped at 1. In relative mode this is just `multiplier`. Unlike the
+ * shown chroma, it does not depend on Peak or Curvature.
+ */
+export const gamutShare = (chroma: ScaleData["chroma"], hue: number) => {
+  if (chromaModeOf(chroma) === "relative")
+    return _.clamp(chroma.multiplier, 0, 1);
+  const max = maxChroma(lightnessAt(chroma.peak), hue, "p3");
+  return max > 1e-4 ? _.clamp(chroma.multiplier / max, 0, 1) : 0;
+};
+
+/** The chroma settings that give a scale gamut share `share` at `hue`. */
+export const withGamutShare = (
+  chroma: ScaleData["chroma"],
+  hue: number,
+  share: number,
+): ScaleData["chroma"] => {
+  const mode = chromaModeOf(chroma);
+  const multiplier =
+    mode === "relative"
+      ? share
+      : share * maxChroma(lightnessAt(chroma.peak), hue, "p3");
+  return {
+    ...chroma,
+    multiplier: roundMultiplier(
+      _.clamp(multiplier, 0, multiplierMax(mode)),
+      mode,
+    ),
+  };
+};
+
+/** A swatch's chroma as a share of the widest P3 chroma at its lightness. */
+export const swatchGamutShare = (swatch: Swatch) => {
+  const max = maxChroma(swatch.oklch.l, swatch.oklch.h ?? 0, "p3");
+  return max > 1e-4 ? _.clamp(swatch.oklch.c / max, 0, 1) : 0;
+};
+
 const computeSwatch = (
   level: number,
   t: number,

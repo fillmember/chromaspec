@@ -1,7 +1,13 @@
 "use client";
 
-import { ScaleDataWithComputedData, Swatch } from "@/atoms/userdata";
-import { cuspChroma } from "@/utils/gamut";
+import {
+  gamutShare,
+  lightnessAt,
+  ScaleDataWithComputedData,
+  Swatch,
+  swatchGamutShare,
+} from "@/atoms/userdata";
+import { maxChroma } from "@/utils/gamut";
 import {
   Harmony,
   harmonyHues,
@@ -10,41 +16,36 @@ import {
 } from "@/utils/harmonies";
 import { hueConicGradient } from "@/utils/hueColor";
 import clsx from "clsx";
-import { round } from "lodash";
+import { clamp, round } from "lodash";
 import { KeyboardEvent, PointerEvent, useMemo, useRef, useState } from "react";
 
 const SIZE = 400;
 const O = SIZE / 2;
-/** Radius of the plot inside the hue ring. */
-const R = 172;
-/** Chroma at the plot's edge; P3 tops out just under 0.37. */
-const C_MAX = 0.37;
-const C_TICKS = [0.1, 0.2, 0.3];
+/** Radius of the plot: full P3 saturation, just inside the hue ring. */
+const R = 178;
 /** Degrees within which a dragged hue snaps onto a harmony guide. */
 const SNAP = 4;
+/** SVG units the pointer must travel before a press counts as a drag. */
+const DRAG_START = 3;
 
 /** SVG point at hue `h` (0 at the top, clockwise) and radius `r`. */
 const polar = (h: number, r: number): [number, number] => {
   const a = ((h - 90) * Math.PI) / 180;
   return [O + r * Math.cos(a), O + r * Math.sin(a)];
 };
-const radiusOf = (c: number) => (Math.min(c, C_MAX) / C_MAX) * R;
 
-/** The gamut's outline seen from above: its widest chroma at each hue. */
-const gamutOutline = (() => {
-  let cache: { p3: string; srgb: string } | undefined;
-  return () => {
-    if (cache) return cache;
-    const path = (gamut: "p3" | "rgb") =>
-      Array.from({ length: 120 }, (_, i) => {
-        const h = i * 3;
-        const [x, y] = polar(h, radiusOf(cuspChroma(h, gamut)));
-        return `${i === 0 ? "M" : "L"}${round(x, 1)},${round(y, 1)}`;
-      }).join("") + "Z";
-    cache = { p3: path("p3"), srgb: path("rgb") };
-    return cache;
-  };
-})();
+/**
+ * Where sRGB ends, as a share of P3, at lightness `l` around the wheel. A
+ * swatch at this lightness further out than the line has no exact hex.
+ */
+const srgbOutline = (l: number) =>
+  Array.from({ length: 120 }, (_, i) => {
+    const h = i * 3;
+    const p3 = maxChroma(l, h, "p3");
+    const share = p3 > 1e-4 ? maxChroma(l, h, "rgb") / p3 : 1;
+    const [x, y] = polar(h, share * R);
+    return `${i === 0 ? "M" : "L"}${round(x, 1)},${round(y, 1)}`;
+  }).join("") + "Z";
 
 const peakSwatch = (swatches: Swatch[]) =>
   swatches.reduce<Swatch | undefined>(
@@ -53,34 +54,44 @@ const peakSwatch = (swatches: Swatch[]) =>
   );
 
 /**
- * Every scale on an OKLCH hue/chroma plane seen from above: each swatch sits
- * at its hue and chroma, so a scale is a spoke and its peak is the handle.
- * Dragging a handle changes its hue; with a harmony on, hues snap onto the
- * guides anchored at the selected scale.
+ * The scales on a hue × saturation disc. Saturation is relative to the
+ * gamut: the edge is the most P3 allows at that hue and lightness, so the
+ * gamut is a circle. Each swatch sits at its own saturation, so a scale is a
+ * spoke whose outer end, the handle, is the scale's gamut share. Dragging a
+ * handle sets hue (angle) and gamut share (distance); with a harmony on,
+ * hues snap onto the guides anchored at the selected scale.
  */
 export function ColorWheel({
   scales,
   selected,
   onSelect,
-  setHue,
+  onChange,
   harmony,
 }: {
   scales: ScaleDataWithComputedData[];
   selected: number;
   onSelect: (index: number) => void;
-  setHue: (index: number, hue: number) => void;
+  onChange: (index: number, hue: number, share: number) => void;
   harmony: Harmony;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState<number>();
-  const drag = useRef<{ index: number; moved: boolean }>();
+  const drag = useRef<{
+    index: number;
+    x: number;
+    y: number;
+    moved: boolean;
+  }>();
   const endDrag = () => {
     drag.current = undefined;
     setDragging(undefined);
   };
-  const outline = useMemo(gamutOutline, []);
 
-  const anchor = scales[selected]?.hue ?? 0;
+  const selectedScale = scales[selected];
+  const outlineL = round(lightnessAt(selectedScale?.chroma.peak ?? 0.5), 2);
+  const srgbPath = useMemo(() => srgbOutline(outlineL), [outlineL]);
+
+  const anchor = selectedScale?.hue ?? 0;
   const guides = harmony.offsets.length > 1 ? harmonyHues(harmony, anchor) : [];
 
   const snap = (index: number, hue: number) => {
@@ -89,27 +100,27 @@ export function ColorWheel({
     return near === undefined ? hue : round(near);
   };
 
-  const hueAt = (evt: PointerEvent<SVGElement>) => {
+  const pointAt = (evt: PointerEvent<SVGElement>) => {
     const ctm = svgRef.current?.getScreenCTM();
     if (!ctm) return;
-    const pt = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(
+    return new DOMPoint(evt.clientX, evt.clientY).matrixTransform(
       ctm.inverse(),
     );
-    const deg = (Math.atan2(pt.y - O, pt.x - O) * 180) / Math.PI;
-    return normalizeHue(Math.round(deg + 90));
   };
 
   const onKeyDown = (index: number) => (evt: KeyboardEvent<SVGElement>) => {
-    const step = evt.shiftKey ? 10 : 1;
-    const delta = {
-      ArrowLeft: -step,
-      ArrowDown: -step,
-      ArrowRight: step,
-      ArrowUp: step,
+    const { hue, chroma } = scales[index];
+    const share = gamutShare(chroma, hue);
+    const big = evt.shiftKey;
+    const next = {
+      ArrowLeft: [hue - (big ? 10 : 1), share],
+      ArrowRight: [hue + (big ? 10 : 1), share],
+      ArrowDown: [hue, share - (big ? 0.1 : 0.01)],
+      ArrowUp: [hue, share + (big ? 0.1 : 0.01)],
     }[evt.key];
-    if (delta === undefined) return;
+    if (!next) return;
     evt.preventDefault();
-    setHue(index, normalizeHue(scales[index].hue + delta));
+    onChange(index, normalizeHue(next[0]), clamp(round(next[1], 2), 0, 1));
   };
 
   // The selected scale draws last, on top.
@@ -136,39 +147,19 @@ export function ColorWheel({
         role="group"
         aria-label="Hue wheel"
       >
-        {/* chroma grid */}
-        {C_TICKS.map((c) => (
-          <g key={c}>
-            <circle
-              cx={O}
-              cy={O}
-              r={radiusOf(c)}
-              fill="none"
-              className="stroke-zinc-200"
-              strokeWidth="0.75"
-            />
-            <text
-              x={O + 3}
-              y={O - radiusOf(c) - 3}
-              fontSize="8"
-              className="fill-zinc-400 font-mono"
-            >
-              C {c.toFixed(1)}
-            </text>
-          </g>
-        ))}
-
-        {/* gamut outlines */}
-        <path
-          d={outline.p3}
-          className="fill-zinc-50 stroke-zinc-300"
+        {/* the P3 boundary, and where sRGB ends at the selected scale's peak lightness */}
+        <circle
+          cx={O}
+          cy={O}
+          r={R}
+          fill="none"
+          className="stroke-zinc-200"
           strokeWidth="0.75"
-          fillOpacity="0.6"
         >
           <title>P3</title>
-        </path>
+        </circle>
         <path
-          d={outline.srgb}
+          d={srgbPath}
           fill="none"
           className="stroke-zinc-300"
           strokeWidth="0.75"
@@ -224,7 +215,8 @@ export function ColorWheel({
           const scale = scales[index];
           const peak = peakSwatch(scale.swatches);
           const isSelected = index === selected;
-          const [hx, hy] = polar(scale.hue, radiusOf(peak?.oklch.c ?? 0));
+          const share = gamutShare(scale.chroma, scale.hue);
+          const [hx, hy] = polar(scale.hue, share * R);
           return (
             <g key={index}>
               <line
@@ -236,7 +228,7 @@ export function ColorWheel({
                 strokeWidth={isSelected ? 1.25 : 0.75}
               />
               {scale.swatches.map((s) => {
-                const [x, y] = polar(scale.hue, radiusOf(s.oklch.c));
+                const [x, y] = polar(scale.hue, swatchGamutShare(s) * R);
                 return (
                   <circle
                     key={s.level}
@@ -252,10 +244,11 @@ export function ColorWheel({
               <g
                 role="slider"
                 tabIndex={0}
-                aria-label={`${scale.name} hue`}
+                aria-label={`${scale.name}: left/right for hue, up/down for saturation`}
                 aria-valuemin={0}
                 aria-valuemax={360}
                 aria-valuenow={scale.hue}
+                aria-valuetext={`hue ${scale.hue}, saturation ${Math.round(share * 100)}%`}
                 className={clsx(
                   "outline-none [&:focus-visible>.handle-ring]:stroke-blue-500",
                   dragging === index ? "cursor-grabbing" : "cursor-grab",
@@ -267,19 +260,31 @@ export function ColorWheel({
                   } else onKeyDown(index)(evt);
                 }}
                 onPointerDown={(evt) => {
+                  const pt = pointAt(evt);
+                  if (!pt) return;
                   evt.currentTarget.setPointerCapture(evt.pointerId);
-                  drag.current = { index, moved: false };
+                  drag.current = { index, x: pt.x, y: pt.y, moved: false };
                   setDragging(index);
                 }}
                 onPointerMove={(evt) => {
-                  if (drag.current?.index !== index) return;
-                  const hue = hueAt(evt);
-                  if (hue === undefined) return;
+                  const d = drag.current;
+                  const pt = pointAt(evt);
+                  if (d?.index !== index || !pt) return;
                   // A click with a little jitter still only selects.
-                  if (!drag.current.moved && hueDistance(hue, scale.hue) < 2)
+                  if (
+                    !d.moved &&
+                    Math.hypot(pt.x - d.x, pt.y - d.y) < DRAG_START
+                  )
                     return;
-                  drag.current.moved = true;
-                  setHue(index, snap(index, hue));
+                  d.moved = true;
+                  const deg = (Math.atan2(pt.y - O, pt.x - O) * 180) / Math.PI;
+                  const hue = normalizeHue(Math.round(deg + 90));
+                  const r = Math.hypot(pt.x - O, pt.y - O);
+                  onChange(
+                    index,
+                    snap(index, hue),
+                    clamp(round(r / R, 2), 0, 1),
+                  );
                 }}
                 onPointerUp={() => {
                   if (drag.current?.index === index && !drag.current.moved)
@@ -289,7 +294,7 @@ export function ColorWheel({
                 onPointerCancel={endDrag}
                 onLostPointerCapture={endDrag}
               >
-                <title>{`${scale.name} ${scale.hue}°`}</title>
+                <title>{`${scale.name} ${scale.hue}° ${Math.round(share * 100)}%`}</title>
                 <circle
                   className={clsx(
                     "handle-ring",

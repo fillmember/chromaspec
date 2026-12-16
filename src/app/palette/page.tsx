@@ -4,6 +4,7 @@ import {
   allColors,
   ScaleData,
   ScaleDataWithComputedData,
+  withGamutShare,
 } from "@/atoms/userdata";
 import { ColorWheel } from "@/components/ColorWheel";
 import { RadioGroup } from "@/components/RadioGroup";
@@ -80,13 +81,13 @@ export default function PagePalette() {
           scales={scales}
           selected={selected}
           onSelect={setSelected}
-          setHue={(index, hue) => updateScale(index, { hue })}
+          onChange={(index, hue, share) =>
+            updateScale(index, {
+              hue,
+              chroma: withGamutShare(scales[index].chroma, hue, share),
+            })
+          }
           harmony={harmony}
-        />
-        <ScalePicker
-          scales={scales}
-          selected={selected}
-          onSelect={setSelected}
         />
       </div>
       <SelectedScale
@@ -162,64 +163,6 @@ function SelectedScale({
         <ChromaCurveEditor scale={scale} updateScale={updateScale} />
       </div>
     </section>
-  );
-}
-
-/** Rows of mini scales; clicking one selects it. */
-function ScalePicker({
-  scales,
-  selected,
-  onSelect,
-}: {
-  scales: ScaleDataWithComputedData[];
-  selected: number;
-  onSelect: (index: number) => void;
-}) {
-  return (
-    <ul className="grid gap-px" aria-label="Scales">
-      {scales.map((scale, index) => {
-        const isSelected = index === selected;
-        return (
-          <li key={index}>
-            <button
-              type="button"
-              aria-pressed={isSelected}
-              onClick={() => onSelect(index)}
-              className={clsx(
-                "grid w-full grid-cols-[6rem_1fr] items-center gap-2 rounded text-left text-sm outline-none focus-visible:ring-2 focus-visible:ring-blue-500",
-                isSelected
-                  ? "font-semibold text-zinc-900"
-                  : "text-zinc-500 hover:text-zinc-900",
-              )}
-            >
-              <span className="flex items-center gap-1.5 truncate pl-1">
-                <span
-                  className={clsx(
-                    "size-1.5 shrink-0 rounded-full",
-                    isSelected && "bg-zinc-900",
-                  )}
-                />
-                {scale.name}
-              </span>
-              <span
-                className={clsx(
-                  "grid h-7 gap-px",
-                  isSelected &&
-                    "outline outline-2 outline-offset-1 outline-zinc-900",
-                )}
-                style={{
-                  gridTemplateColumns: `repeat(${scale.swatches.length}, minmax(0, 1fr))`,
-                }}
-              >
-                {scale.swatches.map((s) => (
-                  <span key={s.level} style={{ background: s.css }} />
-                ))}
-              </span>
-            </button>
-          </li>
-        );
-      })}
-    </ul>
   );
 }
 
