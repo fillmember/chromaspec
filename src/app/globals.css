@@ -46,41 +46,61 @@
 }
 
 /*
- * Site navigation: one highlight that slides to the hovered link, and back
- * to the current page when nothing is hovered. Only one link holds the
- * anchor name at a time, so the two never paint over each other.
+ * Site navigation: the current page sits on a dark highlight, and a light
+ * one slides to the hovered link. Each highlight is anchored (CSS anchor
+ * positioning) to one link at a time. With nothing hovered, the light one
+ * rests, hidden, under the current page, so it slides out from there.
  */
 @layer components {
   .nav-link {
     @apply relative z-10 text-black transition-colors duration-200;
   }
-  .nav-sliding:not(:has(.nav-link:hover)) .nav-link[aria-current="page"],
-  .nav-link:hover {
-    anchor-name: --nav-highlight;
+  .nav-link[aria-current="page"] {
+    anchor-name: --nav-current;
     @apply text-white;
   }
-  .nav-highlight {
-    @apply absolute rounded bg-zinc-900;
-    position-anchor: --nav-highlight;
+  .nav-sliding:not(:has(.nav-link:not([aria-current]):hover))
+    .nav-link[aria-current="page"] {
+    anchor-name: --nav-current, --nav-hover;
+  }
+  .nav-link:not([aria-current]):hover {
+    anchor-name: --nav-hover;
+  }
+  .nav-current,
+  .nav-hover {
+    @apply absolute rounded;
     top: anchor(top);
     bottom: anchor(bottom);
     left: anchor(left);
     right: anchor(right);
+  }
+  .nav-current {
+    @apply bg-zinc-900;
+    position-anchor: --nav-current;
+  }
+  .nav-hover {
+    @apply bg-zinc-200 opacity-0;
+    position-anchor: --nav-hover;
     transition:
-      top 0.25s ease,
-      bottom 0.25s ease,
-      left 0.25s ease,
-      right 0.25s ease;
+      top 0.2s ease,
+      bottom 0.2s ease,
+      left 0.2s ease,
+      right 0.2s ease,
+      opacity 0.2s ease;
+  }
+  .nav-sliding:has(.nav-link:not([aria-current]):hover) .nav-hover {
+    @apply opacity-100;
   }
   @supports not (anchor-name: --a) {
-    .nav-highlight {
+    .nav-current,
+    .nav-hover {
       display: none;
     }
-    .nav-link:hover {
-      @apply bg-zinc-200 text-black;
+    .nav-link:not([aria-current]):hover {
+      @apply bg-zinc-200;
     }
     .nav-link[aria-current="page"] {
-      @apply bg-zinc-900 text-white;
+      @apply bg-zinc-900;
     }
   }
 }

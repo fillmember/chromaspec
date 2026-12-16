@@ -44,7 +44,8 @@ export const SiteHeader = () => {
             {label}
           </Link>
         ))}
-        <span className="nav-highlight" aria-hidden />
+        <span className="nav-hover" aria-hidden />
+        <span className="nav-current" aria-hidden />
       </nav>
       <Menu>
         <MenuButton className="btn font-medium md:hidden">
