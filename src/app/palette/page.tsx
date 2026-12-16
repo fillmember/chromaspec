@@ -123,7 +123,7 @@ export default function PagePalette() {
           }))}
           value={harmonyId}
           onChange={setHarmonyId}
-          className="mx-auto [&>*]:flex [&>*]:items-center [&>*]:gap-1.5 [&>*]:py-1.5"
+          className="mx-auto"
         />
         <ColorWheel
           scales={scales}
