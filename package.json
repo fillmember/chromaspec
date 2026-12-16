@@ -8,7 +8,8 @@
     "start": "next start",
     "format": "prettier -w .",
     "lint": "npx oxlint && next lint",
-    "check": "npx oxlint && prettier . --check"
+    "check": "npx oxlint && prettier . --check",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@headlessui/react": "^2.1.2",
