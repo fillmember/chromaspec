@@ -141,13 +141,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const curvePath = toPath(plot(curve));
   const top = `L${x(tMax)},${M.top}L${x(tMin)},${M.top}Z`;
 
-  const clippedP3 = swatches.filter(
-    (s) => s.requestedChroma - s.oklch.c > 1e-4,
-  ).length;
-  const clippedSRGB = swatches.filter(
-    (s) => s.requestedChroma - s.srgb.c > 1e-4,
-  ).length;
-
   const yTicks = Array.from(
     { length: Math.round(cMax / 0.1) + 1 },
     (_, i) => i * 0.1,
@@ -502,11 +495,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           dashed
           label="sRGB limit (HEX)"
         />
-        <span className="ml-auto font-mono">
-          {clippedP3 === 0 && clippedSRGB === 0
-            ? "all in gamut"
-            : `clamped: ${clippedP3} P3 · ${clippedSRGB} sRGB`}
-        </span>
       </figcaption>
     </figure>
   );
