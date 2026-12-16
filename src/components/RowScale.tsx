@@ -27,6 +27,7 @@ import {
 import clsx from "clsx";
 import { formatCss, formatHex, Oklch } from "culori";
 import { useAtom } from "jotai";
+import { autoName } from "@/utils/autoName";
 import { round } from "lodash";
 import * as icons from "lucide-react";
 import { ChromaCurveChart } from "./ChromaCurveChart";
@@ -203,7 +204,7 @@ export function RowScale(props: IRowScale) {
 
 export function FieldName(props: IRowScaleField & { className?: string }) {
   const {
-    scale: { name },
+    scale: { name, hue, chroma },
     updateScale,
   } = props;
   return (
@@ -214,6 +215,15 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
         value={name}
         onChange={(evt) => updateScale({ name: evt.target.value })}
       />
+      <button
+        type="button"
+        className="shrink-0 self-center p-1 text-zinc-500 hover:text-zinc-900"
+        title="Name this scale from its hue and chroma"
+        aria-label="Auto-name scale"
+        onClick={() => updateScale({ name: autoName(hue, chroma.multiplier) })}
+      >
+        <icons.Sparkles />
+      </button>
     </Field>
   );
 }
