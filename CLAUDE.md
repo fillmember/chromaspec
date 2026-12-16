@@ -43,7 +43,21 @@ is restarted, so stop the dev server first or leave the build to CI.
 
 - `userdata.ts` is the heart of the app. It defines the data model, the
   persisted atoms, the computed-color atom, and all export serializers.
+- `chromaCurve.ts` is the chroma-curve math: chroma modes and multiplier
+  steps, `chromaAt`, and the gamut-relative helpers.
+- `useUserData.ts` is the hook for editing scales (update, insert, move,
+  duplicate, delete).
 - `defaultScales.ts` is the seed palette.
+
+### Where other code goes
+
+- `src/utils/` holds generic helpers with no app imports: `color.ts` (gamut
+  clamping, hue helpers and gradients), `array.ts` (immer list helpers),
+  `storage.ts` (URL and validated localStorage for `atomWithStorage`), and
+  `hooks.ts` (generic React hooks; keep it a leaf that imports only React,
+  and put hooks over atoms next to their atoms).
+- `src/features/` holds domain rules: `harmonies.ts` (colour-wheel schemes and
+  snapping) and `autoName.ts`. Features may import utils, never the reverse.
 
 ### Data model (important)
 
@@ -60,14 +74,15 @@ One **derived** atom:
 - `allColors` → `ScaleDataWithComputedData[]`, where each scale gains
   `swatches: Swatch[]`. A `Swatch` is **self-describing**:
   `{ level, oklch, srgb, requestedChroma, hex, css, luminance }`. Always read
-  computed color data from swatches — do **not** re-join a separate colors array with `levels` by index.
+  computed color data from swatches — do **not** re-join a separate colors
+  array with `levels` by index.
 - `computeSwatch()` is the single place that builds a swatch. It centralizes
   gamut clamping and luminance, and `oklch.h` is never `undefined`. Put any new
   per-swatch derived value here.
 
 The chroma curve is a Gaussian over level position (`chromaAt` in
-`userdata.ts`; level n sits at n / 100), clamped into P3 (`css`) and sRGB
-(`hex`) by reducing chroma only (`clampToGamut` in `src/utils/gamut.ts`).
+`chromaCurve.ts`; level n sits at n / 100), clamped into P3 (`css`) and sRGB
+(`hex`) by reducing chroma only (`clampToGamut` in `src/utils/color.ts`).
 `gamutShare` / `withGamutShare` / `peakColor` describe a scale relative to its
 gamut; the Palette page's wheel is built on them.
 
@@ -78,7 +93,7 @@ gamut; the Palette page's wheel is built on them.
 add an export format, follow the same pattern (iterate swatches; each swatch
 already knows its `level`).
 
-### Persistence (`src/utils/searchStringStorage.ts`)
+### Persistence (`urlStorage` in `src/utils/storage.ts`)
 
 Custom `atomWithStorage` storage that reads/writes the URL query string.
 Encoding: levels are `_`-joined numbers; scales are JSON → JSONCrush →
@@ -90,7 +105,7 @@ shareable links.
 
 `/` (scales editor) · `/levels` · `/palette` (hue × gamut-relative saturation
 wheel, harmony guides) · `/combinations`
-(WCAG contrast pairs) · `/export` · `/info` · plus `debug-*` pages.
+(WCAG contrast pairs) · `/export` · `/info`.
 
 ## Conventions
 
@@ -98,11 +113,11 @@ wheel, harmony guides) · `/combinations`
 - Components reading computed colors take `ScaleDataWithComputedData`; editing
   components take the raw `ScaleData`.
 - Path alias `@/*` → `src/*`.
-- Mutating helpers use immer (`src/utils/arrayManipulation.ts`).
+- Mutating helpers use immer (`src/utils/array.ts`).
 
 ## Known sharp edges (don't reintroduce; fix carefully)
 
-- `searchStringStorage` writes via raw `history.replaceState`, bypassing the
+- `urlStorage` writes via raw `history.replaceState`, bypassing the
   Next router — `useSearchParams()` consumers can lag behind the actual data.
 - Scales are identified by array index in some places and by `name` in others,
   and `name` is not unique — `keyBy`/`find` by name can collide silently.

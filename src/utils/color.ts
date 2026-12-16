@@ -1,0 +1,63 @@
+import { clampChroma, formatCss, type Oklch } from "culori";
+
+export type Gamut = "rgb" | "p3";
+
+/** Chroma well beyond any RGB gamut, used as a starting point to find the max. */
+const CHROMA_CEILING = 0.5;
+
+/**
+ * Round chroma *down*, so rounding can never push a clamped colour back
+ * outside the gamut it was clamped to.
+ */
+const floorChroma = (c: number, digits = 5) => {
+  const f = Math.pow(10, digits);
+  return Math.floor(c * f) / f;
+};
+
+/**
+ * Reduce chroma (keeping OKLCH lightness and hue) until the colour fits in
+ * `gamut`. Unlike per-channel RGB clipping, this keeps perceived lightness,
+ * which is what the WCAG contrast numbers depend on.
+ */
+export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
+  const clamped = clampChroma(color, "oklch", gamut) as Oklch;
+  return {
+    mode: "oklch",
+    l: clamped.l,
+    c: floorChroma(clamped.c ?? 0),
+    h: color.h ?? 0,
+  };
+};
+
+/** The largest chroma representable in `gamut` at a given lightness and hue. */
+export const maxChroma = (l: number, h: number, gamut: Gamut): number =>
+  clampToGamut({ mode: "oklch", l, c: CHROMA_CEILING, h }, gamut).c;
+
+/** Hue normalised into [0, 360). */
+export const normalizeHue = (h: number) => ((h % 360) + 360) % 360;
+
+/** Shortest angular distance between two hues, 0–180. */
+export const hueDistance = (a: number, b: number) => {
+  const d = Math.abs(normalizeHue(a) - normalizeHue(b));
+  return Math.min(d, 360 - d);
+};
+
+/** Lightness the hue ring and hue sliders are drawn at. */
+const RING_L = 0.72;
+
+/** The most saturated P3 colour of hue `h` at a fixed lightness. */
+export const hueColor = (h: number) =>
+  formatCss({ mode: "oklch", l: RING_L, c: maxChroma(RING_L, h, "p3"), h });
+
+const stops = (step: number) =>
+  Array.from({ length: 360 / step + 1 }, (_, i) => i * step);
+
+/** Hue 0–360 left to right, for hue slider tracks. */
+export const hueLinearGradient = `linear-gradient(to right in oklch, ${stops(15)
+  .map((h) => `${hueColor(h)} ${((h / 360) * 100).toFixed(2)}%`)
+  .join(", ")})`;
+
+/** Hue 0–360 clockwise from the top, for the colour wheel. */
+export const hueConicGradient = `conic-gradient(in oklch, ${stops(10)
+  .map((h) => `${hueColor(h)} ${h}deg`)
+  .join(", ")})`;

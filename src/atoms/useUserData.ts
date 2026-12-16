@@ -7,7 +7,7 @@ import {
   insertItemAtIndex,
   moveItem,
   setItemAtIndex,
-} from "./arrayManipulation";
+} from "@/utils/array";
 import { useCallback } from "react";
 import { defaultScales } from "@/atoms/defaultScales";
 

@@ -2,19 +2,21 @@
 
 import {
   atomLevels,
+  exportScalesAsSVG,
+  ScaleData,
+  ScaleDataWithComputedData,
+  Swatch,
+} from "@/atoms/userdata";
+import {
   chromaModeOf,
   convertChromaMode,
   multiplierMax,
   multiplierStep,
   ChromaMode,
   shownPeak,
-  exportScalesAsSVG,
-  ScaleData,
-  ScaleDataWithComputedData,
-  Swatch,
-} from "@/atoms/userdata";
-import { autoName } from "@/utils/autoName";
-import { useCopy } from "@/utils/useCopy";
+} from "@/atoms/chromaCurve";
+import { autoName } from "@/features/autoName";
+import { useCopy } from "@/utils/hooks";
 import {
   Button,
   Dialog,

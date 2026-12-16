@@ -1,3 +1,4 @@
+import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
 import {
   chromaAt,
   chromaModeOf,
@@ -7,11 +8,9 @@ import {
   multiplierMax,
   multiplierStep,
   requestedPeakChroma,
-  ScaleData,
-  ScaleDataWithComputedData,
   steepnessOf,
-} from "@/atoms/userdata";
-import { maxChroma } from "@/utils/gamut";
+} from "@/atoms/chromaCurve";
+import { maxChroma } from "@/utils/color";
 import clsx from "clsx";
 import { clamp, round } from "lodash";
 import {

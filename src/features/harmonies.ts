@@ -1,3 +1,5 @@
+import { hueDistance, normalizeHue } from "@/utils/color";
+
 /** Classic colour-wheel schemes, as hue offsets from an anchor hue. */
 export const harmonies = [
   { id: "none", label: "Free", offsets: [0] },
@@ -18,15 +20,6 @@ export const isHarmonyId = (x: unknown): x is HarmonyId =>
 
 export const harmonyById = (id: HarmonyId): Harmony =>
   harmonies.find((h) => h.id === id) ?? harmonies[0];
-
-/** Hue normalised into [0, 360). */
-export const normalizeHue = (h: number) => ((h % 360) + 360) % 360;
-
-/** Shortest angular distance between two hues, 0–180. */
-export const hueDistance = (a: number, b: number) => {
-  const d = Math.abs(normalizeHue(a) - normalizeHue(b));
-  return Math.min(d, 360 - d);
-};
 
 /** The hues a harmony asks for, anchored at `anchor`. */
 export const harmonyHues = (harmony: Harmony, anchor: number) =>

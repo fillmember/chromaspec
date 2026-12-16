@@ -4,8 +4,8 @@ import {
   allColors,
   ScaleData,
   ScaleDataWithComputedData,
-  withGamutShare,
 } from "@/atoms/userdata";
+import { withGamutShare } from "@/atoms/chromaCurve";
 import { ColorWheel } from "@/components/ColorWheel";
 import { RadioGroup } from "@/components/RadioGroup";
 import {
@@ -21,11 +21,11 @@ import {
   harmonyById,
   HarmonyId,
   isHarmonyId,
-  normalizeHue,
   snappedTo,
-} from "@/utils/harmonies";
-import { useUserData } from "@/utils/useUserData";
-import { validatedJSONStorage } from "@/utils/validatedStorage";
+} from "@/features/harmonies";
+import { normalizeHue } from "@/utils/color";
+import { useUserData } from "@/atoms/useUserData";
+import { validatedJSONStorage } from "@/utils/storage";
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";

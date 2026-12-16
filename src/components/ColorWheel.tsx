@@ -1,21 +1,19 @@
 "use client";
 
+import { ScaleDataWithComputedData } from "@/atoms/userdata";
 import {
   gamutShare,
   lightnessAt,
   peakColor,
-  ScaleDataWithComputedData,
   swatchGamutShare,
-} from "@/atoms/userdata";
-import { maxChroma } from "@/utils/gamut";
+} from "@/atoms/chromaCurve";
 import {
-  Harmony,
-  harmonyHues,
+  hueConicGradient,
   hueDistance,
+  maxChroma,
   normalizeHue,
-  ON_GUIDE,
-} from "@/utils/harmonies";
-import { hueConicGradient } from "@/utils/hueColor";
+} from "@/utils/color";
+import { Harmony, harmonyHues, ON_GUIDE } from "@/features/harmonies";
 import clsx from "clsx";
 import { clamp, round } from "lodash";
 import { KeyboardEvent, PointerEvent, useMemo, useRef, useState } from "react";

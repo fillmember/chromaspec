@@ -1,3 +1,5 @@
+import { hueDistance } from "@/utils/color";
+
 type ReferenceColor =
   | { group: "vivid"; name: string; h: number; l: number }
   | { group: "muted"; name: string; h: number }
@@ -60,12 +62,6 @@ const MUTED_HUE_RANGE = 25;
  * teal), so lightness breaks the tie.
  */
 const LIGHTNESS_WEIGHT = 100;
-
-/** Distance between two hues around the circle (0–180). */
-const hueDistance = (a: number, b: number) => {
-  const d = Math.abs((((a - b) % 360) + 360) % 360);
-  return Math.min(d, 360 - d);
-};
 
 /** The reference in `group` with the smallest `distance`. */
 const closest = <G extends ReferenceColor["group"]>(

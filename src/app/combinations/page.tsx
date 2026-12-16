@@ -8,7 +8,7 @@ import {
   Pair,
 } from "@/components/ContrastPicker";
 import { LevelContrastTable } from "@/components/LevelContrastTable";
-import { validatedJSONStorage } from "@/utils/validatedStorage";
+import { validatedJSONStorage } from "@/utils/storage";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp } from "lodash";

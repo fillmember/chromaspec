@@ -1,7 +1,7 @@
 "use client";
 
 import { atomLevels, defaultLevels } from "@/atoms/userdata";
-import { deleteItemAtIndex } from "@/utils/arrayManipulation";
+import { deleteItemAtIndex } from "@/utils/array";
 import { Input } from "@headlessui/react";
 import { formatCss } from "culori";
 import { produce } from "immer";
