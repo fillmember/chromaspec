@@ -1,4 +1,3 @@
-import { bellShapeCurve } from "@/utils/bellShapeCurve";
 import * as urlStorage from "@/utils/searchStringStorage";
 import * as culori from "culori";
 import { atom } from "jotai";
@@ -7,7 +6,7 @@ import * as jsoncrush from "jsoncrush";
 import _ from "lodash";
 import * as purify from "purify-ts";
 import { defaultScales } from "./defaultScales";
-import { clampToGamut } from "@/utils/gamut";
+import { clampToGamut, maxChroma } from "@/utils/gamut";
 
 export interface ScaleData {
   name: string;
@@ -16,8 +15,39 @@ export interface ScaleData {
     multiplier: number;
     peak: number;
     steepness: number;
+    /**
+     * How `multiplier` is read; absent means "relative".
+     *
+     * Level `n` sits at position n / 100 along the curve, so `peak` is the
+     * level (÷100) where chroma peaks and adding or moving levels does not
+     * reshape the curve.
+     * - "absolute": `multiplier` is the OKLCH chroma at the peak.
+     * - "relative": `multiplier` is the share (0–1) of the widest chroma P3
+     *   allows at each level's lightness and the scale's hue, so the scale
+     *   follows its hue's gamut shape and never leaves P3.
+     */
+    mode?: ChromaMode;
   };
 }
+
+export type ChromaMode = "absolute" | "relative";
+
+export const chromaModeOf = (chroma: ScaleData["chroma"]): ChromaMode =>
+  chroma.mode ?? "relative";
+
+/** Largest `multiplier` the UI offers in each mode. */
+export const multiplierMax = (mode: ChromaMode) =>
+  ({ absolute: 0.4, relative: 1 })[mode];
+
+/** Slider/keyboard step for `multiplier` in each mode. */
+export const multiplierStep = (mode: ChromaMode) =>
+  mode === "absolute" ? 0.005 : 0.01;
+
+/** Round a multiplier onto its mode's slider step. */
+export const roundMultiplier = (m: number, mode: ChromaMode) => {
+  const step = multiplierStep(mode);
+  return _.round(Math.round(m / step) * step, 3);
+};
 
 export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
 
@@ -29,10 +59,22 @@ const finiteNumber = purify.Codec.custom<number>({
   encode: (input) => input,
 });
 
+// An unknown mode (a link from a newer version, or a typo) decodes as
+// relative for that scale instead of failing the whole palette, which would
+// fall back to the default scales and overwrite the URL on the next edit.
+const storedModeCodec = purify.Codec.custom<ChromaMode | undefined>({
+  decode: (input) =>
+    purify.Right(
+      input === "absolute" || input === "relative" ? input : undefined,
+    ),
+  encode: (input) => input,
+});
+
 const chromaCodec = purify.Codec.interface({
   multiplier: purify.number,
   peak: purify.number,
   steepness: purify.number,
+  mode: purify.optional(storedModeCodec),
 });
 
 const scaleDataCodec = purify.Codec.interface({
@@ -109,21 +151,72 @@ export interface ScaleDataWithComputedData extends ScaleData {
   swatches: Swatch[];
 }
 
-/** The chroma curve's value at position `t` (0–1) along the levels. */
+/** Bell-curve variance for a Curvature (`steepness`) value. */
+export const varianceOf = (steepness: number) =>
+  0.001 * Math.pow(1000, steepness);
+
+/** Curvature (`steepness`, 0–1) for a bell-curve variance. */
+export const steepnessOf = (variance: number) =>
+  Math.log(variance / 0.001) / Math.log(1000);
+
+/**
+ * The chroma the curve would reach at a point if it peaked there, per unit
+ * of `multiplier`.
+ */
+export const chromaUnitAt = (mode: ChromaMode, l: number, hue: number) => {
+  return mode === "relative" ? maxChroma(l, hue, "p3") : 1;
+};
+
+/** Where a level sits along the curve: level n at n / 100. */
+export const levelPosition = (level: number) => level / 100;
+
+/** OKLCH lightness at curve position `t`. */
+export const lightnessAt = (t: number) => _.clamp(1 - t, 0, 1);
+
+/** Switch a scale's chroma mode, keeping the curve's height at the peak. */
+export const convertChromaMode = (
+  chroma: ScaleData["chroma"],
+  mode: ChromaMode,
+  hue: number,
+): ScaleData["chroma"] => {
+  const l = lightnessAt(chroma.peak);
+  const peakChroma =
+    chroma.multiplier * chromaUnitAt(chromaModeOf(chroma), l, hue);
+  const unit = chromaUnitAt(mode, l, hue);
+  const multiplier = unit > 0 ? peakChroma / unit : 0;
+  return {
+    ...chroma,
+    mode,
+    multiplier: roundMultiplier(
+      _.clamp(multiplier, 0, multiplierMax(mode)),
+      mode,
+    ),
+  };
+};
+
+/**
+ * The chroma the curve asks for at position `t`, where the OKLCH lightness
+ * is `l`.
+ */
 export const chromaAt = (
-  { peak, steepness, multiplier }: ScaleData["chroma"],
+  chroma: ScaleData["chroma"],
   t: number,
-) => bellShapeCurve(peak, 0.001 * Math.pow(1000, steepness), t) * multiplier;
+  l: number,
+  hue: number,
+) => {
+  const { peak, steepness, multiplier } = chroma;
+  const shape = Math.exp(-Math.pow(t - peak, 2) / (2 * varianceOf(steepness)));
+  return multiplier * shape * chromaUnitAt(chromaModeOf(chroma), l, hue);
+};
 
 const computeSwatch = (
   level: number,
-  index: number,
-  count: number,
+  t: number,
   hue: number,
   chroma: ScaleData["chroma"],
 ): Swatch => {
   const l = (100 - level) / 100;
-  const requestedChroma = chromaAt(chroma, index / count);
+  const requestedChroma = chromaAt(chroma, t, l, hue);
   const requested: culori.Oklch = {
     mode: "oklch",
     l,
@@ -149,14 +242,16 @@ const computeSwatch = (
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
   const userData = get(atomUserData);
-  return userData.map(({ name, hue, chroma }) => ({
-    name,
-    hue,
-    chroma,
-    swatches: levels.map((level, index) =>
-      computeSwatch(level, index, levels.length, hue, chroma),
-    ),
-  }));
+  return userData.map(({ name, hue, chroma }) => {
+    return {
+      name,
+      hue,
+      chroma,
+      swatches: levels.map((level) =>
+        computeSwatch(level, levelPosition(level), hue, chroma),
+      ),
+    };
+  });
 });
 
 /* - - - - */

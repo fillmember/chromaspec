@@ -6,6 +6,11 @@ import {
 } from "@/atoms/applicationState";
 import {
   atomLevels,
+  chromaModeOf,
+  convertChromaMode,
+  multiplierMax,
+  multiplierStep,
+  ChromaMode,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -26,6 +31,7 @@ import { round } from "lodash";
 import * as icons from "lucide-react";
 import { ChromaCurveChart } from "./ChromaCurveChart";
 import { DtDd } from "./DtDd";
+import { RadioGroup, RadioOption } from "./RadioGroup";
 import styles from "./RowScale.module.css";
 import { Slider } from "./Slider";
 
@@ -216,8 +222,31 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { scale, updateScale } = props;
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
+  const mode = chromaModeOf(chroma);
+  const modes: RadioOption<ChromaMode>[] = [
+    {
+      value: "relative",
+      label: "Gamut-relative",
+      title: "Chroma is a share of the widest P3 chroma at each level",
+    },
+    {
+      value: "absolute",
+      label: "Absolute",
+      title:
+        "Multiplier is the peak OKLCH chroma, clamped where it leaves the gamut",
+    },
+  ];
   return (
     <Fieldset className="grid grid-cols-8 items-center gap-x-2 gap-y-2 text-sm">
+      <RadioGroup
+        label="Chroma mode"
+        options={modes}
+        value={mode}
+        onChange={(m) =>
+          updateScale({ chroma: convertChromaMode(chroma, m, scale.hue) })
+        }
+        className="col-span-full"
+      />
       <div className="col-span-full">
         <ChromaCurveChart
           scale={scale}
@@ -254,10 +283,15 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsOutput="text-right tabular-nums"
       />
       <Slider
-        label="Multiplier"
+        label={
+          {
+            relative: "Gamut share",
+            absolute: "Peak chroma",
+          }[mode]
+        }
         min={0}
-        max={2}
-        step={0.01}
+        max={multiplierMax(mode)}
+        step={multiplierStep(mode)}
         value={chroma.multiplier}
         setValue={(newValue) =>
           updateScale({ chroma: { ...chroma, multiplier: newValue } })

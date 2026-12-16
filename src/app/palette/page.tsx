@@ -1,6 +1,12 @@
 "use client";
 
-import { ScaleData } from "@/atoms/userdata";
+import {
+  chromaModeOf,
+  multiplierMax,
+  multiplierStep,
+  roundMultiplier,
+  ScaleData,
+} from "@/atoms/userdata";
 import { MiniColorScales } from "@/components/MiniColorScales";
 import { FieldName } from "@/components/RowScale";
 import { Slider } from "@/components/Slider";
@@ -75,8 +81,8 @@ export default function PageInfo() {
                   </span>
                 }
                 min={0}
-                max={1.5}
-                step={0.05}
+                max={multiplierMax(chromaModeOf(props.scale.chroma))}
+                step={multiplierStep(chromaModeOf(props.scale.chroma))}
                 value={props.scale.chroma.multiplier}
                 setValue={(multiplier) =>
                   props.updateScale({
@@ -169,8 +175,10 @@ const ColorScale = (
     bounds,
     updateScale,
   } = props;
+  // The mode's largest multiplier reaches the wheel's outer ring.
+  const max = multiplierMax(chromaModeOf(props.chroma));
   const rotation = hue - 90;
-  const r = unitR * chromaMultiplier;
+  const r = (unitR * 1.5 * chromaMultiplier) / max;
   const cx = originX + r * Math.cos(rotation * 0.0174533);
   const cy = originY + r * Math.sin(rotation * 0.0174533);
   const strokeWidth = 1;
@@ -179,14 +187,16 @@ const ColorScale = (
       const {
         offset: [x, y],
       } = state;
+      const mode = chromaModeOf(props.chroma);
       const multiplier = clamp(
-        round(
-          Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-            unitR,
-          2,
+        roundMultiplier(
+          (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
+            (unitR * 1.5)) *
+            max,
+          mode,
         ),
         0,
-        1.5,
+        max,
       );
       const theta = Math.atan2(y - originY, x - originX);
       const rotation = theta * 57.2958;

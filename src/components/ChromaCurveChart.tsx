@@ -1,9 +1,14 @@
-"use client";
-
 import {
   chromaAt,
+  chromaModeOf,
+  chromaUnitAt,
+  levelPosition,
+  lightnessAt,
+  multiplierMax,
+  multiplierStep,
   ScaleData,
   ScaleDataWithComputedData,
+  steepnessOf,
 } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/gamut";
 import clsx from "clsx";
@@ -16,10 +21,6 @@ import {
   useRef,
   useState,
 } from "react";
-
-/** bellShapeCurve's peak height is multiplier / sqrt(2π). */
-const PEAK_FACTOR = 1 / Math.sqrt(2 * Math.PI);
-const MULTIPLIER_MAX = 2;
 
 const W = 440;
 const H = 220;
@@ -38,25 +39,22 @@ const COLORS = {
   marker: { fill: "fill-white" },
 };
 
-/** Curvature (0–1) for a bell-curve variance; inverse of chromaAt's mapping. */
-const steepnessOf = (variance: number) =>
-  Math.log(variance / 0.001) / Math.log(1000);
-
 /**
  * The Curvature that makes the curve pass through chroma `c` at position
- * `grab.t`. Solves c = peakHeight * exp(-(t - peak)^2 / (2 * variance)).
+ * `grab.t`, where `unit` is chromaUnitAt there. Solves
+ * c = multiplier * unit * exp(-(t - peak)^2 / (2 * variance)).
  * Close to the peak the width barely changes the curve's height, so there it
  * falls back to a plain relative drag.
  */
 const steepnessThrough = (
   chroma: ScaleData["chroma"],
-  grab: { t: number; y: number; steepness: number },
+  grab: { t: number; y: number; steepness: number; unit: number },
   c: number,
   pointerY: number,
 ) => {
   const d = grab.t - chroma.peak;
-  const ratio = c / (chroma.multiplier * PEAK_FACTOR);
-  if (Math.abs(d) < 0.04 || chroma.multiplier <= 0)
+  const ratio = c / (chroma.multiplier * grab.unit);
+  if (Math.abs(d) < 0.04 || chroma.multiplier <= 0 || grab.unit <= 0)
     return grab.steepness + (grab.y - pointerY) / PLOT_H;
   if (ratio >= 1) return 1;
   if (ratio <= 0) return 0;
@@ -81,55 +79,57 @@ interface Props {
  */
 export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const { hue, chroma, swatches } = scale;
-  const count = levels.length;
   const uid = useId();
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  // x: curve position t (level i sits at t = i / count), one column per level.
-  const tMin = -0.5 / count;
-  const tMax = (count - 0.5) / count;
+  // x: curve position t. Level n sits at n / 100, so the x axis is lightness.
+  const mode = chromaModeOf(chroma);
+  const tMin = 0;
+  const tMax = 1;
+  const positions = levels.map(levelPosition);
   const x = (t: number) => M.left + ((t - tMin) / (tMax - tMin)) * PLOT_W;
   const tFromX = (px: number) =>
     tMin + ((px - M.left) / PLOT_W) * (tMax - tMin);
 
+  const unitAt = (t: number) =>
+    chromaUnitAt(mode, lightnessAt(clamp(t, tMin, tMax)), hue);
+  const mMax = multiplierMax(mode);
+  const mStep = multiplierStep(mode);
+  const roundM = (m: number) => round(Math.round(m / mStep) * mStep, 3);
+
+  const curve = useMemo(() => {
+    const steps = 120;
+    return Array.from({ length: steps + 1 }, (_, s) => {
+      const t = tMin + (s / steps) * (tMax - tMin);
+      return [t, chromaAt(chroma, t, lightnessAt(t), hue)] as [number, number];
+    });
+  }, [chroma, hue]);
+
   // y: chroma. The scale grows to fit tall curves, but is frozen while
   // dragging so the handle doesn't run away from the pointer.
-  const peakChroma = chroma.multiplier * PEAK_FACTOR;
-  const fittedMax = Math.max(0.4, Math.ceil((peakChroma * 1.05) / 0.1) * 0.1);
+  const peakChroma = chroma.multiplier * unitAt(chroma.peak);
+  const curveMax = Math.max(peakChroma, ...curve.map(([, c]) => c));
+  const fittedMax = Math.max(0.4, Math.ceil((curveMax * 1.05) / 0.1) * 0.1);
   const frozenMax = useRef(fittedMax);
   if (!dragging) frozenMax.current = fittedMax;
   const cMax = frozenMax.current;
   const y = (c: number) => M.top + (1 - c / cMax) * PLOT_H;
   const cFromY = (py: number) => (1 - (py - M.top) / PLOT_H) * cMax;
 
-  // Gamut limits, sampled between levels with lightness interpolated.
+  // Gamut limits only depend on the hue now that x is lightness.
   const limits = useMemo(() => {
-    if (count === 0) return { p3: [], srgb: [] };
-    const steps = count * 8;
+    const steps = 160;
     const p3: [number, number][] = [];
     const srgb: [number, number][] = [];
     for (let s = 0; s <= steps; s++) {
-      const u = -0.5 + (s / steps) * count; // fractional level index
-      const i = clamp(Math.floor(u), 0, count - 1);
-      const j = clamp(i + 1, 0, count - 1);
-      const f = clamp(u - i, 0, 1);
-      const level = levels[i] + (levels[j] - levels[i]) * f;
-      const l = (100 - level) / 100;
-      const t = u / count;
+      const t = tMin + (s / steps) * (tMax - tMin);
+      const l = lightnessAt(t);
       p3.push([t, maxChroma(l, hue, "p3")]);
       srgb.push([t, maxChroma(l, hue, "rgb")]);
     }
     return { p3, srgb };
-  }, [count, levels, hue]);
-
-  const curve = useMemo(() => {
-    const steps = 120;
-    return Array.from({ length: steps + 1 }, (_, s) => {
-      const t = tMin + (s / steps) * (tMax - tMin);
-      return [t, chromaAt(chroma, t)] as [number, number];
-    });
-  }, [chroma, tMin, tMax]);
+  }, [hue]);
 
   const plot = (pts: [number, number][]) =>
     pts.map(([t, c]) => [x(t), y(c)] as [number, number]);
@@ -137,13 +137,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const srgbPath = toPath(plot(limits.srgb));
   const curvePath = toPath(plot(curve));
   const top = `L${x(tMax)},${M.top}L${x(tMin)},${M.top}Z`;
-
-  const clippedP3 = swatches.filter(
-    (s) => s.requestedChroma - s.oklch.c > 1e-4,
-  ).length;
-  const clippedSRGB = swatches.filter(
-    (s) => s.requestedChroma - s.srgb.c > 1e-4,
-  ).length;
 
   const yTicks = Array.from(
     { length: Math.round(cMax / 0.1) + 1 },
@@ -160,14 +153,12 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       : undefined;
   };
 
-  // The handle moves by how far the pointer moved, not to where it is, so
-  // grabbing it off-centre (or where it is drawn clamped at the edge) does
-  // not make it jump.
   const handleGrab = useRef<{
     x: number;
     y: number;
     peak: number;
     multiplier: number;
+    unit: number;
   }>();
   const onHandlePointerDown = (evt: PointerEvent<SVGElement>) => {
     const pt = toSvgPoint(evt);
@@ -178,6 +169,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       y: pt.y,
       peak: chroma.peak,
       multiplier: chroma.multiplier,
+      unit: unitAt(chroma.peak),
     };
     setDragging(true);
   };
@@ -186,15 +178,17 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     const pt = toSvgPoint(evt);
     if (!grab || !pt || !evt.currentTarget.hasPointerCapture(evt.pointerId))
       return;
+    // Horizontal: moves the peak.
+    // Vertical: moves the multiplier.
+    // The vertical scale is fixed at grab time so a gamut-relative handle
+    // near the black/white ends (where the unit is ~0) can't snap or reset.
     const dt = tFromX(pt.x) - tFromX(grab.x);
     const dc = cFromY(pt.y) - cFromY(grab.y);
+    const perUnit = grab.unit > 1e-3 ? grab.unit : cMax / mMax;
     setChroma({
       ...chroma,
       peak: round(clamp(grab.peak + dt, 0, 1), 2),
-      multiplier: round(
-        clamp(grab.multiplier + dc / PEAK_FACTOR, 0, MULTIPLIER_MAX),
-        2,
-      ),
+      multiplier: roundM(clamp(grab.multiplier + dc / perUnit, 0, mMax)),
     });
   };
   const endDrag = () => {
@@ -203,20 +197,21 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     setDragging(false);
   };
 
-  // Dragging the curve itself sets Curvature: the curve is re-shaped so it
-  // passes through the pointer at the position where it was grabbed.
+  // Dragging the curve adjusts Curvature - reshape the curve so it
+  // passes through the cursor at where it is grabbed.
   const curveGrab = useRef<{
     t: number;
     y: number;
     offset: number;
     steepness: number;
+    unit: number;
   }>();
   const onCurvePointerDown = (evt: PointerEvent<SVGElement>) => {
     const pt = toSvgPoint(evt);
     if (!pt) return;
     evt.currentTarget.setPointerCapture(evt.pointerId);
     const t = tFromX(pt.x);
-    const curveY = y(chromaAt(chroma, t));
+    const curveY = y(chromaAt(chroma, t, lightnessAt(t), hue));
     // The hit area is wide: remember how far off the curve it was grabbed,
     // so the curve doesn't snap onto the pointer.
     curveGrab.current = {
@@ -224,6 +219,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       y: curveY,
       offset: curveY - pt.y,
       steepness: chroma.steepness,
+      unit: unitAt(t),
     };
     setDragging(true);
   };
@@ -255,11 +251,13 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     setChroma({
       ...chroma,
       peak: round(clamp(chroma.peak + d[0], 0, 1), 2),
-      multiplier: round(clamp(chroma.multiplier + d[1], 0, MULTIPLIER_MAX), 2),
+      multiplier: roundM(
+        clamp(chroma.multiplier + d[1] * (mStep / 0.01), 0, mMax),
+      ),
     });
   };
 
-  if (count === 0)
+  if (levels.length === 0)
     return (
       <p className="text-sm text-zinc-500">
         Add a level to see the chroma curve.
@@ -359,7 +357,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
           {/* per-level output: where the curve was clamped, a stem shows by how much */}
           {swatches.map((s, i) => {
-            const cx = x(i / count);
+            const cx = x(positions[i]);
             const clamped = s.requestedChroma - s.oklch.c > 1e-4;
             return (
               <g key={s.level}>
@@ -407,7 +405,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         {levels.map((level, i) => (
           <text
             key={i}
-            x={x(i / count)}
+            x={x(positions[i])}
             y={H - M.bottom + 12}
             textAnchor="middle"
             fontSize="8"
@@ -492,11 +490,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           dashed
           label="sRGB limit (HEX)"
         />
-        <span className="ml-auto font-mono">
-          {clippedP3 === 0 && clippedSRGB === 0
-            ? "all in gamut"
-            : `clamped: ${clippedP3} P3 · ${clippedSRGB} sRGB`}
-        </span>
       </figcaption>
     </figure>
   );

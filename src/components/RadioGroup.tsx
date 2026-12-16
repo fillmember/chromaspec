@@ -1,0 +1,83 @@
+import { Radio, RadioGroup as HeadlessRadioGroup } from "@headlessui/react";
+import clsx from "clsx";
+import { ReactNode } from "react";
+
+export interface RadioOption<T extends string> {
+  value: T;
+  label: ReactNode;
+  /** Tooltip. */
+  title?: string;
+  icon?: ReactNode;
+}
+
+const VARIANTS = {
+  /** Small segmented control, for dense panels like the chroma popover. */
+  pill: {
+    group: "flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs",
+    option: "rounded-md px-2.5 py-1",
+    on: "bg-white shadow-sm",
+    off: "text-zinc-500 hover:text-zinc-800",
+  },
+  /** Full-width bordered buttons, in the brutalist style of /combinations. */
+  bordered: {
+    group: "grid auto-cols-fr grid-flow-col border border-zinc-900 text-sm",
+    option:
+      "flex items-center justify-center gap-2 px-3 py-2 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-zinc-900",
+    on: "bg-zinc-900 text-white",
+    off: "hover:bg-zinc-100",
+  },
+};
+
+/**
+ * A row of mutually exclusive buttons (role=radiogroup). Arrow keys move the
+ * selection, and only the selected option is a tab stop.
+ */
+export function RadioGroup<T extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  highlighted = value,
+  variant = "pill",
+  className,
+}: {
+  /** Accessible name of the group. */
+  label: string;
+  options: RadioOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  /**
+   * The option drawn as selected, when it should differ from `value` for a
+   * moment (e.g. while a modifier key temporarily swaps it). Screen readers
+   * still get `value`.
+   */
+  highlighted?: T;
+  variant?: keyof typeof VARIANTS;
+  className?: string;
+}) {
+  const v = VARIANTS[variant];
+  return (
+    <HeadlessRadioGroup
+      aria-label={label}
+      value={value}
+      onChange={(next: T) => next !== value && onChange(next)}
+      className={clsx(v.group, className)}
+    >
+      {options.map((o) => (
+        <Radio
+          key={o.value}
+          value={o.value}
+          title={o.title}
+          className={clsx(
+            v.option,
+            "cursor-pointer outline-none data-[focus]:ring-2 data-[focus]:ring-inset data-[focus]:ring-blue-500",
+            highlighted === o.value ? v.on : v.off,
+          )}
+        >
+          {o.icon}
+          {o.label}
+        </Radio>
+      ))}
+    </HeadlessRadioGroup>
+  );
+}
