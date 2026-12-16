@@ -1,6 +1,11 @@
 "use client";
 
-import { allColors, ScaleDataWithComputedData, Swatch } from "@/atoms/userdata";
+import {
+  allColors,
+  ScaleDataWithComputedData,
+  Swatch,
+  swatchContrast,
+} from "@/atoms/userdata";
 import {
   Listbox,
   ListboxButton,
@@ -8,7 +13,6 @@ import {
   ListboxOptions,
 } from "@headlessui/react";
 import clsx from "clsx";
-import { wcagContrast } from "culori";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { round } from "lodash";
@@ -31,7 +35,7 @@ const getCombosWithContrastRatioOrMore = (
   const result: Combination[] = [];
   bgScale.swatches.forEach((bg) => {
     fgScale.swatches.forEach((fg) => {
-      const contrast = wcagContrast(bg.oklch, fg.oklch);
+      const contrast = swatchContrast(bg, fg);
       if (contrast >= minContrast && contrast < maxContrast) {
         result.push({ bg, fg, contrast });
       }
