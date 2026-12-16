@@ -9,6 +9,7 @@ import sortedUniq from "lodash/sortedUniq";
 import * as icons from "lucide-react";
 
 import { atomLevels, defaultLevels } from "@/atoms/userdata";
+import { lightnessOfLevel } from "@/features/levels";
 import { deleteItemAtIndex } from "@/utils/array";
 
 export default function PageLevels() {
@@ -61,8 +62,8 @@ export default function PageLevels() {
 const Level = (props: { index: number; level: number }) => {
   const { index, level } = props;
   const [levels, setLevels] = useAtom(atomLevels);
-  // Rounded: subtracting a fractional level leaves float noise.
-  const luminance = round(100 - level, 3);
+  const lightness = lightnessOfLevel(level);
+  const luminance = round(lightness * 100, 3);
   return (
     <tr>
       <td>
@@ -90,7 +91,7 @@ const Level = (props: { index: number; level: number }) => {
             style={{
               background: formatCss({
                 mode: "oklch",
-                l: luminance / 100,
+                l: lightness,
                 c: 0,
                 h: 0,
               }),

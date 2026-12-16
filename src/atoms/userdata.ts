@@ -6,6 +6,7 @@ import _ from "lodash";
 import * as purify from "purify-ts";
 
 import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
+import { lightnessOfLevel } from "@/features/levels";
 import { clampToGamut, isInGamut } from "@/utils/color";
 import { urlStorage } from "@/utils/storage";
 
@@ -143,7 +144,7 @@ const computeSwatch = (
   hue: number,
   chroma: ScaleData["chroma"],
 ): Swatch => {
-  const l = (100 - level) / 100;
+  const l = lightnessOfLevel(level);
   const requestedChroma = chromaAt(chroma, t, l, hue);
   const requested: culori.Oklch = {
     mode: "oklch",

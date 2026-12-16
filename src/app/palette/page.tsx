@@ -3,7 +3,7 @@
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { clamp } from "lodash";
+import { clamp, round } from "lodash";
 import Link from "next/link";
 import { CSSProperties, useState } from "react";
 
@@ -77,6 +77,9 @@ export default function PagePalette() {
    */
   const setHue = (index: number, hue: number, share?: number) => {
     const target = scales[index];
+    // Hues can have decimals, so turning them leaves float noise.
+    const tidy = (h: number) => round(h, 2);
+    hue = tidy(hue);
     const own: Partial<ScaleData> =
       share === undefined
         ? { hue }
@@ -100,7 +103,7 @@ export default function PagePalette() {
       ...(delta === 0 ? [] : followers).map(
         (i): [number, Partial<ScaleData>] => [
           i,
-          { hue: normalizeHue(scales[i].hue + delta) },
+          { hue: tidy(normalizeHue(scales[i].hue + delta)) },
         ],
       ),
     ]);

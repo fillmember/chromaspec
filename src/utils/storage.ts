@@ -42,7 +42,8 @@ const getItem = <T = unknown>(
   },
 ): T => {
   const existingParams = new URLSearchParams(window.location.search);
-  const existingData = existingParams.get(key);
+  // A write that has not reached the URL yet is newer than the URL.
+  const existingData = pending.get(key) ?? existingParams.get(key);
   if (!existingData) {
     setItem(key, encode(initialValue));
     return initialValue;

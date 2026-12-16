@@ -7,7 +7,7 @@ import * as culori from "culori";
 import _ from "lodash";
 
 import type { ScaleData, Swatch } from "@/atoms/userdata";
-import { clampToGamut, maxChroma } from "@/utils/color";
+import { clampToGamut, gamutShareAt, maxChroma } from "@/utils/color";
 
 export type ChromaMode = "absolute" | "relative";
 
@@ -139,8 +139,7 @@ export const shownPeak = (
 export const gamutShare = (chroma: ScaleData["chroma"], hue: number) => {
   if (chromaModeOf(chroma) === "relative")
     return _.clamp(chroma.multiplier, 0, 1);
-  const max = maxChroma(lightnessAt(chroma.peak), hue, "p3");
-  return max > 1e-4 ? _.clamp(chroma.multiplier / max, 0, 1) : 0;
+  return gamutShareAt(chroma.multiplier, lightnessAt(chroma.peak), hue);
 };
 
 /** The chroma settings that give a scale gamut share `share` at `hue`. */
@@ -164,7 +163,5 @@ export const withGamutShare = (
 };
 
 /** A swatch's chroma as a share of the widest P3 chroma at its lightness. */
-export const swatchGamutShare = (swatch: Swatch) => {
-  const max = maxChroma(swatch.oklch.l, swatch.oklch.h ?? 0, "p3");
-  return max > 1e-4 ? _.clamp(swatch.oklch.c / max, 0, 1) : 0;
-};
+export const swatchGamutShare = ({ oklch }: Swatch) =>
+  gamutShareAt(oklch.c, oklch.l, oklch.h ?? 0);

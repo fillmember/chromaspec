@@ -1,51 +1,32 @@
 /*
  * Building a scale that contains a given colour.
  */
-import { converter, parseHex, type Oklch } from "culori";
+import { formatHex, type Oklch } from "culori";
 import _ from "lodash";
 
-import { levelPosition, lightnessAt } from "@/atoms/chromaCurve";
-import type { ScaleData } from "@/atoms/userdata";
-import { maxChroma, normalizeHue } from "@/utils/color";
+import { levelPosition } from "@/atoms/chromaCurve";
+import { computeScale, type ScaleData } from "@/atoms/userdata";
+import { gamutShareAt } from "@/utils/color";
 
 import { autoName } from "./autoName";
-
-const toOklch = converter("oklch");
-
-/** Below this chroma a colour is a gray and its hue is noise. */
-const ACHROMATIC_BELOW = 1e-4;
-
-/** `#rgb` or `#rrggbb`, with or without the `#`, as OKLCH. */
-export const hexToOklch = (input: string): Oklch | undefined => {
-  const hex = input.trim().replace(/^#/, "");
-  if (!/^([0-9a-f]{3}){1,2}$/i.test(hex)) return undefined;
-  const { l, c = 0, h = 0 } = toOklch(parseHex(hex)!);
-  return c < ACHROMATIC_BELOW
-    ? { mode: "oklch", l, c: 0, h: 0 }
-    : { mode: "oklch", l, c, h: normalizeHue(h) };
-};
+import { levelOfLightness, lightnessOfLevel } from "./levels";
 
 /**
- * The level with exactly lightness `l` (level = 100 - lightness %), to three
- * decimals: enough for a hex colour to come back unchanged.
+ * The level with exactly lightness `l`, to three decimals: enough for a hex
+ * colour to come back unchanged.
  */
-export const levelForLightness = (l: number) =>
-  _.clamp(_.round((1 - l) * 100, 3), 0, 100);
+const levelForLightness = (l: number) =>
+  _.clamp(_.round(levelOfLightness(l), 3), 0, 100);
 
-export const nearestLevel = (
-  levels: number[],
-  target: number,
-): number | undefined =>
+const nearestLevel = (levels: number[], target: number): number | undefined =>
   _.minBy(levels.filter(Number.isFinite), (level) => Math.abs(level - target));
 
 /**
  * `exact` at the fewest decimals for which `reproduces` still holds, so a new
  * level is no longer than the colour needs. Falls back to `exact`.
  */
-export const shortestLevel = (
-  exact: number,
-  reproduces: (level: number) => boolean,
-) => [0, 1, 2].map((d) => _.round(exact, d)).find(reproduces) ?? exact;
+const shortestLevel = (exact: number, reproduces: (level: number) => boolean) =>
+  [0, 1, 2].map((d) => _.round(exact, d)).find(reproduces) ?? exact;
 
 /** Levels (lightness %) closer than this aren't worth a new one. */
 const SAME_LEVEL_BELOW = 1;
@@ -54,7 +35,7 @@ const SAME_LEVEL_BELOW = 1;
  * Whether moving a colour from its own level to `nearest` changes it enough
  * to ask about: not if the levels are under 1 apart, or the hex is unchanged.
  */
-export const snapMatters = (
+const snapMatters = (
   exact: number,
   nearest: number,
   originalHex: string,
@@ -82,19 +63,70 @@ const uniqueName = (name: string, taken: string[]) => {
  * with the colour's chroma (or the most P3 allows at that lightness). The
  * swatch at `level` is therefore the colour, moved to that level's lightness.
  */
-export const scaleFromColor = (
+const scaleFromColor = (
   color: Oklch,
   level: number,
   takenNames: string[],
 ): ScaleData => {
   const hue = _.round(color.h ?? 0, 2);
-  const max = maxChroma(lightnessAt(levelPosition(level)), hue, "p3");
   const chroma: ScaleData["chroma"] = {
     mode: "relative",
     peak: _.round(levelPosition(level), 4),
     steepness: 0.75,
-    multiplier: max > 0 ? _.round(_.clamp((color.c ?? 0) / max, 0, 1), 4) : 0,
+    multiplier: _.round(
+      gamutShareAt(color.c ?? 0, lightnessOfLevel(level), hue),
+      4,
+    ),
   };
   const name = autoName(hue, { l: color.l, c: color.c ?? 0 });
   return { name: uniqueName(name, takenNames), hue, chroma };
+};
+
+/**
+ * A way to create the scale. "existing" is a level that is as good as a new
+ * one; "shortest" and "whole" add a level; "snap" moves to the nearest one.
+ */
+export interface ScaleOption {
+  kind: "existing" | "shortest" | "whole" | "snap";
+  level: number;
+  scale: ScaleData;
+  /** The scale's colour at `level`. */
+  hex: string;
+  css: string;
+}
+
+/**
+ * What can be made from `color`: a single "existing" option when a level
+ * already fits, otherwise the choices in the order to offer them.
+ */
+export const planScaleFromColor = (
+  color: Oklch,
+  levels: number[],
+  takenNames: string[],
+): { hex: string; options: ScaleOption[] } => {
+  const hex = formatHex(color);
+  const option = (kind: ScaleOption["kind"], level: number): ScaleOption => {
+    const scale = scaleFromColor(color, level, takenNames);
+    const [swatch] = computeScale(scale, [level]).swatches;
+    return { kind, level, scale, hex: swatch.hex, css: swatch.css };
+  };
+
+  const exact = levelForLightness(color.l);
+  const nearest = nearestLevel(levels, exact);
+  const snap = nearest === undefined ? undefined : option("snap", nearest);
+  if (snap && !snapMatters(exact, snap.level, hex, snap.hex))
+    return { hex, options: [{ ...snap, kind: "existing" }] };
+
+  const shortest = shortestLevel(
+    exact,
+    (level) => option("shortest", level).hex === hex,
+  );
+  const whole = Math.round(exact);
+  const options = [
+    option("shortest", shortest),
+    // The same level twice would be no choice.
+    whole === shortest ? undefined : option("whole", whole),
+    snap,
+  ];
+  return { hex, options: options.filter((x) => !!x) };
 };
