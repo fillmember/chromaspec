@@ -34,6 +34,31 @@ const COLOR = {
   axis: "#71717a", // zinc-500
 };
 
+/** Curvature (0–1) for a bell-curve variance; inverse of chromaAt's mapping. */
+const steepnessOf = (variance: number) =>
+  Math.log(variance / 0.001) / Math.log(1000);
+
+/**
+ * The Curvature that makes the curve pass through chroma `c` at position
+ * `grab.t`. Solves c = peakHeight * exp(-(t - peak)^2 / (2 * variance)).
+ * Close to the peak the width barely changes the curve's height, so there it
+ * falls back to a plain relative drag.
+ */
+const steepnessThrough = (
+  chroma: ScaleData["chroma"],
+  grab: { t: number; y: number; steepness: number },
+  c: number,
+  pointerY: number,
+) => {
+  const d = grab.t - chroma.peak;
+  const ratio = c / (chroma.multiplier * PEAK_FACTOR);
+  if (Math.abs(d) < 0.04 || chroma.multiplier <= 0)
+    return grab.steepness + (grab.y - pointerY) / PLOT_H;
+  if (ratio >= 1) return 1;
+  if (ratio <= 0) return 0;
+  return steepnessOf(-(d * d) / (2 * Math.log(ratio)));
+};
+
 const toPath = (points: [number, number][]) =>
   points
     .map(([x, y], i) => `${i === 0 ? "M" : "L"}${round(x, 2)},${round(y, 2)}`)
@@ -123,13 +148,16 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const handleX = x(clamp(chroma.peak, tMin, tMax));
   const handleY = y(Math.min(peakChroma, cMax));
 
+  const toSvgPoint = (evt: PointerEvent<SVGElement>) => {
+    const ctm = svgRef.current?.getScreenCTM();
+    return ctm
+      ? new DOMPoint(evt.clientX, evt.clientY).matrixTransform(ctm.inverse())
+      : undefined;
+  };
+
   const updateFromPointer = (evt: PointerEvent<SVGElement>) => {
-    const svg = svgRef.current;
-    const ctm = svg?.getScreenCTM();
-    if (!svg || !ctm) return;
-    const pt = new DOMPoint(evt.clientX, evt.clientY).matrixTransform(
-      ctm.inverse(),
-    );
+    const pt = toSvgPoint(evt);
+    if (!pt) return;
     setChroma({
       ...chroma,
       peak: round(clamp(tFromX(pt.x), 0, 1), 2),
@@ -138,6 +166,34 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         2,
       ),
     });
+  };
+
+  // Dragging the curve itself sets Curvature: the curve is re-shaped so it
+  // passes through the pointer at the position where it was grabbed.
+  const curveGrab = useRef<{ t: number; y: number; steepness: number }>();
+  const onCurvePointerDown = (evt: PointerEvent<SVGElement>) => {
+    const pt = toSvgPoint(evt);
+    if (!pt) return;
+    evt.currentTarget.setPointerCapture(evt.pointerId);
+    curveGrab.current = {
+      t: tFromX(pt.x),
+      y: pt.y,
+      steepness: chroma.steepness,
+    };
+    setDragging(true);
+  };
+  const onCurvePointerMove = (evt: PointerEvent<SVGElement>) => {
+    const grab = curveGrab.current;
+    const pt = toSvgPoint(evt);
+    if (!grab || !pt || !evt.currentTarget.hasPointerCapture(evt.pointerId))
+      return;
+    const steepness = steepnessThrough(chroma, grab, cFromY(pt.y), pt.y);
+    setChroma({ ...chroma, steepness: round(clamp(steepness, 0, 1), 2) });
+  };
+  const onCurvePointerUp = (evt: PointerEvent<SVGElement>) => {
+    evt.currentTarget.releasePointerCapture(evt.pointerId);
+    curveGrab.current = undefined;
+    setDragging(false);
   };
 
   const onKeyDown = (evt: KeyboardEvent<SVGElement>) => {
@@ -199,13 +255,14 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
               y1={y(c)}
               y2={y(c)}
               stroke={COLOR.grid}
+              strokeWidth="0.75"
             />
             <text
-              x={M.left - 6}
+              x={M.left - 5}
               y={y(c)}
               textAnchor="end"
               dominantBaseline="middle"
-              fontSize="10"
+              fontSize="7.5"
               fill={COLOR.axis}
               className="font-mono"
             >
@@ -231,17 +288,17 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
             d={srgbPath}
             fill="none"
             stroke={COLOR.srgb}
-            strokeWidth="1.5"
+            strokeWidth="0.75"
             strokeDasharray="4 3"
           />
-          <path d={p3Path} fill="none" stroke={COLOR.p3} strokeWidth="1.5" />
+          <path d={p3Path} fill="none" stroke={COLOR.p3} strokeWidth="0.75" />
 
           {/* the requested curve */}
           <path
             d={curvePath}
             fill="none"
             stroke={COLOR.curve}
-            strokeWidth="2"
+            strokeWidth="1.25"
           />
 
           {/* per-level output: where the curve was clamped, a stem shows by how much */}
@@ -258,24 +315,26 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                       y1={y(Math.min(s.requestedChroma, cMax))}
                       y2={y(s.oklch.c)}
                       stroke={COLOR.p3}
+                      strokeWidth="0.75"
                       strokeDasharray="2 2"
                     />
                     <circle
                       cx={cx}
                       cy={y(s.requestedChroma)}
-                      r="2.5"
+                      r="2"
                       fill="white"
                       stroke={COLOR.curve}
+                      strokeWidth="0.75"
                     />
                   </>
                 )}
                 <circle
                   cx={cx}
                   cy={y(s.oklch.c)}
-                  r="5"
+                  r="4"
                   fill={s.css}
                   stroke={clamped ? COLOR.p3 : COLOR.curve}
-                  strokeWidth="1.5"
+                  strokeWidth="0.75"
                 >
                   <title>
                     {`lv.${s.level}: C ${round(s.oklch.c, 3)} (P3), ${round(s.srgb.c, 3)} (sRGB)` +
@@ -294,9 +353,9 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           <text
             key={i}
             x={x(i / count)}
-            y={H - M.bottom + 14}
+            y={H - M.bottom + 12}
             textAnchor="middle"
-            fontSize="10"
+            fontSize="8"
             fill={COLOR.axis}
             className="font-mono"
           >
@@ -309,7 +368,25 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           y1={y(0)}
           y2={y(0)}
           stroke={COLOR.axis}
+          strokeWidth="0.75"
         />
+
+        {/* invisible wide hit area along the curve: drag up/down for Curvature */}
+        <path
+          d={curvePath}
+          fill="none"
+          stroke="transparent"
+          strokeWidth="14"
+          pointerEvents="stroke"
+          className="cursor-ns-resize"
+          clipPath={`url(#${uid}-plot)`}
+          onPointerDown={onCurvePointerDown}
+          onPointerMove={onCurvePointerMove}
+          onPointerUp={onCurvePointerUp}
+          onPointerCancel={onCurvePointerUp}
+        >
+          <title>Drag up or down to change Curvature</title>
+        </path>
 
         {/* peak handle */}
         <line
@@ -349,16 +426,16 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           <circle
             cx={handleX}
             cy={handleY}
-            r="6"
+            r="5"
             fill="white"
             stroke={COLOR.curve}
-            strokeWidth="2"
+            strokeWidth="1.25"
           />
         </g>
       </svg>
 
       <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
-        <LegendLine color={COLOR.curve} width={2} label="Requested" />
+        <LegendLine color={COLOR.curve} width={1.25} label="Requested" />
         <LegendLine color={COLOR.p3} label="P3 limit (CSS)" />
         <LegendLine color={COLOR.srgb} dashed label="sRGB limit (HEX)" />
         <span className="ml-auto font-mono">
@@ -375,7 +452,7 @@ const LegendLine = ({
   color,
   label,
   dashed,
-  width = 1.5,
+  width = 1,
 }: {
   color: string;
   label: string;
