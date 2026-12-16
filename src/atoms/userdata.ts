@@ -7,6 +7,7 @@ import * as jsoncrush from "jsoncrush";
 import _ from "lodash";
 import * as purify from "purify-ts";
 import { defaultScales } from "./defaultScales";
+import { clampToGamut } from "@/utils/gamut";
 
 export interface ScaleData {
   name: string;
@@ -81,15 +82,38 @@ export const atomUserData = atomWithStorage<ScaleData[]>("s", defaultScales, {
 
 export interface Swatch {
   level: number;
+  /** The colour as shipped in `css`: clamped into the Display P3 gamut. */
   oklch: culori.Oklch;
+  /** Same lightness and hue, chroma reduced to fit sRGB. Source of `hex`. */
+  srgb: culori.Oklch;
+  /** Chroma the curve asked for, before any gamut clamping. */
+  requestedChroma: number;
   hex: string;
   css: string;
+  /** WCAG relative luminance of the sRGB (hex) colour. */
   luminance: number;
 }
+
+/**
+ * WCAG contrast between two swatches that holds whichever output is used:
+ * the worse of the P3 (`css`) pair and the sRGB pair as shipped, i.e. the
+ * 8-bit `hex` values rather than the unrounded colour.
+ */
+export const swatchContrast = (a: Swatch, b: Swatch) =>
+  Math.min(
+    culori.wcagContrast(a.oklch, b.oklch),
+    culori.wcagContrast(a.hex, b.hex),
+  );
 
 export interface ScaleDataWithComputedData extends ScaleData {
   swatches: Swatch[];
 }
+
+/** The chroma curve's value at position `t` (0–1) along the levels. */
+export const chromaAt = (
+  { peak, steepness, multiplier }: ScaleData["chroma"],
+  t: number,
+) => bellShapeCurve(peak, 0.001 * Math.pow(1000, steepness), t) * multiplier;
 
 const computeSwatch = (
   level: number,
@@ -98,24 +122,27 @@ const computeSwatch = (
   hue: number,
   chroma: ScaleData["chroma"],
 ): Swatch => {
-  const { peak, steepness, multiplier } = chroma;
   const l = (100 - level) / 100;
-  const c =
-    bellShapeCurve(peak, 0.001 * Math.pow(1000, steepness), index / count) *
-    multiplier;
-  const oklch = culori.clampChroma(
-    { mode: "oklch", l, c, h: hue },
-    "oklch",
-    "p3",
-  );
-  oklch.c = _.round(c * 0.25 + oklch.c * 0.75, 5);
-  oklch.h = oklch.h ?? 0;
+  const requestedChroma = chromaAt(chroma, index / count);
+  const requested: culori.Oklch = {
+    mode: "oklch",
+    l,
+    c: requestedChroma,
+    h: hue,
+  };
+  // Clamp by reducing chroma only (L and H are kept), and never blend the
+  // requested chroma back in: anything past the gamut boundary gets
+  // gamut-mapped by the browser and its contrast is no longer what we report.
+  const oklch = clampToGamut(requested, "p3");
+  const srgb = clampToGamut(requested, "rgb");
   return {
     level,
     oklch,
-    hex: culori.formatHex(oklch),
+    srgb,
+    requestedChroma,
+    hex: culori.formatHex(srgb),
     css: culori.formatCss(oklch),
-    luminance: _.round(culori.wcagLuminance(oklch), 2),
+    luminance: _.round(culori.wcagLuminance(srgb), 2),
   };
 };
 

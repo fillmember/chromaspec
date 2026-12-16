@@ -5,6 +5,7 @@ import {
   EnumViewDataPoint,
 } from "@/atoms/applicationState";
 import {
+  atomLevels,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -23,7 +24,7 @@ import { formatCss, formatHex, Oklch } from "culori";
 import { useAtom } from "jotai";
 import { round } from "lodash";
 import * as icons from "lucide-react";
-import { CurveVisualizer } from "./CurveVisualizer";
+import { ChromaCurveChart } from "./ChromaCurveChart";
 import { DtDd } from "./DtDd";
 import styles from "./RowScale.module.css";
 import { Slider } from "./Slider";
@@ -69,7 +70,7 @@ export function RowScale(props: IRowScale) {
           <PopoverPanel
             anchor="bottom start"
             transition
-            className="rounded-lg border bg-white p-3 shadow-lg transition duration-150 [--anchor-gap:4px] data-[closed]:scale-90 data-[closed]:opacity-0 max-md:w-[calc(100vw-4rem)]"
+            className="w-[32rem] rounded-lg border bg-white p-4 shadow-lg transition duration-150 [--anchor-gap:4px] data-[closed]:scale-90 data-[closed]:opacity-0 max-md:w-[calc(100vw-2rem)]"
           >
             <ChromaCurveEditor {...props} />
           </PopoverPanel>
@@ -211,17 +212,19 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
   );
 }
 
-export function ChromaCurveEditor(props: IRowScaleField) {
-  const {
-    scale: { chroma },
-    updateScale,
-  } = props;
+export function ChromaCurveEditor(props: IRowScale) {
+  const { scale, updateScale } = props;
+  const { chroma } = scale;
+  const [levels] = useAtom(atomLevels);
   return (
-    <Fieldset className="grid grid-cols-7 gap-1 text-sm">
-      <CurveVisualizer
-        className="col-span-full flex h-24 items-end"
-        {...chroma}
-      />
+    <Fieldset className="grid grid-cols-8 items-center gap-x-2 gap-y-2 text-sm">
+      <div className="col-span-full">
+        <ChromaCurveChart
+          scale={scale}
+          levels={levels}
+          setChroma={(newChroma) => updateScale({ chroma: newChroma })}
+        />
+      </div>
       <Slider
         label="Peak"
         min={0}
@@ -233,8 +236,8 @@ export function ChromaCurveEditor(props: IRowScaleField) {
         }
         clsLabel="col-span-2"
         clsField="contents"
-        clsInput="col-span-4"
-        clsOutput="text-right"
+        clsInput="col-span-5"
+        clsOutput="text-right tabular-nums"
       />
       <Slider
         label="Curvature"
@@ -247,8 +250,8 @@ export function ChromaCurveEditor(props: IRowScaleField) {
         }
         clsLabel="col-span-2"
         clsField="contents"
-        clsInput="col-span-4"
-        clsOutput="text-right"
+        clsInput="col-span-5"
+        clsOutput="text-right tabular-nums"
       />
       <Slider
         label="Multiplier"
@@ -261,8 +264,8 @@ export function ChromaCurveEditor(props: IRowScaleField) {
         }
         clsLabel="col-span-2"
         clsField="contents"
-        clsInput="col-span-4"
-        clsOutput="text-right"
+        clsInput="col-span-5"
+        clsOutput="text-right tabular-nums"
       />
     </Fieldset>
   );
