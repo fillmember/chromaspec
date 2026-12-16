@@ -96,12 +96,13 @@ export interface Swatch {
 
 /**
  * WCAG contrast between two swatches that holds whichever output is used:
- * the worse of the P3 (`css`) pair and the sRGB (`hex`) pair.
+ * the worse of the P3 (`css`) pair and the sRGB pair as shipped, i.e. the
+ * 8-bit `hex` values rather than the unrounded colour.
  */
 export const swatchContrast = (a: Swatch, b: Swatch) =>
   Math.min(
     culori.wcagContrast(a.oklch, b.oklch),
-    culori.wcagContrast(a.srgb, b.srgb),
+    culori.wcagContrast(a.hex, b.hex),
   );
 
 export interface ScaleDataWithComputedData extends ScaleData {

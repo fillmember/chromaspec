@@ -101,6 +101,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
   // Gamut limits, sampled between levels with lightness interpolated.
   const limits = useMemo(() => {
+    if (count === 0) return { p3: [], srgb: [] };
     const steps = count * 8;
     const p3: [number, number][] = [];
     const srgb: [number, number][] = [];
@@ -155,29 +156,69 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
       : undefined;
   };
 
-  const updateFromPointer = (evt: PointerEvent<SVGElement>) => {
+  // The handle moves by how far the pointer moved, not to where it is, so
+  // grabbing it off-centre (or where it is drawn clamped at the edge) does
+  // not make it jump.
+  const handleGrab = useRef<{
+    x: number;
+    y: number;
+    peak: number;
+    multiplier: number;
+  }>();
+  const onHandlePointerDown = (evt: PointerEvent<SVGElement>) => {
     const pt = toSvgPoint(evt);
     if (!pt) return;
+    evt.currentTarget.setPointerCapture(evt.pointerId);
+    handleGrab.current = {
+      x: pt.x,
+      y: pt.y,
+      peak: chroma.peak,
+      multiplier: chroma.multiplier,
+    };
+    setDragging(true);
+  };
+  const onHandlePointerMove = (evt: PointerEvent<SVGElement>) => {
+    const grab = handleGrab.current;
+    const pt = toSvgPoint(evt);
+    if (!grab || !pt || !evt.currentTarget.hasPointerCapture(evt.pointerId))
+      return;
+    const dt = tFromX(pt.x) - tFromX(grab.x);
+    const dc = cFromY(pt.y) - cFromY(grab.y);
     setChroma({
       ...chroma,
-      peak: round(clamp(tFromX(pt.x), 0, 1), 2),
+      peak: round(clamp(grab.peak + dt, 0, 1), 2),
       multiplier: round(
-        clamp(cFromY(pt.y) / PEAK_FACTOR, 0, MULTIPLIER_MAX),
+        clamp(grab.multiplier + dc / PEAK_FACTOR, 0, MULTIPLIER_MAX),
         2,
       ),
     });
   };
+  const endDrag = () => {
+    handleGrab.current = undefined;
+    curveGrab.current = undefined;
+    setDragging(false);
+  };
 
   // Dragging the curve itself sets Curvature: the curve is re-shaped so it
   // passes through the pointer at the position where it was grabbed.
-  const curveGrab = useRef<{ t: number; y: number; steepness: number }>();
+  const curveGrab = useRef<{
+    t: number;
+    y: number;
+    offset: number;
+    steepness: number;
+  }>();
   const onCurvePointerDown = (evt: PointerEvent<SVGElement>) => {
     const pt = toSvgPoint(evt);
     if (!pt) return;
     evt.currentTarget.setPointerCapture(evt.pointerId);
+    const t = tFromX(pt.x);
+    const curveY = y(chromaAt(chroma, t));
+    // The hit area is wide: remember how far off the curve it was grabbed,
+    // so the curve doesn't snap onto the pointer.
     curveGrab.current = {
-      t: tFromX(pt.x),
-      y: pt.y,
+      t,
+      y: curveY,
+      offset: curveY - pt.y,
       steepness: chroma.steepness,
     };
     setDragging(true);
@@ -187,13 +228,13 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     const pt = toSvgPoint(evt);
     if (!grab || !pt || !evt.currentTarget.hasPointerCapture(evt.pointerId))
       return;
-    const steepness = steepnessThrough(chroma, grab, cFromY(pt.y), pt.y);
+    const py = pt.y + grab.offset;
+    const steepness = steepnessThrough(chroma, grab, cFromY(py), py);
     setChroma({ ...chroma, steepness: round(clamp(steepness, 0, 1), 2) });
   };
-  const onCurvePointerUp = (evt: PointerEvent<SVGElement>) => {
+  const onPointerUp = (evt: PointerEvent<SVGElement>) => {
     evt.currentTarget.releasePointerCapture(evt.pointerId);
-    curveGrab.current = undefined;
-    setDragging(false);
+    endDrag();
   };
 
   const onKeyDown = (evt: KeyboardEvent<SVGElement>) => {
@@ -214,13 +255,20 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     });
   };
 
+  if (count === 0)
+    return (
+      <p className="text-sm text-zinc-500">
+        Add a level to see the chroma curve.
+      </p>
+    );
+
   return (
     <figure className="space-y-2">
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
         className="w-full touch-none select-none"
-        role="img"
+        role="group"
         aria-label={`Chroma curve for ${scale.name} against the sRGB and Display P3 gamut limits`}
       >
         <defs>
@@ -382,8 +430,9 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           clipPath={`url(#${uid}-plot)`}
           onPointerDown={onCurvePointerDown}
           onPointerMove={onCurvePointerMove}
-          onPointerUp={onCurvePointerUp}
-          onPointerCancel={onCurvePointerUp}
+          onPointerUp={onPointerUp}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
         >
           <title>Drag up or down to change Curvature</title>
         </path>
@@ -408,19 +457,11 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           aria-valuetext={`peak ${chroma.peak}, multiplier ${chroma.multiplier}`}
           className="cursor-grab outline-none active:cursor-grabbing focus-visible:[&>circle:last-child]:stroke-blue-500"
           onKeyDown={onKeyDown}
-          onPointerDown={(evt) => {
-            evt.currentTarget.setPointerCapture(evt.pointerId);
-            setDragging(true);
-          }}
-          onPointerMove={(evt) => {
-            if (evt.currentTarget.hasPointerCapture(evt.pointerId))
-              updateFromPointer(evt);
-          }}
-          onPointerUp={(evt) => {
-            evt.currentTarget.releasePointerCapture(evt.pointerId);
-            setDragging(false);
-          }}
-          onPointerCancel={() => setDragging(false)}
+          onPointerDown={onHandlePointerDown}
+          onPointerMove={onHandlePointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={endDrag}
+          onLostPointerCapture={endDrag}
         >
           <circle cx={handleX} cy={handleY} r="14" fill="transparent" />
           <circle
