@@ -1,4 +1,4 @@
-import { autoName, referenceColors } from "@/utils/autoName";
+import { autoName, ReferenceColor, referenceColors } from "@/utils/autoName";
 import { clampChroma, formatHex } from "culori";
 
 const hues = Array.from({ length: 24 }, (_, i) => i * 15);
@@ -15,17 +15,23 @@ const rows = [
 const swatch = (l: number, c: number, h: number) =>
   formatHex(clampChroma({ mode: "oklch", l, c, h }, "oklch"));
 
+// Gray and muted references only have a hue; draw them with a typical
+// chroma for their group.
+const GROUP_CHROMA = { gray: 0.015, muted: 0.06, vivid: 0.2 };
+const referenceSwatch = (ref: ReferenceColor) =>
+  swatch(ref.l ?? 0.62, GROUP_CHROMA[ref.group], ref.h);
+
 export default function DebugAutoNamePage() {
   return (
     <div className="my-8 space-y-8 text-xs">
       <section className="space-y-2">
-        <h2 className="text-lg">Reference colours (Radix step 9)</h2>
+        <h2 className="text-lg">Reference names</h2>
         <ul className="flex flex-wrap gap-2">
           {referenceColors.map((ref) => (
             <li key={ref.name} className="flex items-center gap-1">
               <span
                 className="inline-block size-4"
-                style={{ background: ref.hex }}
+                style={{ background: referenceSwatch(ref) }}
               />
               {ref.name}{" "}
               <span className="tabular-nums text-zinc-500">

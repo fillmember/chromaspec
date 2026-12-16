@@ -1,73 +1,81 @@
-import { oklch } from "culori";
-
 /**
- * Reference colours: step 9 of each Radix Colors light scale (MIT,
- * github.com/radix-ui/colors, src/light.ts), grouped by how saturated
- * they are. A scale is named after the closest reference in its group.
+ * Reference names by OKLCH hue, in three groups by saturation. A scale is
+ * named after the closest reference in its group.
  */
-const RADIX_STEP_9 = {
-  gray: {
-    mauve: "#8e8c99",
-    slate: "#8b8d98",
-    sage: "#868e8b",
-    olive: "#898e87",
-    sand: "#8d8d86",
-  },
-  muted: {
-    bronze: "#a18072",
-    brown: "#ad7f58",
-    gold: "#978365",
-  },
-  vivid: {
-    tomato: "#e54d2e",
-    red: "#e5484d",
-    ruby: "#e54666",
-    crimson: "#e93d82",
-    pink: "#d6409f",
-    plum: "#ab4aba",
-    purple: "#8e4ec6",
-    violet: "#6e56cf",
-    iris: "#5b5bd6",
-    indigo: "#3e63dd",
-    blue: "#0090ff",
-    cyan: "#00a2c7",
-    teal: "#12a594",
-    jade: "#29a383",
-    green: "#30a46c",
-    grass: "#46a758",
-    orange: "#f76b15",
-    sky: "#7ce2fe",
-    mint: "#86ead4",
-    lime: "#bdee63",
-    yellow: "#ffe629",
-    amber: "#ffc53d",
-  },
+const GRAY_HUES = {
+  mauve: 293,
+  slate: 278,
+  sage: 172,
+  olive: 137,
+  sand: 107,
 };
 
-export type NameGroup = keyof typeof RADIX_STEP_9;
+const MUTED_HUES = {
+  bronze: 44,
+  brown: 61,
+  gold: 78,
+};
+
+/** Vivid names also have a lightness: some share a hue (sky/cyan). */
+const VIVID = {
+  crimson: { h: 1, l: 0.63 },
+  ruby: { h: 13, l: 0.63 },
+  red: { h: 23, l: 0.63 },
+  tomato: { h: 33, l: 0.63 },
+  orange: { h: 45, l: 0.69 },
+  amber: { h: 84, l: 0.85 },
+  yellow: { h: 101, l: 0.92 },
+  lime: { h: 126, l: 0.89 },
+  grass: { h: 147, l: 0.65 },
+  green: { h: 158, l: 0.64 },
+  jade: { h: 171, l: 0.64 },
+  mint: { h: 178, l: 0.87 },
+  teal: { h: 182, l: 0.65 },
+  sky: { h: 218, l: 0.86 },
+  cyan: { h: 222, l: 0.66 },
+  blue: { h: 252, l: 0.65 },
+  indigo: { h: 267, l: 0.54 },
+  iris: { h: 278, l: 0.54 },
+  violet: { h: 288, l: 0.54 },
+  purple: { h: 306, l: 0.56 },
+  plum: { h: 322, l: 0.58 },
+  pink: { h: 346, l: 0.62 },
+};
+
+export type NameGroup = "gray" | "muted" | "vivid";
 
 export interface ReferenceColor {
   name: string;
   group: NameGroup;
-  hex: string;
-  l: number;
   h: number;
+  /** Only vivid names compare lightness. */
+  l?: number;
 }
 
-export const referenceColors: ReferenceColor[] = Object.entries(
-  RADIX_STEP_9,
-).flatMap(([group, names]) =>
-  Object.entries(names).map(([name, hex]) => {
-    const c = oklch(hex)!;
-    return { name, group: group as NameGroup, hex, l: c.l, h: c.h ?? 0 };
-  }),
-);
+export const referenceColors: ReferenceColor[] = [
+  ...Object.entries(GRAY_HUES).map(([name, h]) => ({
+    name,
+    group: "gray" as const,
+    h,
+  })),
+  ...Object.entries(MUTED_HUES).map(([name, h]) => ({
+    name,
+    group: "muted" as const,
+    h,
+  })),
+  ...Object.entries(VIVID).map(([name, { h, l }]) => ({
+    name,
+    group: "vivid" as const,
+    h,
+    l,
+  })),
+];
 
-/** Below this chroma a scale reads as gray: Radix's tinted grays are ≤0.02. */
+/** Below this chroma a scale reads as a (tinted) gray. */
 const GRAY_BELOW = 0.03;
 /** Below this, a tinted gray is just "gray". */
 const PURE_GRAY_BELOW = 0.006;
-/** Below this a scale is muted: Radix's bronze/brown/gold are 0.05–0.08. */
+/** Below this chroma a scale reads as muted (bronze, brown, gold). */
 const MUTED_BELOW = 0.1;
 /** A muted scale only takes a muted name within this many degrees of one. */
 const MUTED_HUE_RANGE = 25;
@@ -106,6 +114,7 @@ export const autoName = (hue: number, peak: { l: number; c: number }) => {
   return closest(
     "vivid",
     (ref) =>
-      hueDistance(hue, ref.h) + LIGHTNESS_WEIGHT * Math.abs(peak.l - ref.l),
+      hueDistance(hue, ref.h) +
+      LIGHTNESS_WEIGHT * Math.abs(peak.l - (ref.l ?? peak.l)),
   ).name;
 };
