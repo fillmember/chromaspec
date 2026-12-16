@@ -393,7 +393,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
                   strokeWidth="0.75"
                 >
                   <title>
-                    {`lv.${s.label}: C ${round(s.oklch.c, 3)} (P3), ${round(s.srgb.c, 3)} (sRGB)` +
+                    {`lv.${format(s.level)}: C ${round(s.oklch.c, 3)} (P3), ${round(s.srgb.c, 3)} (sRGB)` +
                       (clamped
                         ? `, requested ${round(s.requestedChroma, 3)}`
                         : "")}

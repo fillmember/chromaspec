@@ -10,12 +10,13 @@ import {
   Label,
 } from "@headlessui/react";
 import { formatHex } from "culori";
-import { useAtom } from "jotai/react";
+import { useAtom, useAtomValue } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, FormEvent, useState } from "react";
 
 import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
+import { formatLevel, scaleFor } from "@/features/levels";
 import {
   insertLevel,
   planScaleFromColor,
@@ -55,7 +56,11 @@ export function NewScaleFromColor() {
 const addLevel = "Add level and create";
 
 /** How each kind of option reads. */
-const describe = ({ kind, label, hex }: ScaleOption, original: string) =>
+const describe = (
+  { kind, hex }: ScaleOption,
+  label: number,
+  original: string,
+) =>
   ({
     existing: {
       title: `Use level ${label}`,
@@ -94,13 +99,12 @@ function ColorForm({ close }: { close: () => void }) {
   const [confirming, setConfirming] = useState(false);
   const [levels, setLevels] = useAtom(atomLevels);
   const { scales, addScale } = useUserData();
-  const [levelScale, setLevelScale] = useAtom(atomLevelScale);
+  const levelScale = useAtomValue(atomLevelScale);
 
   const color = parseHexColor(input);
   const original = color && formatHex(color);
 
-  const create = ({ level, scale, switchesScale }: ScaleOption) => {
-    if (switchesScale) setLevelScale(1000);
+  const create = ({ level, scale }: ScaleOption) => {
     const nextLevels = insertLevel(levels, level);
     if (nextLevels !== levels) setLevels(nextLevels);
     addScale(scale);
@@ -117,7 +121,6 @@ function ColorForm({ close }: { close: () => void }) {
       color,
       levels,
       scales.map((s) => s.name),
-      levelScale,
     );
     const fits = options[0]?.kind === "existing";
 
@@ -130,7 +133,10 @@ function ColorForm({ close }: { close: () => void }) {
           {!fits && " A new level is added to every scale."}
         </p>
         {options.map((option) => {
-          const { title, text, action } = describe(option, hex);
+          // A level with a decimal can only be written on 0–1000.
+          const after = scaleFor([option.level], levelScale);
+          const label = formatLevel(option.level, after);
+          const { title, text, action } = describe(option, label, hex);
           return (
             <section
               key={option.kind}
@@ -138,7 +144,7 @@ function ColorForm({ close }: { close: () => void }) {
             >
               <h3 className="font-medium">{title}</h3>
               <p className="text-sm text-zinc-600">{text}</p>
-              {option.switchesScale && (
+              {after !== levelScale && (
                 <p className="text-sm font-medium">
                   Switches the whole palette to 0–1000.
                 </p>
@@ -146,7 +152,7 @@ function ColorForm({ close }: { close: () => void }) {
               <div className="grid grid-cols-2 font-mono text-xs">
                 <Sample label="Original" css={hex} hex={hex} />
                 <Sample
-                  label={`Level ${option.label}`}
+                  label={`Level ${label}`}
                   css={option.css}
                   hex={option.hex}
                 />

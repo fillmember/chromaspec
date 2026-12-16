@@ -280,7 +280,7 @@ export function ContrastPicker({
                   tabIndex={sameCell(focus, cell) ? 0 : -1}
                   aria-selected={isBG || isFG}
                   aria-label={
-                    `${scale.name} ${swatch.label}` +
+                    `${scale.name} ${format(swatch.level)}` +
                     (isBG ? ", background" : "") +
                     (isFG ? ", text" : "")
                   }
@@ -366,14 +366,15 @@ function Preview({
   pair: Pair;
 }) {
   const shown = useCountingNumber(ratio);
+  const format = useFormatLevel();
   return (
     <figure
       className="flex min-h-52 flex-col justify-between gap-6 p-6"
       style={{ background: bg.css, color: fg.css }}
     >
       <figcaption className="text-sm">
-        {scales[pair.fg[0]].name} {fg.label} on {scales[pair.bg[0]].name}{" "}
-        {bg.label}
+        {scales[pair.fg[0]].name} {format(fg.level)} on{" "}
+        {scales[pair.bg[0]].name} {format(bg.level)}
       </figcaption>
       <p className="text-7xl font-semibold tabular-nums tracking-tight">
         <span aria-hidden>{(Math.floor(shown * 100) / 100).toFixed(2)}:1</span>

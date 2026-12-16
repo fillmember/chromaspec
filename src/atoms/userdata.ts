@@ -9,7 +9,7 @@ import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
 import {
   formatLevel,
   lightnessOfLevel,
-  roundLevel,
+  parseLevel,
   scaleFor,
   type LevelScale,
 } from "@/features/levels";
@@ -74,12 +74,6 @@ const scaleDataCodec = purify.Codec.interface({
   chroma: chromaCodec,
 });
 
-const arrEncoder = (x: number[]) => x.join("_");
-const arrDecode = (raw: string): purify.Either<string, number[]> =>
-  purify
-    .array(finiteNumber)
-    .decode(raw.split("_").map((x) => roundLevel(parseFloat(x))));
-
 const objEncoder = (x: object) =>
   encodeURIComponent(jsoncrush.default.crush(JSON.stringify(x)));
 const objDecode = (raw: string): purify.Either<string, ScaleData[]> =>
@@ -89,36 +83,65 @@ const objDecode = (raw: string): purify.Either<string, ScaleData[]> =>
     .mapLeft((err) => (err as Error).message)
     .chain((parsed) => purify.array(scaleDataCodec).decode(parsed));
 
-export const atomLevels = atomWithStorage("l", defaultLevels, {
-  getItem(key, initialValue) {
-    return urlStorage.getItem<number[]>(key, initialValue, {
-      encode: arrEncoder,
-      decode: arrDecode,
-    });
-  },
-  setItem(key, value) {
-    urlStorage.setItem(key, arrEncoder(value));
-  },
-  removeItem: urlStorage.remove,
-});
+interface LevelState {
+  scale: LevelScale;
+  /** Stored on 0–100, whatever `scale` writes them as. */
+  levels: number[];
+}
 
-const atomStoredLevelScale = atomWithStorage<LevelScale>("ls", 100, {
-  getItem(key, initialValue) {
-    return urlStorage.getItem<LevelScale>(key, initialValue, {
-      encode: String,
-      decode: (raw) => purify.Right(raw === "1000" ? 1000 : 100),
-    });
-  },
-  setItem(key, value) {
-    urlStorage.setItem(key, String(value));
-  },
-  removeItem: urlStorage.remove,
-});
+/** Marks an `l` param written on 0–1000: `k_20_50_…`. */
+const THOUSAND = "k";
 
-/** The chosen level scale, or 0–1000 while a level needs it. */
+const levelsEncoder = ({ scale, levels }: LevelState) =>
+  [
+    ...(scale === 1000 ? [THOUSAND] : []),
+    ...levels.map((level) => formatLevel(level, scale)),
+  ].join("_");
+
+const levelsDecode = (raw: string): purify.Either<string, LevelState> => {
+  const parts = raw.split("_");
+  const scale = parts[0] === THOUSAND ? 1000 : 100;
+  return purify
+    .array(finiteNumber)
+    .decode(parts.slice(scale === 1000 ? 1 : 0).map((x) => parseInt(x)))
+    .map((values) => ({
+      scale,
+      levels: values.map((value) => parseLevel(value, scale)),
+    }));
+};
+
+const atomLevelState = atomWithStorage<LevelState>(
+  "l",
+  { scale: 100, levels: defaultLevels },
+  {
+    getItem(key, initialValue) {
+      return urlStorage.getItem<LevelState>(key, initialValue, {
+        encode: levelsEncoder,
+        decode: levelsDecode,
+      });
+    },
+    setItem(key, value) {
+      urlStorage.setItem(key, levelsEncoder(value));
+    },
+    removeItem: urlStorage.remove,
+  },
+);
+
+export const atomLevels = atom(
+  (get) => get(atomLevelState).levels,
+  (get, set, levels: number[]) => {
+    const scale = scaleFor(levels, get(atomLevelState).scale);
+    set(atomLevelState, { levels, scale });
+  },
+);
+
+/** 0–1000 is forced while a level needs it. */
 export const atomLevelScale = atom(
-  (get) => scaleFor(get(atomLevels), get(atomStoredLevelScale)),
-  (_get, set, scale: LevelScale) => set(atomStoredLevelScale, scale),
+  (get) => get(atomLevelState).scale,
+  (get, set, scale: LevelScale) => {
+    const { levels } = get(atomLevelState);
+    set(atomLevelState, { levels, scale: scaleFor(levels, scale) });
+  },
 );
 
 export const atomUserData = atomWithStorage<ScaleData[]>("s", defaultScales, {
@@ -136,8 +159,6 @@ export const atomUserData = atomWithStorage<ScaleData[]>("s", defaultScales, {
 
 export interface Swatch {
   level: number;
-  /** `level` as written on the chosen level scale, for display and export. */
-  label: number;
   /** The colour as shipped in `css`: clamped into the Display P3 gamut. */
   oklch: culori.Oklch;
   /** Same lightness and hue, chroma reduced to fit sRGB. Source of `hex`. */
@@ -172,7 +193,6 @@ const computeSwatch = (
   t: number,
   hue: number,
   chroma: ScaleData["chroma"],
-  levelScale: LevelScale,
 ): Swatch => {
   const l = lightnessOfLevel(level);
   const requestedChroma = chromaAt(chroma, t, l, hue);
@@ -189,7 +209,6 @@ const computeSwatch = (
   const srgb = clampToGamut(requested, "rgb");
   return {
     level,
-    label: formatLevel(level, levelScale),
     oklch,
     srgb,
     outsideSRGB: !isInGamut(oklch, "rgb"),
@@ -204,35 +223,32 @@ const computeSwatch = (
 export const computeScale = (
   { name, hue, chroma }: ScaleData,
   levels: number[],
-  levelScale: LevelScale,
 ): ScaleDataWithComputedData => ({
   name,
   hue,
   chroma,
   swatches: levels.map((level) =>
-    computeSwatch(level, levelPosition(level), hue, chroma, levelScale),
+    computeSwatch(level, levelPosition(level), hue, chroma),
   ),
 });
 
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
-  const levelScale = get(atomLevelScale);
-  return get(atomUserData).map((scale) =>
-    computeScale(scale, levels, levelScale),
-  );
+  return get(atomUserData).map((scale) => computeScale(scale, levels));
 });
 
 /* - - - - */
 
 export const atomSVGAllScales = atom<string>((get) => {
   const scales = get(allColors);
+  const levelScale = get(atomLevelScale);
   return `<svg>${scales
     .map((scale, i) => {
       const groupY = i * 120;
       const rects = scale.swatches.map((swatch, j) => {
         const x = j * 100;
         const y = 0;
-        return `\n    <rect id="level ${swatch.label}" width="100" height="100" x="${x}" y="${y}" fill="${swatch.hex}" />`;
+        return `\n    <rect id="level ${formatLevel(swatch.level, levelScale)}" width="100" height="100" x="${x}" y="${y}" fill="${swatch.hex}" />`;
       });
       return `\n  <g id="${scale.name}" y="${groupY}">${rects.join("")}\n  </g>`;
     })
@@ -241,10 +257,11 @@ export const atomSVGAllScales = atom<string>((get) => {
 
 export const atomTailwindConfig = atom<string>((get) => {
   const scales = get(allColors);
+  const levelScale = get(atomLevelScale);
   return JSON.stringify(
     _.mapValues(_.keyBy(scales, "name"), (scale) =>
       _.zipObject(
-        scale.swatches.map((swatch) => swatch.label),
+        scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map((swatch) => swatch.hex),
       ),
     ),
@@ -255,10 +272,11 @@ export const atomTailwindConfig = atom<string>((get) => {
 
 export const atomJSONDesignTokens = atom<string>((get) => {
   const scales = get(allColors);
+  const levelScale = get(atomLevelScale);
   return JSON.stringify(
     _.mapValues(_.keyBy(scales, "name"), (scale) =>
       _.zipObject(
-        scale.swatches.map((swatch) => swatch.label),
+        scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map(({ oklch, css, hex }) => ({
           lightness: oklch.l,
           chroma: oklch.c,
@@ -275,12 +293,14 @@ export const atomJSONDesignTokens = atom<string>((get) => {
 
 export const atomCSSVariables = atom<string>((get) => {
   const scales = get(allColors);
+  const levelScale = get(atomLevelScale);
   return scales
     .flatMap((scale) =>
       scale.swatches.map(
         (
           swatch, // A "." is not allowed in a custom property name.
-        ) => `--color-${scale.name}-${swatch.label}: ${swatch.css};`,
+        ) =>
+          `--color-${scale.name}-${formatLevel(swatch.level, levelScale)}: ${swatch.css};`,
       ),
     )
     .join("\n");
@@ -288,14 +308,17 @@ export const atomCSSVariables = atom<string>((get) => {
 
 //
 
-export const exportScalesAsSVG = (scales: ScaleDataWithComputedData[]) => {
+export const exportScalesAsSVG = (
+  scales: ScaleDataWithComputedData[],
+  levelScale: LevelScale,
+) => {
   return `<svg>${scales
     .map((scale, i) => {
       const groupY = i * 120;
       const rects = scale.swatches.map((swatch, j) => {
         const x = j * 100;
         const y = 0;
-        return `<rect id="level ${swatch.label}" width="100" height="100" x="${x}" y="${y}" fill="${swatch.hex}" />`;
+        return `<rect id="level ${formatLevel(swatch.level, levelScale)}" width="100" height="100" x="${x}" y="${y}" fill="${swatch.hex}" />`;
       });
       return `<g id="Scale with Hue ${scale.hue}" y="${groupY}">${rects.join("")}</g>`;
     })

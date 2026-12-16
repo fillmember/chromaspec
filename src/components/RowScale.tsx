@@ -15,10 +15,12 @@ import {
   PopoverPanel,
 } from "@headlessui/react";
 import clsx from "clsx";
+import { useAtomValue } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, DOMAttributes, useState } from "react";
 
-import { exportScalesAsSVG, Swatch } from "@/atoms/userdata";
+import { useFormatLevel } from "@/atoms/useFormatLevel";
+import { atomLevelScale, exportScalesAsSVG, Swatch } from "@/atoms/userdata";
 import { useCopy } from "@/utils/hooks";
 
 import {
@@ -96,7 +98,8 @@ export function RowScale(
 }
 
 function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
-  const { label, oklch, hex, css, outsideSRGB } = swatch;
+  const { level, oklch, hex, css, outsideSRGB } = swatch;
+  const label = useFormatLevel()(level);
   const [copied, copy] = useCopy();
   return (
     <div
@@ -169,6 +172,7 @@ function ScaleMenu({
   moveDown,
 }: IRowScale & RowActions) {
   const [confirming, setConfirming] = useState(false);
+  const levelScale = useAtomValue(atomLevelScale);
   const clsItem =
     "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-[focus]:bg-zinc-100";
   const clsItemMove = clsx(clsItem, "data-[disabled]:opacity-40");
@@ -217,7 +221,9 @@ function ScaleMenu({
             <button
               className={clsItem}
               onClick={() =>
-                navigator.clipboard.writeText(exportScalesAsSVG([scale]))
+                navigator.clipboard.writeText(
+                  exportScalesAsSVG([scale], levelScale),
+                )
               }
             >
               <icons.Copy /> Copy SVG

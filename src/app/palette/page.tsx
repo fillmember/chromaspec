@@ -8,6 +8,7 @@ import Link from "next/link";
 import { CSSProperties, useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import {
   allColors,
   ScaleData,
@@ -155,6 +156,7 @@ function SelectedScale({
   updateScale: (partial: Partial<ScaleData>) => void;
   setHue: (hue: number) => void;
 }) {
+  const format = useFormatLevel();
   return (
     <section className="space-y-3">
       <FieldName
@@ -180,7 +182,7 @@ function SelectedScale({
         {scale.swatches.map((s) => (
           <li key={s.level} className="space-y-1">
             <div className="text-center font-mono text-xs text-zinc-500">
-              {s.label}
+              {format(s.level)}
             </div>
             <div
               className="swatch relative h-14"

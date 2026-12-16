@@ -9,35 +9,7 @@ import { computeScale, type ScaleData } from "@/atoms/userdata";
 import { gamutShareAt } from "@/utils/color";
 
 import { autoName } from "./autoName";
-import {
-  levelOfLightness,
-  lightnessOfLevel,
-  roundLevel,
-  scaleFor,
-  type LevelScale,
-} from "./levels";
-
-/** The level closest to lightness `l`: one decimal is 1 step of 0–1000. */
-const levelForLightness = (l: number) =>
-  _.clamp(roundLevel(levelOfLightness(l)), 0, 100);
-
-const nearestLevel = (levels: number[], target: number): number | undefined =>
-  _.minBy(levels.filter(Number.isFinite), (level) => Math.abs(level - target));
-
-/** Levels (lightness %) closer than this aren't worth a new one. */
-const SAME_LEVEL_BELOW = 1;
-
-/**
- * Whether moving a colour from its own level to `nearest` changes it enough
- * to ask about: not if the levels are under 1 apart, or the hex is unchanged.
- */
-const snapMatters = (
-  exact: number,
-  nearest: number,
-  originalHex: string,
-  snappedHex: string,
-) =>
-  Math.abs(exact - nearest) >= SAME_LEVEL_BELOW && originalHex !== snappedHex;
+import { levelOfLightness, lightnessOfLevel, roundLevel } from "./levels";
 
 /** `levels` with `level` placed before the first larger one. */
 export const insertLevel = (levels: number[], level: number) => {
@@ -85,10 +57,6 @@ const scaleFromColor = (
 export interface ScaleOption {
   kind: "existing" | "closest" | "whole" | "snap";
   level: number;
-  /** `level` as it will be written once the option is taken. */
-  label: number;
-  /** Taking the option moves the palette from 0–100 to 0–1000. */
-  switchesScale: boolean;
   scale: ScaleData;
   /** The scale's colour at `level`. */
   hex: string;
@@ -103,28 +71,23 @@ export const planScaleFromColor = (
   color: Oklch,
   levels: number[],
   takenNames: string[],
-  levelScale: LevelScale,
 ): { hex: string; options: ScaleOption[] } => {
   const hex = formatHex(color);
   const option = (kind: ScaleOption["kind"], level: number): ScaleOption => {
     const scale = scaleFromColor(color, level, takenNames);
-    const after = scaleFor([level], levelScale);
-    const [swatch] = computeScale(scale, [level], after).swatches;
-    return {
-      kind,
-      level,
-      label: swatch.label,
-      switchesScale: after !== levelScale,
-      scale,
-      hex: swatch.hex,
-      css: swatch.css,
-    };
+    const [swatch] = computeScale(scale, [level]).swatches;
+    return { kind, level, scale, hex: swatch.hex, css: swatch.css };
   };
 
-  const exact = levelForLightness(color.l);
-  const nearest = nearestLevel(levels, exact);
+  // The level closest to the colour: one decimal is one step of 0–1000.
+  const exact = _.clamp(roundLevel(levelOfLightness(color.l)), 0, 100);
+  const nearest = _.minBy(levels.filter(Number.isFinite), (level) =>
+    Math.abs(level - exact),
+  );
   const snap = nearest === undefined ? undefined : option("snap", nearest);
-  if (snap && !snapMatters(exact, snap.level, hex, snap.hex))
+  // Nothing to choose when the nearest level is under 1 away (on 0–100), or
+  // gives the same hex.
+  if (snap && (Math.abs(exact - snap.level) < 1 || snap.hex === hex))
     return { hex, options: [{ ...snap, kind: "existing" }] };
 
   const whole = Math.round(exact);
