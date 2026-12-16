@@ -1,5 +1,7 @@
 import { Field, Input, Label } from "@headlessui/react";
-import { ReactNode } from "react";
+import { hueColor, hueLinearGradient } from "@/utils/hueColor";
+import clsx from "clsx";
+import { CSSProperties, ReactNode } from "react";
 
 export const Slider = ({
   label,
@@ -12,6 +14,7 @@ export const Slider = ({
   clsLabel,
   clsInput,
   clsOutput,
+  styleInput,
 }: {
   label: ReactNode;
   value: number;
@@ -22,12 +25,14 @@ export const Slider = ({
   clsLabel?: string;
   clsInput?: string;
   clsOutput?: string;
+  styleInput?: CSSProperties;
   setValue: (x: number) => void;
 }) => (
   <Field className={clsField}>
     <Label className={clsLabel}>{label}</Label>
     <Input
       className={clsInput}
+      style={styleInput}
       type="range"
       min={min}
       max={max}
@@ -39,4 +44,27 @@ export const Slider = ({
     />
     <output className={clsOutput}>{value}</output>
   </Field>
+);
+
+/** A 0–360 hue slider whose track shows the hues. */
+export const HueSlider = ({
+  clsInput,
+  ...props
+}: Omit<Parameters<typeof Slider>[0], "min" | "max" | "step" | "label"> & {
+  label?: ReactNode;
+}) => (
+  <Slider
+    label="Hue"
+    {...props}
+    min={0}
+    max={360}
+    step={1}
+    clsInput={clsx("hue-slider", clsInput)}
+    styleInput={
+      {
+        "--track": hueLinearGradient,
+        "--thumb": hueColor(props.value),
+      } as CSSProperties
+    }
+  />
 );

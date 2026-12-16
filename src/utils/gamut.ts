@@ -32,3 +32,33 @@ export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
 /** The largest chroma representable in `gamut` at a given lightness and hue. */
 export const maxChroma = (l: number, h: number, gamut: Gamut): number =>
   clampToGamut({ mode: "oklch", l, c: CHROMA_CEILING, h }, gamut).c;
+
+/**
+ * The widest chroma `gamut` reaches at hue `h` over all lightnesses (the
+ * gamut's cusp), found by golden-section search: chroma is unimodal in L.
+ */
+export const cuspChroma = (h: number, gamut: Gamut): number => {
+  const g = (Math.sqrt(5) - 1) / 2;
+  let lo = 0;
+  let hi = 1;
+  let a = hi - g * (hi - lo);
+  let b = lo + g * (hi - lo);
+  let fa = maxChroma(a, h, gamut);
+  let fb = maxChroma(b, h, gamut);
+  for (let i = 0; i < 24; i++) {
+    if (fa < fb) {
+      lo = a;
+      a = b;
+      fa = fb;
+      b = lo + g * (hi - lo);
+      fb = maxChroma(b, h, gamut);
+    } else {
+      hi = b;
+      b = a;
+      fb = fa;
+      a = hi - g * (hi - lo);
+      fa = maxChroma(a, h, gamut);
+    }
+  }
+  return Math.max(fa, fb);
+};

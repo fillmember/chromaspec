@@ -26,3 +26,21 @@
     @apply w-full justify-between;
   }
 }
+
+@layer components {
+  .hue-slider {
+    @apply h-2 cursor-pointer appearance-none rounded-full;
+    background: var(--track);
+  }
+  .hue-slider::-webkit-slider-thumb {
+    @apply size-4 appearance-none rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+    background: var(--thumb);
+  }
+  .hue-slider::-moz-range-thumb {
+    @apply size-4 rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+    background: var(--thumb);
+  }
+  .hue-slider:focus-visible {
+    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+  }
+}
