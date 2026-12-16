@@ -17,7 +17,7 @@ export const defaultScales: ScaleData[] = [
   {
     name: "yellow",
     hue: 85,
-    chroma: { mode: "relative", peak: 0.45, steepness: 0.75, multiplier: 0.9 },
+    chroma: { mode: "relative", peak: 0.2, steepness: 0.75, multiplier: 0.9 },
   },
   {
     name: "green",
