@@ -3,8 +3,8 @@
 import {
   gamutShare,
   lightnessAt,
+  peakColor,
   ScaleDataWithComputedData,
-  Swatch,
   swatchGamutShare,
 } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/gamut";
@@ -48,17 +48,12 @@ const srgbOutline = (l: number) =>
     return `${i === 0 ? "M" : "L"}${round(x, 1)},${round(y, 1)}`;
   }).join("") + "Z";
 
-const peakSwatch = (swatches: Swatch[]) =>
-  swatches.reduce<Swatch | undefined>(
-    (best, s) => (!best || s.oklch.c > best.oklch.c ? s : best),
-    undefined,
-  );
-
 /**
  * The scales on a hue × saturation disc. Saturation is relative to the
  * gamut: the edge is the most P3 allows at that hue and lightness, so the
- * gamut is a circle. A scale is a spoke whose outer end, the handle, is its
- * gamut share; the selected scale also shows each swatch at its own
+ * gamut is a circle. A scale is a spoke whose outer end, the handle, is the
+ * curve's peak (the chart's peak handle seen from above): its colour, at a
+ * distance of its gamut share; the selected scale also shows each swatch at its own
  * saturation along the spoke. Dragging a
  * handle sets hue (angle) and gamut share (distance); with a harmony on,
  * hues snap onto the guides anchored at the selected scale.
@@ -218,7 +213,6 @@ export function ColorWheel({
         {/* scales */}
         {order.map((index) => {
           const scale = scales[index];
-          const peak = peakSwatch(scale.swatches);
           const isSelected = index === selected;
           const share = gamutShare(scale.chroma, scale.hue);
           const [hx, hy] = polar(scale.hue, share * R);
@@ -320,7 +314,7 @@ export function ColorWheel({
                   cx={hx}
                   cy={hy}
                   r={isSelected ? 13 : 11}
-                  fill={peak?.css ?? "white"}
+                  fill={peakColor(scale.chroma, scale.hue)}
                   className="stroke-white drop-shadow"
                   strokeWidth="2"
                 />

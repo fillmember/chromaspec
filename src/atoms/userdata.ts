@@ -181,6 +181,24 @@ export const requestedPeakChroma = (chroma: ScaleData["chroma"], hue: number) =>
   chroma.multiplier *
   chromaUnitAt(chromaModeOf(chroma), lightnessAt(chroma.peak), hue);
 
+/**
+ * The colour at the curve's peak (the chart's peak handle): Peak's
+ * lightness, the requested peak chroma clamped into P3, and the scale's hue.
+ * It can sit between levels, so it need not be one of the swatches.
+ */
+export const peakColor = (chroma: ScaleData["chroma"], hue: number) =>
+  culori.formatCss(
+    clampToGamut(
+      {
+        mode: "oklch",
+        l: lightnessAt(chroma.peak),
+        c: requestedPeakChroma(chroma, hue),
+        h: hue,
+      },
+      "p3",
+    ),
+  );
+
 /** Switch a scale's chroma mode, keeping the curve's height at the peak. */
 export const convertChromaMode = (
   chroma: ScaleData["chroma"],
