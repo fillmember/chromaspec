@@ -20,7 +20,6 @@ import {
   ChromaCurveEditor,
   clsHeaderField,
   FieldName,
-  isOutsideSRGB,
   onSwatchText,
 } from "@/components/RowScale";
 import { HueSlider } from "@/components/Slider";
@@ -186,7 +185,7 @@ function SelectedScale({
               style={{ background: s.css }}
               title={`${s.css}\n${s.hex}`}
             >
-              {isOutsideSRGB(s) && (
+              {s.outsideSRGB && (
                 <svg
                   className="absolute bottom-0 right-0 size-5"
                   viewBox="0 0 10 10"

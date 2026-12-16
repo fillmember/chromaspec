@@ -73,7 +73,7 @@ One **derived** atom:
 
 - `allColors` → `ScaleDataWithComputedData[]`, where each scale gains
   `swatches: Swatch[]`. A `Swatch` is **self-describing**:
-  `{ level, oklch, srgb, requestedChroma, hex, css, luminance }`. Always read
+  `{ level, oklch, srgb, outsideSRGB, requestedChroma, hex, css, luminance }`. Always read
   computed color data from swatches — do **not** re-join a separate colors
   array with `levels` by index.
 - `computeSwatch()` is the single place that builds a swatch. It centralizes

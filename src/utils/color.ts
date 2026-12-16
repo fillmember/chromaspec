@@ -29,6 +29,16 @@ export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
   };
 };
 
+/**
+ * Chroma a colour may exceed its gamut by and still count as inside it:
+ * `clampToGamut` floors chroma, and colours that close are indistinguishable.
+ */
+const GAMUT_TOLERANCE = 5e-4;
+
+/** Whether `gamut` can show `color` without reducing its chroma. */
+export const isInGamut = (color: Oklch, gamut: Gamut): boolean =>
+  (color.c ?? 0) - clampToGamut(color, gamut).c <= GAMUT_TOLERANCE;
+
 /** The largest chroma representable in `gamut` at a given lightness and hue. */
 export const maxChroma = (l: number, h: number, gamut: Gamut): number =>
   clampToGamut({ mode: "oklch", l, c: CHROMA_CEILING, h }, gamut).c;

@@ -6,7 +6,7 @@ import _ from "lodash";
 import * as purify from "purify-ts";
 
 import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
-import { clampToGamut } from "@/utils/color";
+import { clampToGamut, isInGamut } from "@/utils/color";
 import { urlStorage } from "@/utils/storage";
 
 import { defaultScales } from "./defaultScales";
@@ -112,6 +112,8 @@ export interface Swatch {
   oklch: culori.Oklch;
   /** Same lightness and hue, chroma reduced to fit sRGB. Source of `hex`. */
   srgb: culori.Oklch;
+  /** True when sRGB (and so `hex`) cannot show the P3 colour in `css`. */
+  outsideSRGB: boolean;
   /** Chroma the curve asked for, before any gamut clamping. */
   requestedChroma: number;
   hex: string;
@@ -158,6 +160,7 @@ const computeSwatch = (
     level,
     oklch,
     srgb,
+    outsideSRGB: !isInGamut(oklch, "rgb"),
     requestedChroma,
     hex: culori.formatHex(srgb),
     css: culori.formatCss(oklch),

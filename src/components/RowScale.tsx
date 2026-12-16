@@ -124,18 +124,13 @@ export function RowScale(
   );
 }
 
-/** Anything P3 can show that sRGB (and so `hex`) cannot. */
-export const isOutsideSRGB = (swatch: Swatch) =>
-  swatch.oklch.c - swatch.srgb.c > 5e-4;
-
 /** WCAG luminance above which black text reads better than white. */
 export const onSwatchText = (swatch: Swatch) =>
   swatch.luminance > 0.18 ? "text-zinc-900" : "text-white";
 
 function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
-  const { level, oklch, hex, css } = swatch;
+  const { level, oklch, hex, css, outsideSRGB } = swatch;
   const [copied, copy] = useCopy();
-  const outside = isOutsideSRGB(swatch);
   return (
     <div
       role="cell"
@@ -145,7 +140,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       )}
       style={{ background: css }}
     >
-      {outside && (
+      {outsideSRGB && (
         <svg
           className="pointer-events-none absolute bottom-0 right-0 size-6 md:size-8"
           viewBox="0 0 10 10"
@@ -182,7 +177,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
           <button
             type="button"
             className="pointer-events-auto -mx-0.5 rounded-sm px-0.5 uppercase hover:underline"
-            title={outside ? "sRGB" : undefined}
+            title={outsideSRGB ? "sRGB" : undefined}
             aria-label={`Copy ${name} ${level} as hex`}
             onClick={() => copy(hex, "hex")}
           >
