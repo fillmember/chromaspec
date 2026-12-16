@@ -7,7 +7,7 @@ import * as jsoncrush from "jsoncrush";
 import _ from "lodash";
 import * as purify from "purify-ts";
 import { defaultScales } from "./defaultScales";
-import { clampToGamut } from "@/utils/gamut";
+import { clampToGamut, maxChroma } from "@/utils/gamut";
 
 export interface ScaleData {
   name: string;
@@ -16,8 +16,22 @@ export interface ScaleData {
     multiplier: number;
     peak: number;
     steepness: number;
+    /**
+     * How `multiplier` is read. "relative": the curve's peak is that fraction
+     * (0–1) of the widest chroma Display P3 allows at each level's lightness
+     * and the scale's hue, so the scale follows the gamut's shape and never
+     * leaves it. "absolute" (the default, and what links made before this
+     * mode existed use): the peak is multiplier / sqrt(2π) in OKLCH chroma.
+     */
+    mode?: ChromaMode;
   };
 }
+
+export type ChromaMode = "absolute" | "relative";
+
+/** Largest `multiplier` the UI offers in each mode. */
+export const multiplierMax = (mode: ChromaMode = "absolute") =>
+  mode === "relative" ? 1 : 2;
 
 export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
 
@@ -33,6 +47,7 @@ const chromaCodec = purify.Codec.interface({
   multiplier: purify.number,
   peak: purify.number,
   steepness: purify.number,
+  mode: purify.optional(purify.exactly("absolute", "relative")),
 });
 
 const scaleDataCodec = purify.Codec.interface({
@@ -109,11 +124,69 @@ export interface ScaleDataWithComputedData extends ScaleData {
   swatches: Swatch[];
 }
 
-/** The chroma curve's value at position `t` (0–1) along the levels. */
+/** Bell-curve variance for a Curvature (`steepness`) value. */
+export const varianceOf = (steepness: number) =>
+  0.001 * Math.pow(1000, steepness);
+
+/**
+ * The curve's height at position `t` per unit of `multiplier`, i.e. the
+ * chroma the curve would reach there if it peaked at `t`. Absolute mode:
+ * a constant. Relative mode: the P3 gamut's max chroma at lightness `l`.
+ */
+export const chromaUnitAt = (
+  mode: ChromaMode | undefined,
+  l: number,
+  hue: number,
+) => (mode === "relative" ? maxChroma(l, hue, "p3") : bellShapeCurve(0, 1, 0));
+
+/**
+ * OKLCH lightness at curve position `t`, interpolated between the levels
+ * (level i sits at t = i / levels.length).
+ */
+export const lightnessAtPosition = (levels: number[], t: number) => {
+  const count = levels.length;
+  const u = t * count;
+  const i = _.clamp(Math.floor(u), 0, count - 1);
+  const j = _.clamp(i + 1, 0, count - 1);
+  const f = _.clamp(u - i, 0, 1);
+  return (100 - (levels[i] + (levels[j] - levels[i]) * f)) / 100;
+};
+
+/**
+ * Switch a scale's chroma mode, rescaling `multiplier` so the curve keeps
+ * the same height at its peak.
+ */
+export const convertChromaMode = (
+  chroma: ScaleData["chroma"],
+  mode: ChromaMode,
+  levels: number[],
+  hue: number,
+): ScaleData["chroma"] => {
+  const l = lightnessAtPosition(levels, chroma.peak);
+  const peakChroma = chroma.multiplier * chromaUnitAt(chroma.mode, l, hue);
+  const unit = chromaUnitAt(mode, l, hue);
+  const multiplier = unit > 0 ? peakChroma / unit : 0;
+  return {
+    ...chroma,
+    mode,
+    multiplier: _.round(_.clamp(multiplier, 0, multiplierMax(mode)), 2),
+  };
+};
+
+/**
+ * The chroma the curve asks for at position `t` (0–1) along the levels,
+ * where the level's OKLCH lightness is `l`.
+ */
 export const chromaAt = (
-  { peak, steepness, multiplier }: ScaleData["chroma"],
+  chroma: ScaleData["chroma"],
   t: number,
-) => bellShapeCurve(peak, 0.001 * Math.pow(1000, steepness), t) * multiplier;
+  l: number,
+  hue: number,
+) => {
+  const { peak, steepness, multiplier, mode } = chroma;
+  const shape = Math.exp(-Math.pow(t - peak, 2) / (2 * varianceOf(steepness)));
+  return multiplier * shape * chromaUnitAt(mode, l, hue);
+};
 
 const computeSwatch = (
   level: number,
@@ -123,7 +196,7 @@ const computeSwatch = (
   chroma: ScaleData["chroma"],
 ): Swatch => {
   const l = (100 - level) / 100;
-  const requestedChroma = chromaAt(chroma, index / count);
+  const requestedChroma = chromaAt(chroma, index / count, l, hue);
   const requested: culori.Oklch = {
     mode: "oklch",
     l,

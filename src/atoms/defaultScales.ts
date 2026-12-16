@@ -1,39 +1,42 @@
 import { ScaleData } from "./userdata";
 
+// Gamut-relative: `multiplier` is the share of the widest P3 chroma at each
+// level, so every hue follows its own gamut shape (yellow peaks light, blue
+// peaks dark) without a per-hue peak position.
 export const defaultScales: ScaleData[] = [
   {
     name: "red",
     hue: 25,
-    chroma: { peak: 0.66, steepness: 0.68, multiplier: 1 },
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.9 },
   },
   {
     name: "orange",
     hue: 55,
-    chroma: { peak: 0.52, steepness: 0.6, multiplier: 1 },
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.9 },
   },
   {
     name: "yellow",
     hue: 85,
-    chroma: { peak: 0.48, steepness: 0.56, multiplier: 1 },
+    chroma: { mode: "relative", peak: 0.45, steepness: 0.75, multiplier: 0.9 },
   },
   {
     name: "green",
     hue: 150,
-    chroma: { peak: 0.43, steepness: 0.55, multiplier: 0.85 },
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.8 },
   },
   {
     name: "blue",
     hue: 243,
-    chroma: { peak: 0.43, steepness: 0.55, multiplier: 0.5 },
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.85 },
   },
   {
     name: "purple",
     hue: 305,
-    chroma: { peak: 0.43, steepness: 0.55, multiplier: 0.75 },
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.8 },
   },
   {
     name: "neutral",
     hue: 235,
-    chroma: { peak: 0.63, steepness: 0.8, multiplier: 0.02 },
+    chroma: { mode: "relative", peak: 0.63, steepness: 0.8, multiplier: 0.08 },
   },
 ];

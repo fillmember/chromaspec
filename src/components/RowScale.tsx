@@ -6,6 +6,9 @@ import {
 } from "@/atoms/applicationState";
 import {
   atomLevels,
+  ChromaMode,
+  convertChromaMode,
+  multiplierMax,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -216,8 +219,50 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { scale, updateScale } = props;
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
+  const mode = chroma.mode ?? "absolute";
+  const modes: { value: ChromaMode; label: string; title: string }[] = [
+    {
+      value: "relative",
+      label: "Gamut-relative",
+      title: "Chroma is a share of the widest P3 chroma at each level",
+    },
+    {
+      value: "absolute",
+      label: "Absolute",
+      title: "Chroma is an OKLCH value, clamped where it leaves the gamut",
+    },
+  ];
   return (
     <Fieldset className="grid grid-cols-8 items-center gap-x-2 gap-y-2 text-sm">
+      <div
+        role="radiogroup"
+        aria-label="Chroma mode"
+        className="col-span-full flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs"
+      >
+        {modes.map((m) => (
+          <button
+            key={m.value}
+            type="button"
+            role="radio"
+            aria-checked={mode === m.value}
+            title={m.title}
+            className={clsx(
+              "rounded-md px-2.5 py-1",
+              mode === m.value
+                ? "bg-white shadow-sm"
+                : "text-zinc-500 hover:text-zinc-800",
+            )}
+            onClick={() =>
+              mode !== m.value &&
+              updateScale({
+                chroma: convertChromaMode(chroma, m.value, levels, scale.hue),
+              })
+            }
+          >
+            {m.label}
+          </button>
+        ))}
+      </div>
       <div className="col-span-full">
         <ChromaCurveChart
           scale={scale}
@@ -254,9 +299,9 @@ export function ChromaCurveEditor(props: IRowScale) {
         clsOutput="text-right tabular-nums"
       />
       <Slider
-        label="Multiplier"
+        label={mode === "relative" ? "Gamut share" : "Multiplier"}
         min={0}
-        max={2}
+        max={multiplierMax(mode)}
         step={0.01}
         value={chroma.multiplier}
         setValue={(newValue) =>

@@ -1,6 +1,6 @@
 "use client";
 
-import { ScaleData } from "@/atoms/userdata";
+import { multiplierMax, ScaleData } from "@/atoms/userdata";
 import { MiniColorScales } from "@/components/MiniColorScales";
 import { FieldName } from "@/components/RowScale";
 import { Slider } from "@/components/Slider";
@@ -75,7 +75,7 @@ export default function PageInfo() {
                   </span>
                 }
                 min={0}
-                max={1.5}
+                max={Math.min(1.5, multiplierMax(props.scale.chroma.mode))}
                 step={0.05}
                 value={props.scale.chroma.multiplier}
                 setValue={(multiplier) =>
@@ -186,7 +186,7 @@ const ColorScale = (
           2,
         ),
         0,
-        1.5,
+        Math.min(1.5, multiplierMax(props.chroma.mode)),
       );
       const theta = Math.atan2(y - originY, x - originX);
       const rotation = theta * 57.2958;
