@@ -5,7 +5,7 @@ import {
   Swatch,
   swatchContrast,
 } from "@/atoms/userdata";
-import { useCountingNumber } from "@/utils/useCountingNumber";
+import { useCountingNumber } from "@/utils/animate";
 import clsx from "clsx";
 import { clamp } from "lodash";
 import {
