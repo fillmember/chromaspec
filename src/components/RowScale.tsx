@@ -11,6 +11,7 @@ import {
   multiplierMax,
   multiplierStep,
   ChromaMode,
+  peakChroma,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -207,6 +208,7 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
     scale: { name, hue, chroma },
     updateScale,
   } = props;
+  const [levels] = useAtom(atomLevels);
   return (
     <Field className={props.className}>
       <Label>Name</Label>
@@ -220,9 +222,11 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
         className="shrink-0 self-center p-1 text-zinc-500 hover:text-zinc-900"
         title="Name this scale from its hue and chroma"
         aria-label="Auto-name scale"
-        onClick={() => updateScale({ name: autoName(hue, chroma.multiplier) })}
+        onClick={() =>
+          updateScale({ name: autoName(hue, peakChroma(chroma, levels, hue)) })
+        }
       >
-        <icons.Sparkles />
+        <icons.WandSparkles />
       </button>
     </Field>
   );

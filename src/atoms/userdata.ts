@@ -209,6 +209,23 @@ export const chromaAt = (
   return multiplier * shape * chromaUnitAt(chromaModeOf(chroma), l, hue);
 };
 
+/**
+ * The highest chroma a scale shows across `levels`, after clamping to P3.
+ * Mode-independent, unlike `multiplier`.
+ */
+export const peakChroma = (
+  chroma: ScaleData["chroma"],
+  levels: number[],
+  hue: number,
+) => {
+  return levels.reduce((max, level) => {
+    const t = levelPosition(level);
+    const l = lightnessAt(t);
+    const c = Math.min(chromaAt(chroma, t, l, hue), maxChroma(l, hue, "p3"));
+    return Math.max(max, c);
+  }, 0);
+};
+
 const computeSwatch = (
   level: number,
   t: number,

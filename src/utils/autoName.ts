@@ -23,16 +23,20 @@ export const listAscending = [
 
 const listDescending = listAscending.map((x) => x).reverse();
 
-export const autoName = (hue: number, chromaMultiplier: number): string => {
+/**
+ * A name for a scale from its hue and the highest OKLCH chroma it reaches
+ * (see `peakChroma`), so the result means the same in every chroma mode.
+ */
+export const autoName = (hue: number, peakChroma: number): string => {
   let prefix = "";
-  if (chromaMultiplier < 0.1) {
+  if (peakChroma < 0.04) {
     if (hue < 105 || hue > 314) {
       prefix = "warm-";
     } else {
       prefix = "cool-";
     }
     return prefix + "neutral";
-  } else if (chromaMultiplier < 0.3) {
+  } else if (peakChroma < 0.12) {
     prefix = "pale-";
   }
   let result = listAscending[0].name;
