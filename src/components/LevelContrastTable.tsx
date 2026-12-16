@@ -46,15 +46,7 @@ export function LevelContrastTable({
 
   return (
     <section className="space-y-3">
-      <header>
-        <h3 className="text-lg font-medium">Every hue on every hue</h3>
-        <p className="text-sm text-zinc-600">
-          The worst contrast for each level pair across all {scales.length}{" "}
-          scales, so a pair that passes here passes with any of them. Rows are
-          the background level, columns the text level. Click a cell to try it
-          above.
-        </p>
-      </header>
+      <h3 className="text-lg font-medium">Contrast chart</h3>
       <div className="overflow-x-auto">
         <table className="w-full border-collapse font-mono text-xs tabular-nums">
           <thead>

@@ -274,8 +274,7 @@ export function ContrastPicker({
           ))}
         </div>
         <p className="text-xs text-zinc-500">
-          Hold <kbd className="font-mono">⇧</kbd> to set the other one. Drag the
-          frame or the dot to move it. Arrow keys move between swatches.
+          Hold shift to swap between background and text.
         </p>
 
         <Preview bg={bg} fg={fg} ratio={ratio} scales={scales} pair={pair} />
