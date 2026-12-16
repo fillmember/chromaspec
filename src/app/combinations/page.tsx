@@ -1,215 +1,61 @@
 "use client";
 
-import {
-  allColors,
-  ScaleDataWithComputedData,
-  Swatch,
-  swatchContrast,
-} from "@/atoms/userdata";
-import {
-  Listbox,
-  ListboxButton,
-  ListboxOption,
-  ListboxOptions,
-} from "@headlessui/react";
-import clsx from "clsx";
+import { allColors, atomLevels } from "@/atoms/userdata";
+import { Cell, ContrastPicker, Pair } from "@/components/ContrastPicker";
+import { LevelContrastTable } from "@/components/LevelContrastTable";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { round } from "lodash";
-import * as icons from "lucide-react";
+import { clamp } from "lodash";
 import Link from "next/link";
-import { ReactNode, useMemo } from "react";
 
-interface Combination {
-  bg: Swatch;
-  fg: Swatch;
-  contrast: number;
-}
-
-const getCombosWithContrastRatioOrMore = (
-  bgScale: ScaleDataWithComputedData,
-  fgScale: ScaleDataWithComputedData,
-  minContrast: number,
-  maxContrast = 21,
-): Combination[] => {
-  const result: Combination[] = [];
-  bgScale.swatches.forEach((bg) => {
-    fgScale.swatches.forEach((fg) => {
-      const contrast = swatchContrast(bg, fg);
-      if (contrast >= minContrast && contrast < maxContrast) {
-        result.push({ bg, fg, contrast });
-      }
-    });
-  });
-  return result;
-};
-
-const Combinations = ({
-  title,
-  desc,
-  combinations,
-}: {
-  title: ReactNode;
-  desc: ReactNode;
-  combinations?: Combination[];
-}) => {
-  if (!combinations) return null;
-  return (
-    <section>
-      <header className="flex items-center gap-2">
-        <h3 className="my-4 w-24 text-lg font-bold">{title}</h3>
-        <span className="flex-grow text-zinc-700">{desc}</span>
-        <span>{combinations.length} combos</span>
-      </header>
-      <ul className="flex flex-wrap gap-2">
-        {combinations.map(({ bg, fg, contrast }, index) => {
-          const hexBg = bg.css;
-          const hexFg = fg.css;
-          return (
-            <li
-              key={index}
-              className="w-24 rounded p-1 pt-2 text-center"
-              style={{ backgroundColor: hexBg, color: hexFg }}
-            >
-              <div className="mb-1 text-lg font-bold">
-                <span>lv.{fg.level}</span>
-                <hr style={{ borderColor: hexFg }} />
-                <span>lv.{bg.level}</span>
-              </div>
-              <span className="text-xs">{round(contrast, 1)}</span>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-};
-
-const ScaleDisplay = ({
-  scale,
-  className = "size-6",
-}: {
-  scale: ScaleDataWithComputedData;
-  className?: string;
-}) => {
-  const { swatches } = scale;
-  const index = Math.floor((swatches.length - 1) / 2);
-  const swatch = swatches[index];
-  return (
-    <div
-      className={clsx("rounded-full", className)}
-      style={{ backgroundColor: swatch.css }}
-    />
-  );
-};
-
-const ScaleSelect = ({
-  value = "",
-  onChange,
-  scales,
-}: {
-  value?: string;
-  onChange: (newScale: string) => void;
-  scales: ScaleDataWithComputedData[];
-}) => {
-  const selectedScale = scales.find((s) => s.name === value);
-  return (
-    <Listbox value={value} onChange={onChange}>
-      <ListboxButton
-        className="inline-flex items-center gap-4 border-b border-zinc-700 px-2 pb-1"
-        disabled={scales.length === 0}
-      >
-        {!selectedScale && <div className="h-8 text-zinc-600">empty</div>}
-        {!!selectedScale && (
-          <>
-            <ScaleDisplay scale={selectedScale} />
-            {selectedScale.name}
-          </>
-        )}
-        <icons.ChevronDown />
-      </ListboxButton>
-      <ListboxOptions
-        anchor="bottom start"
-        className="rounded-lg border bg-white text-lg shadow-lg"
-      >
-        {scales.map((candidate: ScaleDataWithComputedData, index) => (
-          <ListboxOption
-            key={index}
-            value={candidate.name}
-            className="flex cursor-pointer items-center gap-4 px-4 py-2 hover:bg-zinc-100"
-          >
-            <ScaleDisplay scale={candidate} />
-            {candidate.name}
-          </ListboxOption>
-        ))}
-      </ListboxOptions>
-    </Listbox>
-  );
-};
-
-const atomSelectedBGScaleName = atomWithStorage<string>(
-  "chromaspec-combo-bg-scale",
-  "",
-);
-const atomSelectedFGScaleName = atomWithStorage<string>(
-  "chromaspec-combo-fg-scale",
-  "",
-);
+// localStorage, like the other UI prefs: not part of shareable links.
+// Scales are stored by index, so this is clamped to whatever exists.
+const atomPair = atomWithStorage<Pair>("chromaspec-contrast-pair", {
+  bg: [0, 1],
+  fg: [0, 10],
+});
 
 export default function PageCombinations() {
   const [scales] = useAtom(allColors);
-  const [bgScaleName, setBGScaleName] = useAtom(atomSelectedBGScaleName);
-  const [fgScaleName, setFGScaleName] = useAtom(atomSelectedFGScaleName);
-  const combos = useMemo(() => {
-    if (!bgScaleName || !fgScaleName) return {};
-    const bgScale = scales.find((s) => s.name === bgScaleName);
-    const fgScale = scales.find((s) => s.name === fgScaleName);
-    if (!bgScale || !fgScale) return {};
-    return {
-      "7": getCombosWithContrastRatioOrMore(bgScale, fgScale, 7),
-      "4.5": getCombosWithContrastRatioOrMore(bgScale, fgScale, 4.5, 7),
-      "3": getCombosWithContrastRatioOrMore(bgScale, fgScale, 3, 4.5),
-    };
-  }, [scales, bgScaleName, fgScaleName]);
+  const [levels] = useAtom(atomLevels);
+  const [stored, setPair] = useAtom(atomPair);
+
+  if (scales.length === 0 || levels.length === 0) {
+    return (
+      <section className="my-8">
+        <h2 className="text-xl">No Scales Available</h2>
+        <Link href="/" className="text-lg text-blue-800 underline">
+          Go back to Scales
+        </Link>
+      </section>
+    );
+  }
+
+  const fit = ([s, l]: Cell): Cell => [
+    clamp(s, 0, scales.length - 1),
+    clamp(l, 0, levels.length - 1),
+  ];
+  const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
+
   return (
-    <section className="my-8 space-y-8">
-      <h2 className="flex flex-wrap items-center gap-1 text-2xl font-medium">
-        <span className="max-sm:mb-2 max-sm:block max-sm:w-full">combos:</span>
-        <ScaleSelect
-          scales={scales}
-          value={fgScaleName}
-          onChange={setFGScaleName}
-        />{" "}
-        on{" "}
-        <ScaleSelect
-          scales={scales}
-          value={bgScaleName}
-          onChange={setBGScaleName}
-        />
-      </h2>
-      {scales.length === 0 && (
-        <section>
-          <h2 className="text-xl">No Scales Available</h2>
-          <Link href="/" className="text-lg text-blue-800 underline">
-            Go back to Scales
-          </Link>
-        </section>
-      )}
-      <Combinations
-        title="7:1"
-        desc="normal text AAA"
-        combinations={combos["7"]}
+    <div className="my-8 space-y-12">
+      <ContrastPicker
+        scales={scales}
+        levels={levels}
+        pair={pair}
+        setPair={setPair}
       />
-      <Combinations
-        title="4.5:1"
-        desc="normal text AA, large text AAA"
-        combinations={combos["4.5"]}
+      <LevelContrastTable
+        scales={scales}
+        levels={levels}
+        selected={[pair.bg[1], pair.fg[1]]}
+        onSelect={(bgLevel, fgLevel) =>
+          setPair({
+            bg: [pair.bg[0], bgLevel],
+            fg: [pair.fg[0], fgLevel],
+          })
+        }
       />
-      <Combinations
-        title="3:1"
-        desc="large text AA, graphics AA"
-        combinations={combos["3"]}
-      />
-    </section>
+    </div>
   );
 }
