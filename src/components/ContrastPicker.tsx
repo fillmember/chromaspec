@@ -12,11 +12,11 @@ import {
   KeyboardEvent,
   MouseEvent,
   PointerEvent,
-  ReactNode,
   useEffect,
   useRef,
   useState,
 } from "react";
+import { RadioGroup, RadioOption } from "./RadioGroup";
 
 /** A swatch by position: [scale index, level index]. */
 export type Cell = [scale: number, level: number];
@@ -38,7 +38,7 @@ const CHECKS = [
   { label: "Body text", level: "AAA", min: 7 },
 ];
 
-const MODES: { value: Mode; label: string; icon: ReactNode }[] = [
+const MODES: RadioOption<Mode>[] = [
   { value: "bg", label: "Background", icon: <IconBG /> },
   { value: "fg", label: "Text", icon: <IconFG /> },
   { value: "both", label: "Both", icon: <IconBoth /> },
@@ -300,30 +300,14 @@ export function ContrastPicker({
       </div>
 
       <div className="space-y-4">
-        <div
-          role="radiogroup"
-          aria-label="What a click sets"
-          className="grid grid-cols-3 border border-zinc-900 text-sm"
-        >
-          {MODES.map((m) => (
-            <button
-              key={m.value}
-              type="button"
-              role="radio"
-              aria-checked={mode === m.value}
-              className={clsx(
-                "flex items-center justify-center gap-2 px-3 py-2 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-zinc-900",
-                shownMode === m.value
-                  ? "bg-zinc-900 text-white"
-                  : "hover:bg-zinc-100",
-              )}
-              onClick={() => setMode(m.value)}
-            >
-              {m.icon}
-              {m.label}
-            </button>
-          ))}
-        </div>
+        <RadioGroup
+          label="What a click sets"
+          variant="bordered"
+          options={MODES}
+          value={mode}
+          highlighted={shownMode}
+          onChange={setMode}
+        />
         <p className="text-xs text-zinc-500">
           Hold shift to swap between background and text.
         </p>
