@@ -1,81 +1,56 @@
-/**
- * Reference names by OKLCH hue, in three groups by saturation. A scale is
- * named after the closest reference in its group.
- */
-const GRAY_HUES = {
-  mauve: 293,
-  slate: 278,
-  sage: 172,
-  olive: 137,
-  sand: 107,
-};
+type ReferenceColor =
+  | { group: "vivid"; name: string; h: number; l: number }
+  | { group: "muted"; name: string; h: number }
+  | { group: "neutral"; name: string; h: number };
 
-const MUTED_HUES = {
-  bronze: 44,
-  brown: 61,
-  gold: 78,
-};
-
-/** Vivid names also have a lightness: some share a hue (sky/cyan). */
-const VIVID = {
-  crimson: { h: 1, l: 0.63 },
-  ruby: { h: 13, l: 0.63 },
-  red: { h: 23, l: 0.63 },
-  tomato: { h: 33, l: 0.63 },
-  orange: { h: 45, l: 0.69 },
-  amber: { h: 84, l: 0.85 },
-  yellow: { h: 101, l: 0.92 },
-  lime: { h: 126, l: 0.89 },
-  grass: { h: 147, l: 0.65 },
-  green: { h: 158, l: 0.64 },
-  jade: { h: 171, l: 0.64 },
-  mint: { h: 178, l: 0.87 },
-  teal: { h: 182, l: 0.65 },
-  sky: { h: 218, l: 0.86 },
-  cyan: { h: 222, l: 0.66 },
-  blue: { h: 252, l: 0.65 },
-  indigo: { h: 267, l: 0.54 },
-  iris: { h: 278, l: 0.54 },
-  violet: { h: 288, l: 0.54 },
-  purple: { h: 306, l: 0.56 },
-  plum: { h: 322, l: 0.58 },
-  pink: { h: 346, l: 0.62 },
-};
-
-export type NameGroup = "gray" | "muted" | "vivid";
-
-export interface ReferenceColor {
-  name: string;
-  group: NameGroup;
-  h: number;
-  /** Only vivid names compare lightness. */
-  l?: number;
-}
-
-export const referenceColors: ReferenceColor[] = [
-  ...Object.entries(GRAY_HUES).map(([name, h]) => ({
-    name,
-    group: "gray" as const,
-    h,
-  })),
-  ...Object.entries(MUTED_HUES).map(([name, h]) => ({
-    name,
-    group: "muted" as const,
-    h,
-  })),
-  ...Object.entries(VIVID).map(([name, { h, l }]) => ({
-    name,
-    group: "vivid" as const,
-    h,
-    l,
-  })),
+const referenceColors: ReadonlyArray<ReferenceColor> = [
+  { group: "neutral", name: "mauve", h: 293 },
+  { group: "neutral", name: "slate", h: 278 },
+  { group: "neutral", name: "sage", h: 172 },
+  { group: "neutral", name: "olive", h: 137 },
+  { group: "neutral", name: "sand", h: 107 },
+  // Muted
+  { group: "muted", name: "rosewood", h: 15 },
+  { group: "muted", name: "bronze", h: 44 },
+  { group: "muted", name: "brown", h: 61 },
+  { group: "muted", name: "gold", h: 78 },
+  { group: "muted", name: "khaki", h: 100 },
+  { group: "muted", name: "moss", h: 125 },
+  { group: "muted", name: "spruce", h: 195 },
+  { group: "muted", name: "denim", h: 250 },
+  { group: "muted", name: "dusk", h: 280 },
+  { group: "muted", name: "heather", h: 310 },
+  { group: "muted", name: "blush", h: 345 },
+  // Vivid
+  { group: "vivid", name: "crimson", h: 1, l: 0.63 },
+  { group: "vivid", name: "ruby", h: 13, l: 0.63 },
+  { group: "vivid", name: "red", h: 23, l: 0.63 },
+  { group: "vivid", name: "tomato", h: 33, l: 0.63 },
+  { group: "vivid", name: "orange", h: 45, l: 0.69 },
+  { group: "vivid", name: "amber", h: 84, l: 0.85 },
+  { group: "vivid", name: "yellow", h: 101, l: 0.92 },
+  { group: "vivid", name: "lime", h: 126, l: 0.89 },
+  { group: "vivid", name: "grass", h: 147, l: 0.65 },
+  { group: "vivid", name: "green", h: 158, l: 0.64 },
+  { group: "vivid", name: "jade", h: 171, l: 0.64 },
+  { group: "vivid", name: "mint", h: 178, l: 0.87 },
+  { group: "vivid", name: "teal", h: 182, l: 0.65 },
+  { group: "vivid", name: "sky", h: 218, l: 0.86 },
+  { group: "vivid", name: "cyan", h: 222, l: 0.66 },
+  { group: "vivid", name: "blue", h: 252, l: 0.65 },
+  { group: "vivid", name: "indigo", h: 267, l: 0.54 },
+  { group: "vivid", name: "iris", h: 278, l: 0.54 },
+  { group: "vivid", name: "violet", h: 288, l: 0.54 },
+  { group: "vivid", name: "purple", h: 306, l: 0.56 },
+  { group: "vivid", name: "plum", h: 322, l: 0.58 },
+  { group: "vivid", name: "pink", h: 346, l: 0.62 },
 ];
 
-/** Below this chroma a scale reads as a (tinted) gray. */
-const GRAY_BELOW = 0.03;
 /** Below this, a tinted gray is just "gray". */
-const PURE_GRAY_BELOW = 0.006;
-/** Below this chroma a scale reads as muted (bronze, brown, gold). */
+const GRAY_BELOW = 0.006;
+/** Below this chroma a scale reads as a (tinted) gray. */
+const NEUTRAL_BELOW = 0.03;
+/** Below this chroma a scale reads as muted. */
 const MUTED_BELOW = 0.1;
 /** A muted scale only takes a muted name within this many degrees of one. */
 const MUTED_HUE_RANGE = 25;
@@ -87,14 +62,21 @@ const MUTED_HUE_RANGE = 25;
 const LIGHTNESS_WEIGHT = 100;
 
 /** Distance between two hues around the circle (0–180). */
-export const hueDistance = (a: number, b: number) => {
+const hueDistance = (a: number, b: number) => {
   const d = Math.abs((((a - b) % 360) + 360) % 360);
   return Math.min(d, 360 - d);
 };
 
-const closest = (group: NameGroup, distance: (ref: ReferenceColor) => number) =>
+/** The reference in `group` with the smallest `distance`. */
+const closest = <G extends ReferenceColor["group"]>(
+  group: G,
+  distance: (ref: Extract<ReferenceColor, { group: G }>) => number,
+) =>
   referenceColors
-    .filter((ref) => ref.group === group)
+    .filter(
+      (ref): ref is Extract<ReferenceColor, { group: G }> =>
+        ref.group === group,
+    )
     .reduce((best, ref) => (distance(ref) < distance(best) ? ref : best));
 
 /**
@@ -103,9 +85,9 @@ const closest = (group: NameGroup, distance: (ref: ReferenceColor) => number) =>
  * every chroma mode.
  */
 export const autoName = (hue: number, peak: { l: number; c: number }) => {
-  if (peak.c < GRAY_BELOW) {
-    if (peak.c < PURE_GRAY_BELOW) return "gray";
-    return closest("gray", (ref) => hueDistance(hue, ref.h)).name;
+  if (peak.c < NEUTRAL_BELOW) {
+    if (peak.c < GRAY_BELOW) return "gray";
+    return closest("neutral", (ref) => hueDistance(hue, ref.h)).name;
   }
   if (peak.c < MUTED_BELOW) {
     const muted = closest("muted", (ref) => hueDistance(hue, ref.h));
@@ -114,7 +96,6 @@ export const autoName = (hue: number, peak: { l: number; c: number }) => {
   return closest(
     "vivid",
     (ref) =>
-      hueDistance(hue, ref.h) +
-      LIGHTNESS_WEIGHT * Math.abs(peak.l - (ref.l ?? peak.l)),
+      hueDistance(hue, ref.h) + LIGHTNESS_WEIGHT * Math.abs(peak.l - ref.l),
   ).name;
 };
