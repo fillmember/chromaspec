@@ -59,7 +59,7 @@ export function RowScale(
       role="row"
     >
       <header
-        className="col-span-full space-y-1 py-2.5 pr-2 md:col-span-1"
+        className="col-span-full space-y-1 pr-2 pt-2 md:col-span-1"
         role="rowheader"
       >
         <div className="flex items-center gap-1">
@@ -311,7 +311,7 @@ function ChromaPopover(props: IRowScale) {
       <PopoverButton
         className={clsx(
           clsHeaderField,
-          "-mx-2 w-[calc(100%+1rem)] rounded-lg px-2 hover:bg-zinc-100 data-[open]:bg-zinc-200",
+          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-zinc-100 data-[open]:bg-zinc-200",
         )}
       >
         <span className="w-10 shrink-0 text-left">Chroma</span>
