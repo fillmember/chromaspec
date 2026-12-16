@@ -33,10 +33,10 @@ export const SiteHeader = () => {
       <h1 className="font-mono text-sm font-bold uppercase text-zinc-700">
         Chromaspec
       </h1>
-      <nav className="col-span-full hidden font-mono md:flex">
+      <nav className="nav-sliding relative col-span-full hidden font-mono md:flex">
         {menuItems.map(({ label, href }) => (
           <Link
-            className={clsLink(pathname === href)}
+            className="nav-link -mx-0.5 rounded px-2"
             aria-current={pathname === href ? "page" : undefined}
             href={fHRef(href)}
             key={href}
@@ -44,6 +44,7 @@ export const SiteHeader = () => {
             {label}
           </Link>
         ))}
+        <span className="nav-highlight" aria-hidden />
       </nav>
       <Menu>
         <MenuButton className="btn font-medium md:hidden">

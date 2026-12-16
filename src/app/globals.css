@@ -44,3 +44,43 @@
     @apply outline-none ring-2 ring-blue-500 ring-offset-2;
   }
 }
+
+/*
+ * Site navigation: one highlight that slides to the hovered link, and back
+ * to the current page when nothing is hovered. Only one link holds the
+ * anchor name at a time, so the two never paint over each other.
+ */
+@layer components {
+  .nav-link {
+    @apply relative z-10 text-black transition-colors duration-200;
+  }
+  .nav-sliding:not(:has(.nav-link:hover)) .nav-link[aria-current="page"],
+  .nav-link:hover {
+    anchor-name: --nav-highlight;
+    @apply text-white;
+  }
+  .nav-highlight {
+    @apply absolute rounded bg-zinc-900;
+    position-anchor: --nav-highlight;
+    top: anchor(top);
+    bottom: anchor(bottom);
+    left: anchor(left);
+    right: anchor(right);
+    transition:
+      top 0.25s ease,
+      bottom 0.25s ease,
+      left 0.25s ease,
+      right 0.25s ease;
+  }
+  @supports not (anchor-name: --a) {
+    .nav-highlight {
+      display: none;
+    }
+    .nav-link:hover {
+      @apply bg-zinc-200 text-black;
+    }
+    .nav-link[aria-current="page"] {
+      @apply bg-zinc-900 text-white;
+    }
+  }
+}
