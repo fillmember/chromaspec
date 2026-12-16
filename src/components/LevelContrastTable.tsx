@@ -1,6 +1,7 @@
-import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 import clsx from "clsx";
 import { useMemo } from "react";
+
+import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 
 const tier = (ratio: number) =>
   ratio >= 7

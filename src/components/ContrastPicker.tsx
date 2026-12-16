@@ -1,9 +1,3 @@
-import {
-  ScaleDataWithComputedData,
-  Swatch,
-  swatchContrast,
-} from "@/atoms/userdata";
-import { useCountingNumber } from "@/utils/animate";
 import clsx from "clsx";
 import { clamp } from "lodash";
 import {
@@ -14,6 +8,14 @@ import {
   useRef,
   useState,
 } from "react";
+
+import {
+  ScaleDataWithComputedData,
+  Swatch,
+  swatchContrast,
+} from "@/atoms/userdata";
+import { useCountingNumber } from "@/utils/hooks";
+
 import { RadioGroup, RadioOption } from "./RadioGroup";
 
 /** A swatch by position: [scale index, level index]. */

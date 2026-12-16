@@ -1,4 +1,4 @@
-import { Radio, RadioGroup as HeadlessRadioGroup } from "@headlessui/react";
+import { RadioGroup as HeadlessRadioGroup, Radio } from "@headlessui/react";
 import clsx from "clsx";
 import { ReactNode } from "react";
 
@@ -14,7 +14,7 @@ const VARIANTS = {
   /** Small segmented control, for dense panels like the chroma popover. */
   pill: {
     group: "flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs",
-    option: "rounded-md px-2.5 py-1",
+    option: "flex items-center gap-1.5 rounded-md px-2.5 py-1",
     on: "bg-white shadow-sm",
     off: "text-zinc-500 hover:text-zinc-800",
   },

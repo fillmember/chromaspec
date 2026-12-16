@@ -5,7 +5,7 @@ on:
     branches: ["main"]
 
 jobs:
-  lint:
+  check:
     runs-on: ubuntu-latest
 
     steps:
@@ -14,6 +14,8 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 9
-      - run: pnpm install
+      - run: pnpm install --frozen-lockfile
       - run: pnpm lint
-      - run: pnpx prettier . --check
+      - run: pnpm prettier . --check
+      - run: pnpm typecheck
+      - run: pnpm build

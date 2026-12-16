@@ -1,17 +1,3 @@
-import {
-  chromaAt,
-  chromaModeOf,
-  chromaUnitAt,
-  levelPosition,
-  lightnessAt,
-  multiplierMax,
-  requestedPeakChroma,
-  multiplierStep,
-  ScaleData,
-  ScaleDataWithComputedData,
-  steepnessOf,
-} from "@/atoms/userdata";
-import { maxChroma } from "@/utils/gamut";
 import clsx from "clsx";
 import { clamp, round } from "lodash";
 import {
@@ -22,6 +8,20 @@ import {
   useRef,
   useState,
 } from "react";
+
+import {
+  chromaAt,
+  chromaModeOf,
+  chromaUnitAt,
+  levelPosition,
+  lightnessAt,
+  multiplierMax,
+  multiplierStep,
+  requestedPeakChroma,
+  steepnessOf,
+} from "@/atoms/chromaCurve";
+import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
+import { maxChroma } from "@/utils/color";
 
 const W = 440;
 const H = 220;
@@ -35,7 +35,7 @@ const COLORS = {
   srgb: { stroke: "stroke-amber-600", fill: "fill-amber-600" },
   grid: { stroke: "stroke-zinc-200", fill: "fill-zinc-200" },
   axis: { stroke: "stroke-zinc-500", fill: "fill-zinc-500" },
-  hatch: { stroke: "stroke-rose-200", fill: "fill-rose-50" },
+  hatch: { stroke: "stroke-zinc-200", fill: "fill-zinc-50" },
   p3Only: { fill: "fill-amber-50" },
   marker: { fill: "fill-white" },
 };

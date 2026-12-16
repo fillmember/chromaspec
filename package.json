@@ -8,11 +8,11 @@
     "start": "next start",
     "format": "prettier -w .",
     "lint": "npx oxlint && next lint",
-    "check": "npx oxlint && prettier . --check"
+    "check": "npx oxlint && prettier . --check",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@headlessui/react": "^2.1.2",
-    "@use-gesture/react": "^10.3.1",
     "clsx": "^2.1.1",
     "culori": "^4.0.1",
     "immer": "^10.1.1",
@@ -22,14 +22,13 @@
     "lodash": "^4.17.21",
     "lucide-react": "^1.21.0",
     "next": "14.2.5",
-    "prettier": "^3.3.3",
-    "prettier-plugin-tailwindcss": "^0.6.8",
     "purify-ts": "^2.1.4",
     "react": "^18",
     "react-dom": "^18",
     "react-use": "^17.5.1"
   },
   "devDependencies": {
+    "@ianvs/prettier-plugin-sort-imports": "^4.7.1",
     "@tailwindcss/typography": "^0.5.15",
     "@types/culori": "^2.1.1",
     "@types/lodash": "^4.17.7",
@@ -41,6 +40,8 @@
     "eslint-plugin-oxlint": "^0.9.9",
     "oxlint": "^0.9.9",
     "postcss": "^8",
+    "prettier": "^3.3.3",
+    "prettier-plugin-tailwindcss": "^0.6.8",
     "tailwindcss": "^3.4.1",
     "typescript": "^5"
   },

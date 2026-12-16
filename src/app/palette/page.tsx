@@ -1,233 +1,256 @@
 "use client";
 
+import clsx from "clsx";
+import { useAtom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
+import { clamp } from "lodash";
+import Link from "next/link";
+import { CSSProperties, useState } from "react";
+
+import { withGamutShare } from "@/atoms/chromaCurve";
 import {
-  chromaModeOf,
-  multiplierMax,
-  multiplierStep,
-  roundMultiplier,
+  allColors,
   ScaleData,
+  ScaleDataWithComputedData,
 } from "@/atoms/userdata";
-import { MiniColorScales } from "@/components/MiniColorScales";
-import { FieldName } from "@/components/RowScale";
-import { Slider } from "@/components/Slider";
-import { useUserData } from "@/utils/useUserData";
-import { DragConfig, useDrag } from "@use-gesture/react";
-import { clampChroma, formatCss } from "culori";
-import { clamp, round } from "lodash";
-import { useMemo } from "react";
-import { useMeasure } from "react-use";
+import { useUserData } from "@/atoms/useUserData";
+import { ColorWheel } from "@/components/ColorWheel";
+import { RadioGroup } from "@/components/RadioGroup";
+import {
+  ChromaCurveEditor,
+  clsHeaderField,
+  FieldName,
+} from "@/components/ScaleFields";
+import { HueSlider } from "@/components/Slider";
+import {
+  harmonies,
+  harmonyById,
+  HarmonyId,
+  isHarmonyId,
+  snappedTo,
+} from "@/features/harmonies";
+import { normalizeHue } from "@/utils/color";
+import { validatedJSONStorage } from "@/utils/storage";
 
-const hues = [0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330, 360];
-const fnHueToCSSLCHString = (hue: number, saturation = 1) =>
-  formatCss(
-    clampChroma(
-      { mode: "oklch", c: 0.7 * saturation, l: 0.66, h: hue },
-      "oklch",
-    ),
-  );
+const atomHarmony = atomWithStorage<HarmonyId>(
+  "chromaspec-palette-harmony",
+  "none",
+  validatedJSONStorage(isHarmonyId),
+);
 
-const styleLCHGradient = {
-  background: `conic-gradient(${hues
-    .map((hue) => `${fnHueToCSSLCHString(hue)} ${hue}deg`)
-    .join(",")})`,
-};
+export default function PagePalette() {
+  const { updateScale, updateScales } = useUserData();
+  const [scales] = useAtom(allColors);
+  const [harmonyId, setHarmonyId] = useAtom(atomHarmony);
+  const [selectedRaw, setSelected] = useState(0);
+  // Which scales turn with the selected one. Kept, not recomputed on every
+  // change, so the guides don't pick up scales they sweep past.
+  const [locked, setLocked] = useState<{ key: string; ids: number[] }>();
 
-export default function PageInfo() {
-  const { scales, updateScale, deleteScale } = useUserData();
+  if (scales.length === 0) {
+    return (
+      <section className="my-8">
+        <h2 className="text-xl">No Scales Available</h2>
+        <Link href="/" className="text-lg text-blue-800 underline">
+          Go to Scales page
+        </Link>
+      </section>
+    );
+  }
+
+  const selected = clamp(selectedRaw, 0, scales.length - 1);
+  const scale = scales[selected];
+  const harmony = harmonyById(harmonyId);
+  const lockKey = `${selected}|${harmonyId}|${scales.length}`;
+  const followers =
+    locked?.key === lockKey
+      ? locked.ids
+      : snappedTo(
+          scales.map((s) => s.hue),
+          selected,
+          harmony,
+        );
+
+  /**
+   * Set a scale's hue (and gamut share). Turning the selected scale turns
+   * every scale snapped onto its harmony guides by the same angle.
+   */
+  const setHue = (index: number, hue: number, share?: number) => {
+    const target = scales[index];
+    const own: Partial<ScaleData> =
+      share === undefined
+        ? { hue }
+        : { hue, chroma: withGamutShare(target.chroma, hue, share) };
+    const delta = hue - target.hue;
+    if (index !== selected) {
+      // Dropping a scale on or off a guide locks or unlocks it.
+      const hues = scales.map((s) => s.hue);
+      hues[index] = hue;
+      const on = snappedTo(hues, selected, harmony).includes(index);
+      setLocked({
+        key: lockKey,
+        ids: [...followers.filter((i) => i !== index), ...(on ? [index] : [])],
+      });
+      updateScales([[index, own]]);
+      return;
+    }
+    setLocked({ key: lockKey, ids: followers });
+    updateScales([
+      [index, own],
+      ...(delta === 0 ? [] : followers).map(
+        (i): [number, Partial<ScaleData>] => [
+          i,
+          { hue: normalizeHue(scales[i].hue + delta) },
+        ],
+      ),
+    ]);
+  };
+
   return (
-    <div className="my-8 grid gap-8 md:grid-cols-2">
-      <div className="space-y-8">
-        <ColorWheel />
-        <MiniColorScales />
+    <div className="my-6 grid items-center gap-x-12 gap-y-8 lg:grid-cols-2">
+      <div className="space-y-6 px-4">
+        <ColorWheel
+          scales={scales}
+          selected={selected}
+          onSelect={setSelected}
+          onChange={setHue}
+          followers={followers}
+          harmony={harmony}
+        />
+        <RadioGroup
+          label="Harmony"
+          options={harmonies.map((h) => ({
+            value: h.id,
+            title: h.label,
+            label: (
+              <span className={h.id === harmonyId ? undefined : "sr-only"}>
+                {h.label}
+              </span>
+            ),
+            icon: <HarmonyIcon offsets={h.offsets} />,
+          }))}
+          value={harmonyId}
+          onChange={setHarmonyId}
+          className="mx-auto"
+        />
       </div>
-      <ol className="grid gap-4">
-        {scales.map((scale, index) => {
-          const props = {
-            scale,
-            updateScale: (partialData: Partial<ScaleData>) =>
-              updateScale(index, partialData),
-            deleteScale: () => deleteScale(index),
-          };
-          return (
-            <li
-              className="grid grid-cols-7 gap-2 rounded-xl border px-4 py-2"
-              key={index}
-            >
-              <FieldName
-                className="col-span-full flex items-baseline gap-4 text-lg"
-                {...props}
-              />
-              <Slider
-                clsField="contents"
-                clsInput="col-span-5"
-                clsOutput="text-right"
-                label="Hue"
-                value={props.scale.hue}
-                setValue={(newValue) => props.updateScale({ hue: newValue })}
-                min={0}
-                max={360}
-                step={1}
-              />
-              <Slider
-                clsField="contents"
-                clsInput="col-span-5"
-                clsOutput="text-right"
-                label={
-                  <span>
-                    x
-                    <sup>
-                      c<span className="max-sm:hidden">hroma</span>
-                    </sup>
-                  </span>
-                }
-                min={0}
-                max={multiplierMax(chromaModeOf(props.scale.chroma))}
-                step={multiplierStep(chromaModeOf(props.scale.chroma))}
-                value={props.scale.chroma.multiplier}
-                setValue={(multiplier) =>
-                  props.updateScale({
-                    chroma: { ...props.scale.chroma, multiplier },
-                  })
-                }
-              />
-            </li>
-          );
-        })}
-      </ol>
+      <SelectedScale
+        scale={scale}
+        updateScale={(partial) => updateScale(selected, partial)}
+        setHue={(hue) => setHue(selected, hue)}
+      />
     </div>
   );
 }
 
-const CONST_HANDLE_R = 20;
-
-const ColorWheel = () => {
-  const { scales, updateScale } = useUserData();
-  const [ref, size] = useMeasure<SVGSVGElement>();
-  const bag = useMemo(() => {
-    const unitR = (size.width - CONST_HANDLE_R * 2) / 3;
-    const originX = size.width / 2;
-    const originY = size.height / 2;
-    const bounds = {
-      left: CONST_HANDLE_R,
-      top: CONST_HANDLE_R,
-      right: size.width - CONST_HANDLE_R * 2,
-      bottom: size.height - CONST_HANDLE_R * 2,
-    };
-    return { unitR, originX, originY, bounds };
-  }, [size]);
+function SelectedScale({
+  scale,
+  updateScale,
+  setHue,
+}: {
+  scale: ScaleDataWithComputedData;
+  updateScale: (partial: Partial<ScaleData>) => void;
+  setHue: (hue: number) => void;
+}) {
   return (
-    <figure
-      style={styleLCHGradient}
-      className="flex aspect-square items-center justify-center rounded-full"
-    >
-      <svg ref={ref} className="size-[95%] rounded-full bg-white">
-        <circle
-          fill="transparent"
-          strokeWidth={1}
-          stroke="#EEE"
-          cx={bag.originX}
-          cy={bag.originY}
-          r={bag.unitR}
-        />
-        <circle
-          fill="transparent"
-          strokeWidth={1}
-          stroke="#EEE"
-          cx={bag.originX}
-          cy={bag.originY}
-          r={bag.unitR * 1.5}
-        />
-        {scales.map((scale, index) => (
-          <ColorScale
-            key={index}
-            {...scale}
-            index={index}
-            {...bag}
-            updateScale={({ hue, multiplier }) => {
-              updateScale(index, {
-                hue,
-                chroma: { ...scale.chroma, multiplier },
-              });
-            }}
-          />
+    <section className="space-y-3">
+      <FieldName
+        className={clsx(clsHeaderField, "text-lg")}
+        labelClassName="sr-only"
+        scale={scale}
+        updateScale={updateScale}
+      />
+      <HueSlider
+        value={scale.hue}
+        setValue={setHue}
+        clsField={clsHeaderField}
+        clsInput="w-full"
+        clsLabel="w-12 shrink-0"
+        clsOutput="w-10 shrink-0 text-right font-mono text-sm tabular-nums"
+      />
+      <ol
+        className="grid gap-px"
+        style={{
+          gridTemplateColumns: `repeat(${scale.swatches.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {scale.swatches.map((s) => (
+          <li key={s.level} className="space-y-1">
+            <div className="text-center font-mono text-xs text-zinc-500">
+              {s.level}
+            </div>
+            <div
+              className="swatch relative h-14"
+              style={{ "--swatch": s.css } as CSSProperties}
+              title={`${s.css}\n${s.hex}`}
+            >
+              {s.outsideSRGB && (
+                <svg
+                  className="absolute bottom-0 right-0 size-5"
+                  viewBox="0 0 10 10"
+                  aria-hidden
+                >
+                  <polygon points="10,0 10,10 0,10" fill={s.hex} />
+                  <line
+                    x1="10"
+                    y1="0"
+                    x2="0"
+                    y2="10"
+                    stroke="currentColor"
+                    strokeOpacity="0.35"
+                    strokeWidth="0.4"
+                  />
+                </svg>
+              )}
+            </div>
+          </li>
         ))}
-      </svg>
-    </figure>
+      </ol>
+      <div className="rounded-lg border p-4">
+        <ChromaCurveEditor scale={scale} updateScale={updateScale} />
+      </div>
+    </section>
   );
-};
+}
 
-const ColorScale = (
-  props: ScaleData & {
-    index: number;
-    updateScale: (args: { hue: number; multiplier: number }) => void;
-    unitR: number;
-    originX: number;
-    originY: number;
-    bounds: DragConfig["bounds"];
-  },
-) => {
-  const {
-    hue,
-    chroma: { multiplier: chromaMultiplier },
-    unitR,
-    originX,
-    originY,
-    bounds,
-    updateScale,
-  } = props;
-  // The mode's largest multiplier reaches the wheel's outer ring.
-  const max = multiplierMax(chromaModeOf(props.chroma));
-  const rotation = hue - 90;
-  const r = (unitR * 1.5 * chromaMultiplier) / max;
-  const cx = originX + r * Math.cos(rotation * 0.0174533);
-  const cy = originY + r * Math.sin(rotation * 0.0174533);
-  const strokeWidth = 1;
-  const bind = useDrag(
-    (state) => {
-      const {
-        offset: [x, y],
-      } = state;
-      const mode = chromaModeOf(props.chroma);
-      const multiplier = clamp(
-        roundMultiplier(
-          (Math.sqrt(Math.pow(x - originX, 2) + Math.pow(y - originY, 2)) /
-            (unitR * 1.5)) *
-            max,
-          mode,
-        ),
-        0,
-        max,
-      );
-      const theta = Math.atan2(y - originY, x - originX);
-      const rotation = theta * 57.2958;
-      let newHue = round(rotation + 90);
-      if (newHue < 0) newHue += 360;
-      if (newHue > 360) newHue -= 360;
-      updateScale({ hue: newHue, multiplier });
-    },
-    {
-      from: [cx, cy],
-      bounds,
-    },
-  );
+/** A tiny wheel with the harmony's polygon, for the picker. */
+function HarmonyIcon({ offsets }: { offsets: readonly number[] }) {
+  const pts = offsets.map((o) => {
+    const a = ((o - 90) * Math.PI) / 180;
+    return [8 + 6 * Math.cos(a), 8 + 6 * Math.sin(a)];
+  });
   return (
-    <g className="group stroke-zinc-200 hover:stroke-zinc-700">
-      <line
-        strokeWidth={strokeWidth}
-        x1={originX}
-        y1={originY}
-        x2={cx}
-        y2={cy}
-      />
+    <svg viewBox="0 0 16 16" className="size-4 shrink-0" aria-hidden>
       <circle
-        className="cursor-pointer"
-        {...bind()}
-        cx={cx}
-        cy={cy}
-        r={CONST_HANDLE_R}
-        fill={fnHueToCSSLCHString(hue, chromaMultiplier)}
-        strokeWidth={strokeWidth}
+        cx="8"
+        cy="8"
+        r="6"
+        fill="none"
+        stroke="currentColor"
+        strokeOpacity="0.3"
       />
-    </g>
+      {pts.length > 2 && (
+        <polygon
+          points={pts.map((p) => p.join(",")).join(" ")}
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="1.25"
+          strokeLinejoin="round"
+        />
+      )}
+      {pts.length === 2 && (
+        <line
+          x1={pts[0][0]}
+          y1={pts[0][1]}
+          x2={pts[1][0]}
+          y2={pts[1][1]}
+          stroke="currentColor"
+          strokeWidth="1.25"
+        />
+      )}
+      {pts.map(([x, y], i) => (
+        <circle key={i} cx={x} cy={y} r="1.6" fill="currentColor" />
+      ))}
+    </svg>
   );
-};
+}

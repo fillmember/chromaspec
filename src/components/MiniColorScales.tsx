@@ -1,7 +1,8 @@
 "use client";
 
-import { allColors } from "@/atoms/userdata";
 import { useAtom } from "jotai/react";
+
+import { allColors } from "@/atoms/userdata";
 
 export const MiniColorScales = () => {
   const [scales] = useAtom(allColors);

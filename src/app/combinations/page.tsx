@@ -1,5 +1,10 @@
 "use client";
 
+import { useAtom } from "jotai";
+import { atomWithStorage } from "jotai/utils";
+import { clamp } from "lodash";
+import Link from "next/link";
+
 import { allColors, atomLevels } from "@/atoms/userdata";
 import {
   Cell,
@@ -8,11 +13,7 @@ import {
   Pair,
 } from "@/components/ContrastPicker";
 import { LevelContrastTable } from "@/components/LevelContrastTable";
-import { validatedJSONStorage } from "@/utils/validatedStorage";
-import { useAtom } from "jotai";
-import { atomWithStorage } from "jotai/utils";
-import { clamp } from "lodash";
-import Link from "next/link";
+import { validatedJSONStorage } from "@/utils/storage";
 
 const atomPair = atomWithStorage<Pair>(
   "chromaspec-contrast-pair",
