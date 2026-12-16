@@ -1,73 +1,77 @@
-import { hueNameRanges } from "@/utils/autoName";
+import { autoName, referenceColors } from "@/utils/autoName";
 import { clampChroma, formatHex } from "culori";
 
-const svgSize = 500;
-const center = svgSize / 2;
-const radiusInner = 150;
-const radiusOuter = 200;
-const textRadius = 220;
+const hues = Array.from({ length: 24 }, (_, i) => i * 15);
 
-const segments = hueNameRanges.map((color, index) => {
-  const rangeMin = color.from;
-  const rangeMax = color.to;
-  const hue = color.hue;
-  // Most saturated sRGB colour at a mid lightness, so each segment shows
-  // its hue instead of a clipped out-of-gamut colour.
-  const fill = clampChroma({ mode: "oklch", l: 0.7, c: 0.4, h: hue }, "oklch");
-  const angleStart = (rangeMin / 360) * 2 * Math.PI;
-  const angleEnd = (rangeMax / 360) * 2 * Math.PI;
+// Sample rows: what autoName returns for a scale whose most saturated
+// swatch has this lightness and chroma, at each hue.
+const rows = [
+  { label: "vivid, mid", l: 0.6, c: 0.18 },
+  { label: "vivid, light", l: 0.87, c: 0.15 },
+  { label: "muted", l: 0.62, c: 0.06 },
+  { label: "tinted gray", l: 0.64, c: 0.015 },
+];
 
-  // Calculate positions for inner and outer arcs
-  const x1Outer = center + radiusOuter * Math.cos(angleStart);
-  const y1Outer = center + radiusOuter * Math.sin(angleStart);
-  const x2Outer = center + radiusOuter * Math.cos(angleEnd);
-  const y2Outer = center + radiusOuter * Math.sin(angleEnd);
-  const x1Inner = center + radiusInner * Math.cos(angleStart);
-  const y1Inner = center + radiusInner * Math.sin(angleStart);
-  const x2Inner = center + radiusInner * Math.cos(angleEnd);
-  const y2Inner = center + radiusInner * Math.sin(angleEnd);
+const swatch = (l: number, c: number, h: number) =>
+  formatHex(clampChroma({ mode: "oklch", l, c, h }, "oklch"));
 
-  // Large arc flag
-  const largeArcFlag = rangeMax - rangeMin > 180 ? 1 : 0;
-
-  // Path for the segment
-  const pathData = `
-    M ${x1Outer},${y1Outer}
-    A ${radiusOuter},${radiusOuter} 0 ${largeArcFlag},1 ${x2Outer},${y2Outer}
-    L ${x2Inner},${y2Inner}
-    A ${radiusInner},${radiusInner} 0 ${largeArcFlag},0 ${x1Inner},${y1Inner}
-    Z
-  `;
-
-  // Calculate text position
-  const angleText = hue;
-  const angleTextRad = (angleText / 360) * 2 * Math.PI;
-  const textX = center + textRadius * Math.cos(angleTextRad);
-  const textY = center + textRadius * Math.sin(angleTextRad);
-
+export default function DebugAutoNamePage() {
   return (
-    <g key={index}>
-      <path d={pathData} fill={formatHex(fill)} />
-      <text
-        x={textX}
-        y={textY}
-        textAnchor="middle"
-        alignmentBaseline="middle"
-        fontSize="10px"
-        fill="black"
-      >
-        {color.name}
-      </text>
-    </g>
-  );
-});
-
-export default function PalettePage() {
-  return (
-    <div>
-      <svg width={svgSize} height={svgSize}>
-        {segments}
-      </svg>
+    <div className="my-8 space-y-8 text-xs">
+      <section className="space-y-2">
+        <h2 className="text-lg">Reference colours (Radix step 9)</h2>
+        <ul className="flex flex-wrap gap-2">
+          {referenceColors.map((ref) => (
+            <li key={ref.name} className="flex items-center gap-1">
+              <span
+                className="inline-block size-4"
+                style={{ background: ref.hex }}
+              />
+              {ref.name}{" "}
+              <span className="tabular-nums text-zinc-500">
+                {Math.round(ref.h)}°
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="space-y-2 overflow-x-auto">
+        <h2 className="text-lg">Names by hue</h2>
+        <table className="border-collapse">
+          <thead>
+            <tr>
+              <th />
+              {hues.map((h) => (
+                <th key={h} className="p-1 font-normal tabular-nums">
+                  {h}°
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.label}>
+                <th className="whitespace-nowrap p-1 text-left font-normal">
+                  {row.label}
+                </th>
+                {hues.map((h) => (
+                  <td key={h} className="p-0.5">
+                    <div
+                      className="flex h-10 w-16 items-end p-1"
+                      style={{
+                        background: swatch(row.l, row.c, h),
+                        color: row.l > 0.7 ? "#18181b" : "white",
+                      }}
+                    >
+                      {autoName(h, row)}
+                    </div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
     </div>
   );
 }

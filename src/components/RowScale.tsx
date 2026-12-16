@@ -11,7 +11,7 @@ import {
   multiplierMax,
   multiplierStep,
   ChromaMode,
-  maxShownChroma,
+  shownPeak,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -224,7 +224,7 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
         aria-label="Auto-name scale"
         onClick={() =>
           updateScale({
-            name: autoName(hue, maxShownChroma(chroma, levels, hue)),
+            name: autoName(hue, shownPeak(chroma, levels, hue)),
           })
         }
       >

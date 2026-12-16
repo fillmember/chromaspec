@@ -175,7 +175,7 @@ export const lightnessAt = (t: number) => _.clamp(1 - t, 0, 1);
 
 /**
  * The chroma the curve asks for at its peak, before any gamut clamping:
- * the handle's height in the chart. See `maxShownChroma` for what is shown.
+ * the handle's height in the chart. See `shownPeak` for what is shown.
  */
 export const requestedPeakChroma = (chroma: ScaleData["chroma"], hue: number) =>
   chroma.multiplier *
@@ -215,22 +215,25 @@ export const chromaAt = (
 };
 
 /**
- * The highest chroma a scale shows across `levels`, after clamping to P3.
- * Mode-independent, unlike `multiplier`; it can sit below the requested
- * peak (clamped) or away from it (relative mode follows the gamut's shape).
+ * The most saturated colour a scale shows across `levels`, after clamping
+ * to P3: its lightness and chroma. Mode-independent, unlike `multiplier`;
+ * it can sit below the requested peak (clamped) or away from it (relative
+ * mode follows the gamut's shape).
  */
-export const maxShownChroma = (
+export const shownPeak = (
   chroma: ScaleData["chroma"],
   levels: number[],
   hue: number,
-) => {
-  return levels.reduce((max, level) => {
-    const t = levelPosition(level);
-    const l = lightnessAt(t);
-    const c = Math.min(chromaAt(chroma, t, l, hue), maxChroma(l, hue, "p3"));
-    return Math.max(max, c);
-  }, 0);
-};
+) =>
+  levels.reduce(
+    (best, level) => {
+      const t = levelPosition(level);
+      const l = lightnessAt(t);
+      const c = Math.min(chromaAt(chroma, t, l, hue), maxChroma(l, hue, "p3"));
+      return c > best.c ? { l, c } : best;
+    },
+    { l: 0.5, c: 0 },
+  );
 
 const computeSwatch = (
   level: number,
