@@ -57,8 +57,9 @@ const peakSwatch = (swatches: Swatch[]) =>
 /**
  * The scales on a hue × saturation disc. Saturation is relative to the
  * gamut: the edge is the most P3 allows at that hue and lightness, so the
- * gamut is a circle. Each swatch sits at its own saturation, so a scale is a
- * spoke whose outer end, the handle, is the scale's gamut share. Dragging a
+ * gamut is a circle. A scale is a spoke whose outer end, the handle, is its
+ * gamut share; the selected scale also shows each swatch at its own
+ * saturation along the spoke. Dragging a
  * handle sets hue (angle) and gamut share (distance); with a harmony on,
  * hues snap onto the guides anchored at the selected scale.
  */
@@ -231,20 +232,21 @@ export function ColorWheel({
                 className={isSelected ? "stroke-zinc-800" : "stroke-zinc-300"}
                 strokeWidth={isSelected ? 1.25 : 0.75}
               />
-              {scale.swatches.map((s) => {
-                const [x, y] = polar(scale.hue, swatchGamutShare(s) * R);
-                return (
-                  <circle
-                    key={s.level}
-                    cx={x}
-                    cy={y}
-                    r={isSelected ? 4 : 2.5}
-                    fill={s.css}
-                    className="stroke-white"
-                    strokeWidth="1"
-                  />
-                );
-              })}
+              {isSelected &&
+                scale.swatches.map((s) => {
+                  const [x, y] = polar(scale.hue, swatchGamutShare(s) * R);
+                  return (
+                    <circle
+                      key={s.level}
+                      cx={x}
+                      cy={y}
+                      r={4}
+                      fill={s.css}
+                      className="stroke-white"
+                      strokeWidth="1"
+                    />
+                  );
+                })}
               <g
                 role="slider"
                 tabIndex={0}
