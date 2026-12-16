@@ -1,5 +1,3 @@
-"use client";
-
 import clsx from "clsx";
 import { clamp, round } from "lodash";
 import { KeyboardEvent, PointerEvent, useMemo, useRef, useState } from "react";
@@ -128,7 +126,7 @@ export function ColorWheel({
     .sort((a, b) => Number(a === selected) - Number(b === selected));
 
   return (
-    <figure className="relative mx-auto aspect-square w-full max-w-[36rem] select-none">
+    <figure className="relative mx-auto aspect-square w-full select-none">
       <div
         className="absolute inset-0 rounded-full"
         style={{

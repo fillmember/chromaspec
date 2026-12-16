@@ -107,8 +107,16 @@ export default function PagePalette() {
   };
 
   return (
-    <div className="my-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
-      <div className="space-y-6">
+    <div className="my-6 grid items-center gap-x-12 gap-y-8 lg:grid-cols-2">
+      <div className="space-y-6 px-4">
+        <ColorWheel
+          scales={scales}
+          selected={selected}
+          onSelect={setSelected}
+          onChange={setHue}
+          followers={followers}
+          harmony={harmony}
+        />
         <RadioGroup
           label="Harmony"
           options={harmonies.map((h) => ({
@@ -124,14 +132,6 @@ export default function PagePalette() {
           value={harmonyId}
           onChange={setHarmonyId}
           className="mx-auto"
-        />
-        <ColorWheel
-          scales={scales}
-          selected={selected}
-          onSelect={setSelected}
-          onChange={setHue}
-          followers={followers}
-          harmony={harmony}
         />
       </div>
       <SelectedScale
