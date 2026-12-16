@@ -21,6 +21,18 @@ export const useUserData = () => {
       setScales(setItemAtIndex(scales, index, partialData)),
     [scales, setScales],
   );
+  /** Several scales in one write, so later changes don't drop earlier ones. */
+  const updateScales = useCallback(
+    (changes: [index: number, partialData: Partial<ScaleData>][]) =>
+      setScales(
+        changes.reduce(
+          (acc, [index, partialData]) =>
+            setItemAtIndex(acc, index, partialData),
+          scales,
+        ),
+      ),
+    [scales, setScales],
+  );
   const deleteScale = useCallback(
     (index: number) => setScales(deleteItemAtIndex(scales, index)),
     [scales, setScales],
@@ -30,5 +42,12 @@ export const useUserData = () => {
       setScales(insertItemAtIndex(scales, index + 1, scales[index])),
     [scales, setScales],
   );
-  return { scales, updateScale, addNewScale, deleteScale, duplicateScale };
+  return {
+    scales,
+    updateScale,
+    updateScales,
+    addNewScale,
+    deleteScale,
+    duplicateScale,
+  };
 };

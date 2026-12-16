@@ -21,6 +21,8 @@ import {
   harmonyById,
   HarmonyId,
   isHarmonyId,
+  normalizeHue,
+  snappedTo,
 } from "@/utils/harmonies";
 import { useUserData } from "@/utils/useUserData";
 import { validatedJSONStorage } from "@/utils/validatedStorage";
@@ -38,10 +40,13 @@ const atomHarmony = atomWithStorage<HarmonyId>(
 );
 
 export default function PagePalette() {
-  const { updateScale } = useUserData();
+  const { updateScale, updateScales } = useUserData();
   const [scales] = useAtom(allColors);
   const [harmonyId, setHarmonyId] = useAtom(atomHarmony);
   const [selectedRaw, setSelected] = useState(0);
+  // Which scales turn with the selected one. Kept, not recomputed on every
+  // change, so the guides don't pick up scales they sweep past.
+  const [locked, setLocked] = useState<{ key: string; ids: number[] }>();
 
   if (scales.length === 0) {
     return (
@@ -57,6 +62,50 @@ export default function PagePalette() {
   const selected = clamp(selectedRaw, 0, scales.length - 1);
   const scale = scales[selected];
   const harmony = harmonyById(harmonyId);
+  const lockKey = `${selected}|${harmonyId}|${scales.length}`;
+  const followers =
+    locked?.key === lockKey
+      ? locked.ids
+      : snappedTo(
+          scales.map((s) => s.hue),
+          selected,
+          harmony,
+        );
+
+  /**
+   * Set a scale's hue (and gamut share). Turning the selected scale turns
+   * every scale snapped onto its harmony guides by the same angle.
+   */
+  const setHue = (index: number, hue: number, share?: number) => {
+    const target = scales[index];
+    const own: Partial<ScaleData> =
+      share === undefined
+        ? { hue }
+        : { hue, chroma: withGamutShare(target.chroma, hue, share) };
+    const delta = hue - target.hue;
+    if (index !== selected) {
+      // Dropping a scale on or off a guide locks or unlocks it.
+      const hues = scales.map((s) => s.hue);
+      hues[index] = hue;
+      const on = snappedTo(hues, selected, harmony).includes(index);
+      setLocked({
+        key: lockKey,
+        ids: [...followers.filter((i) => i !== index), ...(on ? [index] : [])],
+      });
+      updateScales([[index, own]]);
+      return;
+    }
+    setLocked({ key: lockKey, ids: followers });
+    updateScales([
+      [index, own],
+      ...(delta === 0 ? [] : followers).map(
+        (i): [number, Partial<ScaleData>] => [
+          i,
+          { hue: normalizeHue(scales[i].hue + delta) },
+        ],
+      ),
+    ]);
+  };
 
   return (
     <div className="my-6 grid gap-x-12 gap-y-8 lg:grid-cols-2">
@@ -81,18 +130,15 @@ export default function PagePalette() {
           scales={scales}
           selected={selected}
           onSelect={setSelected}
-          onChange={(index, hue, share) =>
-            updateScale(index, {
-              hue,
-              chroma: withGamutShare(scales[index].chroma, hue, share),
-            })
-          }
+          onChange={setHue}
+          followers={followers}
           harmony={harmony}
         />
       </div>
       <SelectedScale
         scale={scale}
         updateScale={(partial) => updateScale(selected, partial)}
+        setHue={(hue) => setHue(selected, hue)}
       />
     </div>
   );
@@ -101,9 +147,11 @@ export default function PagePalette() {
 function SelectedScale({
   scale,
   updateScale,
+  setHue,
 }: {
   scale: ScaleDataWithComputedData;
   updateScale: (partial: Partial<ScaleData>) => void;
+  setHue: (hue: number) => void;
 }) {
   return (
     <section className="space-y-3">
@@ -115,7 +163,7 @@ function SelectedScale({
       />
       <HueSlider
         value={scale.hue}
-        setValue={(hue) => updateScale({ hue })}
+        setValue={setHue}
         clsField={clsHeaderField}
         clsInput="w-full"
         clsLabel="w-12 shrink-0"

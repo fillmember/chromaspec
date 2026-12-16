@@ -13,6 +13,7 @@ import {
   harmonyHues,
   hueDistance,
   normalizeHue,
+  ON_GUIDE,
 } from "@/utils/harmonies";
 import { hueConicGradient } from "@/utils/hueColor";
 import clsx from "clsx";
@@ -67,12 +68,15 @@ export function ColorWheel({
   onSelect,
   onChange,
   harmony,
+  followers,
 }: {
   scales: ScaleDataWithComputedData[];
   selected: number;
   onSelect: (index: number) => void;
   onChange: (index: number, hue: number, share: number) => void;
   harmony: Harmony;
+  /** Scales locked onto the guides, which turn with the selected one. */
+  followers: number[];
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState<number>();
@@ -179,8 +183,8 @@ export function ColorWheel({
           />
         )}
         {guides.map((g, i) => {
-          const taken = scales.some(
-            (s, j) => j !== selected && hueDistance(s.hue, g) < 0.5,
+          const taken = followers.some(
+            (j) => hueDistance(scales[j].hue, g) < ON_GUIDE,
           );
           const [x, y] = polar(g, R);
           const [x2, y2] = polar(g, R + 10);

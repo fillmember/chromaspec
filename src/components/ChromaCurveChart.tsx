@@ -5,8 +5,8 @@ import {
   levelPosition,
   lightnessAt,
   multiplierMax,
-  requestedPeakChroma,
   multiplierStep,
+  requestedPeakChroma,
   ScaleData,
   ScaleDataWithComputedData,
   steepnessOf,
@@ -35,7 +35,7 @@ const COLORS = {
   srgb: { stroke: "stroke-amber-600", fill: "fill-amber-600" },
   grid: { stroke: "stroke-zinc-200", fill: "fill-zinc-200" },
   axis: { stroke: "stroke-zinc-500", fill: "fill-zinc-500" },
-  hatch: { stroke: "stroke-rose-200", fill: "fill-rose-50" },
+  hatch: { stroke: "stroke-zinc-200", fill: "fill-zinc-50" },
   p3Only: { fill: "fill-amber-50" },
   marker: { fill: "fill-white" },
 };

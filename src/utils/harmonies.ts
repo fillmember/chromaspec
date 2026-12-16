@@ -31,3 +31,20 @@ export const hueDistance = (a: number, b: number) => {
 /** The hues a harmony asks for, anchored at `anchor`. */
 export const harmonyHues = (harmony: Harmony, anchor: number) =>
   harmony.offsets.map((o) => normalizeHue(anchor + o));
+
+/** Within this many degrees, a hue counts as sitting on a guide. */
+export const ON_GUIDE = 0.5;
+
+/**
+ * The scales (by index) that sit on one of the harmony's guides anchored at
+ * scale `anchor`, other than the anchor itself. They turn with the anchor.
+ */
+export const snappedTo = (hues: number[], anchor: number, harmony: Harmony) => {
+  if (harmony.offsets.length < 2 || hues[anchor] === undefined) return [];
+  const guides = harmonyHues(harmony, hues[anchor]);
+  return hues.flatMap((hue, i) =>
+    i !== anchor && guides.some((g) => hueDistance(g, hue) < ON_GUIDE)
+      ? [i]
+      : [],
+  );
+};
