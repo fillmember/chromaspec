@@ -1,5 +1,5 @@
-import { listAscending } from "@/utils/autoName";
-import { oklch, formatHex } from "culori";
+import { hueNameRanges } from "@/utils/autoName";
+import { clampChroma, formatHex } from "culori";
 
 const svgSize = 500;
 const center = svgSize / 2;
@@ -7,12 +7,15 @@ const radiusInner = 150;
 const radiusOuter = 200;
 const textRadius = 220;
 
-const segments = listAscending.map((color, index, arr) => {
-  const rangeMin = arr[index - 1]?.rangeMax ?? 0;
-  const hue = (rangeMin + color.rangeMax) / 2;
-  const fill = oklch({ mode: "oklch", l: 0.5, c: 0.4, h: hue }); //50, 100, hue
+const segments = hueNameRanges.map((color, index) => {
+  const rangeMin = color.from;
+  const rangeMax = color.to;
+  const hue = color.hue;
+  // Most saturated sRGB colour at a mid lightness, so each segment shows
+  // its hue instead of a clipped out-of-gamut colour.
+  const fill = clampChroma({ mode: "oklch", l: 0.7, c: 0.4, h: hue }, "oklch");
   const angleStart = (rangeMin / 360) * 2 * Math.PI;
-  const angleEnd = (color.rangeMax / 360) * 2 * Math.PI;
+  const angleEnd = (rangeMax / 360) * 2 * Math.PI;
 
   // Calculate positions for inner and outer arcs
   const x1Outer = center + radiusOuter * Math.cos(angleStart);
@@ -25,7 +28,7 @@ const segments = listAscending.map((color, index, arr) => {
   const y2Inner = center + radiusInner * Math.sin(angleEnd);
 
   // Large arc flag
-  const largeArcFlag = color.rangeMax - rangeMin > 180 ? 1 : 0;
+  const largeArcFlag = rangeMax - rangeMin > 180 ? 1 : 0;
 
   // Path for the segment
   const pathData = `
@@ -37,7 +40,7 @@ const segments = listAscending.map((color, index, arr) => {
   `;
 
   // Calculate text position
-  const angleText = (rangeMin + color.rangeMax) / 2;
+  const angleText = hue;
   const angleTextRad = (angleText / 360) * 2 * Math.PI;
   const textX = center + textRadius * Math.cos(angleTextRad);
   const textY = center + textRadius * Math.sin(angleTextRad);

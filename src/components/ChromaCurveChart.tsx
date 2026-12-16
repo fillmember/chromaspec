@@ -5,6 +5,7 @@ import {
   levelPosition,
   lightnessAt,
   multiplierMax,
+  requestedPeakChroma,
   multiplierStep,
   ScaleData,
   ScaleDataWithComputedData,
@@ -108,8 +109,8 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
   // y: chroma. The scale grows to fit tall curves, but is frozen while
   // dragging so the handle doesn't run away from the pointer.
-  const peakChroma = chroma.multiplier * unitAt(chroma.peak);
-  const curveMax = Math.max(peakChroma, ...curve.map(([, c]) => c));
+  const requestedPeak = requestedPeakChroma(chroma, hue);
+  const curveMax = Math.max(requestedPeak, ...curve.map(([, c]) => c));
   const fittedMax = Math.max(0.4, Math.ceil((curveMax * 1.05) / 0.1) * 0.1);
   const frozenMax = useRef(fittedMax);
   if (!dragging) frozenMax.current = fittedMax;
@@ -144,7 +145,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   );
 
   const handleX = x(clamp(chroma.peak, tMin, tMax));
-  const handleY = y(Math.min(peakChroma, cMax));
+  const handleY = y(Math.min(requestedPeak, cMax));
 
   const toSvgPoint = (evt: PointerEvent<SVGElement>) => {
     const ctm = svgRef.current?.getScreenCTM();

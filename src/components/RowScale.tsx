@@ -11,7 +11,7 @@ import {
   multiplierMax,
   multiplierStep,
   ChromaMode,
-  peakChroma,
+  maxShownChroma,
   exportScalesAsSVG,
   ScaleData,
   ScaleDataWithComputedData,
@@ -223,7 +223,9 @@ export function FieldName(props: IRowScaleField & { className?: string }) {
         title="Name this scale from its hue and chroma"
         aria-label="Auto-name scale"
         onClick={() =>
-          updateScale({ name: autoName(hue, peakChroma(chroma, levels, hue)) })
+          updateScale({
+            name: autoName(hue, maxShownChroma(chroma, levels, hue)),
+          })
         }
       >
         <icons.WandSparkles />

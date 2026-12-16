@@ -173,17 +173,22 @@ export const levelPosition = (level: number) => level / 100;
 /** OKLCH lightness at curve position `t`. */
 export const lightnessAt = (t: number) => _.clamp(1 - t, 0, 1);
 
+/**
+ * The chroma the curve asks for at its peak, before any gamut clamping:
+ * the handle's height in the chart. See `maxShownChroma` for what is shown.
+ */
+export const requestedPeakChroma = (chroma: ScaleData["chroma"], hue: number) =>
+  chroma.multiplier *
+  chromaUnitAt(chromaModeOf(chroma), lightnessAt(chroma.peak), hue);
+
 /** Switch a scale's chroma mode, keeping the curve's height at the peak. */
 export const convertChromaMode = (
   chroma: ScaleData["chroma"],
   mode: ChromaMode,
   hue: number,
 ): ScaleData["chroma"] => {
-  const l = lightnessAt(chroma.peak);
-  const peakChroma =
-    chroma.multiplier * chromaUnitAt(chromaModeOf(chroma), l, hue);
-  const unit = chromaUnitAt(mode, l, hue);
-  const multiplier = unit > 0 ? peakChroma / unit : 0;
+  const unit = chromaUnitAt(mode, lightnessAt(chroma.peak), hue);
+  const multiplier = unit > 0 ? requestedPeakChroma(chroma, hue) / unit : 0;
   return {
     ...chroma,
     mode,
@@ -211,9 +216,10 @@ export const chromaAt = (
 
 /**
  * The highest chroma a scale shows across `levels`, after clamping to P3.
- * Mode-independent, unlike `multiplier`.
+ * Mode-independent, unlike `multiplier`; it can sit below the requested
+ * peak (clamped) or away from it (relative mode follows the gamut's shape).
  */
-export const peakChroma = (
+export const maxShownChroma = (
   chroma: ScaleData["chroma"],
   levels: number[],
   hue: number,
