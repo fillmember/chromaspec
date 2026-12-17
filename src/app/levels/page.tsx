@@ -1,6 +1,6 @@
 "use client";
 
-import { Input } from "@headlessui/react";
+import { Description, Field, Input, Label } from "@headlessui/react";
 import { formatCss } from "culori";
 import { produce } from "immer";
 import { useAtom, useAtomValue } from "jotai/react";
@@ -38,21 +38,24 @@ export default function PageLevels() {
         </tbody>
       </table>
       <aside className="col-span-3 space-y-1">
-        <RadioGroup
-          label="Level scale"
-          variant="bordered"
-          options={[
-            { value: "100", label: "0–100", disabled: needs1000 },
-            { value: "1000", label: "0–1000" },
-          ]}
-          value={`${levelScale}`}
-          onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
-        />
-        {needs1000 && (
-          <p className="text-xs text-zinc-500">
-            Some levels fall between 0–100 steps, so only 0–1000 can write them.
-          </p>
-        )}
+        <Field className="space-y-1">
+          <Label className="font-medium">Level scale</Label>
+          <RadioGroup
+            label="Level scale"
+            variant="bordered"
+            options={[
+              { value: "100", label: "0–100", disabled: needs1000 },
+              { value: "1000", label: "0–1000" },
+            ]}
+            value={`${levelScale}`}
+            onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
+          />
+          <Description className="pb-2 text-right text-sm text-zinc-700">
+            {needs1000
+              ? "Some levels are too granular for 0–100 to express"
+              : "Switch to 0-1000 for granular lightness configuration"}
+          </Description>
+        </Field>
         <button
           className="btn btn-full"
           onClick={() => setLevels([...levels, 100])}
