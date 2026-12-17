@@ -19,6 +19,7 @@ const atomPair = atomWithStorage<Pair>(
   "chromaspec-contrast-pair",
   { bg: [0, 1], fg: [0, 10] },
   validatedJSONStorage(isPair),
+  { getOnInit: true },
 );
 
 export default function PageCombinations() {
