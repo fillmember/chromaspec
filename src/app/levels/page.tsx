@@ -14,14 +14,14 @@ import {
   formatLevel,
   lightnessOfLevel,
   parseLevel,
-  scaleFor,
+  scaleNeededFor,
 } from "@/features/levels";
 import { deleteItemAtIndex } from "@/utils/array";
 
 export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);
   const [levelScale, setLevelScale] = useAtom(atomLevelScale);
-  const needs1000 = scaleFor(levels, 100) === 1000;
+  const needs1000 = scaleNeededFor(levels, 100) === 1000;
   return (
     <section className="my-8 grid grid-cols-2 gap-8 md:grid-cols-8">
       <table className="col-span-5">

@@ -16,13 +16,14 @@ import { CSSProperties, FormEvent, useState } from "react";
 
 import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
-import { formatLevel, scaleFor } from "@/features/levels";
+import { formatLevel, LevelScale, scaleNeededFor } from "@/features/levels";
 import {
   insertLevel,
   planScaleFromColor,
   type ScaleOption,
 } from "@/features/scaleFromColor";
 import { parseHexColor } from "@/utils/color";
+import { match } from "@/utils/expr";
 
 const clsPrimary =
   "btn justify-center border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-700 disabled:opacity-40";
@@ -45,7 +46,7 @@ export function NewScaleFromColor() {
           <DialogPanel className="max-h-full w-full max-w-md space-y-4 overflow-y-auto rounded-xl border bg-white p-4 shadow-xl">
             <DialogTitle className="text-lg">New scale from color</DialogTitle>
             {/* Mounted only while open, so each opening starts empty. */}
-            <ColorForm close={() => setOpen(false)} />
+            <DialogContent close={() => setOpen(false)} />
           </DialogPanel>
         </div>
       </Dialog>
@@ -53,53 +54,39 @@ export function NewScaleFromColor() {
   );
 }
 
-const addLevel = "Add level and create";
+const addLevel = "Add level and create scale";
 
-/** How each kind of option reads. */
-const describe = (
-  { kind, hex }: ScaleOption,
-  label: number,
-  original: string,
-) =>
-  ({
-    existing: {
-      title: `Use level ${label}`,
-      text:
-        hex === original
-          ? "This level gives exactly your color."
-          : "Your color changes very slightly.",
-      action: "Create scale",
-    },
-    closest: {
-      title: `Add level ${label}`,
-      text:
-        hex === original
-          ? "The closest level. It gives exactly your color."
-          : "The closest level to your color.",
-      action: addLevel,
-    },
-    whole: {
-      title: `Add level ${label}`,
-      text: "A rounder number. Compare the colors below.",
-      action: addLevel,
-    },
-    snap: {
-      title: `Snap to level ${label}`,
-      text: "Uses the nearest level you already have.",
-      action: "Snap and create",
-    },
-  })[kind];
+const getOptionText = (currentLevelScale: LevelScale, option: ScaleOption) => {
+  const newScale = scaleNeededFor([option.level], currentLevelScale);
+  const label = formatLevel(option.level, newScale);
+  return {
+    newScale,
+    label,
+    title: match(option, "kind", {
+      existing: () => `Use existing level ${label}`,
+      closest: () => `Add level ${label}`,
+      whole: () => `Add level ${label}`,
+      snap: () => `Snap to level ${label}`,
+    }),
+    description:
+      newScale !== currentLevelScale
+        ? `Switch level system from 0-${currentLevelScale} to 0–${newScale}.`
+        : `Under the current level system 0-${currentLevelScale}.`,
+    action: match(option, "kind", {
+      existing: () => "Create scale",
+      closest: () => addLevel,
+      whole: () => addLevel,
+      snap: () => "Snap and create",
+    }),
+  };
+};
 
-/**
- * Step one takes the hex code. Step two confirms: one option when a level
- * already fits, otherwise a choice between adding a level and snapping.
- */
-function ColorForm({ close }: { close: () => void }) {
+function DialogContent({ close }: { close: () => void }) {
   const [input, setInput] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [levels, setLevels] = useAtom(atomLevels);
   const { scales, addScale } = useUserData();
-  const levelScale = useAtomValue(atomLevelScale);
+  const currentLevelScale = useAtomValue(atomLevelScale);
 
   const color = parseHexColor(input);
   const original = color && formatHex(color);
@@ -127,31 +114,30 @@ function ColorForm({ close }: { close: () => void }) {
     return (
       <div className="space-y-4">
         <p className="text-sm text-zinc-600">
-          {fits ? "A level already fits " : "No level has the lightness of "}
-          <span className="font-mono">{hex}</span> ({(color.l * 100).toFixed(2)}
-          %).
-          {!fits && " A new level is added to every scale."}
+          {!fits && (
+            <span>
+              No existing level has the lightness of{" "}
+              <span className="font-mono uppercase">{hex}</span> (
+              {(color.l * 100).toFixed(2)}
+              %).
+            </span>
+          )}
         </p>
         {options.map((option) => {
-          // A level with a decimal can only be written on 0–1000.
-          const after = scaleFor([option.level], levelScale);
-          const label = formatLevel(option.level, after);
-          const { title, text, action } = describe(option, label, hex);
+          const { title, action, label, description } = getOptionText(
+            currentLevelScale,
+            option,
+          );
           return (
             <section
               key={option.kind}
               className="space-y-2 rounded-lg border p-3"
             >
               <h3 className="font-medium">{title}</h3>
-              <p className="text-sm text-zinc-600">{text}</p>
-              {after !== levelScale && (
-                <p className="text-sm font-medium">
-                  Switches the whole palette to 0–1000.
-                </p>
-              )}
+              <p className="text-sm">{description}</p>
               <div className="grid grid-cols-2 font-mono text-xs">
-                <Sample label="Original" css={hex} hex={hex} />
-                <Sample
+                <Swatch label="Original" css={hex} hex={hex} />
+                <Swatch
                   label={`Level ${label}`}
                   css={option.css}
                   hex={option.hex}
@@ -234,7 +220,7 @@ function ColorForm({ close }: { close: () => void }) {
   );
 }
 
-function Sample({
+function Swatch({
   label,
   css,
   hex,

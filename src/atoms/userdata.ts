@@ -10,7 +10,7 @@ import {
   formatLevel,
   lightnessOfLevel,
   parseLevel,
-  scaleFor,
+  scaleNeededFor,
   type LevelScale,
 } from "@/features/levels";
 import { clampToGamut, isInGamut } from "@/utils/color";
@@ -40,7 +40,9 @@ export interface ScaleData {
   };
 }
 
-export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
+export const defaultLevels = [
+  0, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100,
+];
 
 const finiteNumber = purify.Codec.custom<number>({
   decode: (input) =>
@@ -130,7 +132,7 @@ const atomLevelState = atomWithStorage<LevelState>(
 export const atomLevels = atom(
   (get) => get(atomLevelState).levels,
   (get, set, levels: number[]) => {
-    const scale = scaleFor(levels, get(atomLevelState).scale);
+    const scale = scaleNeededFor(levels, get(atomLevelState).scale);
     set(atomLevelState, { levels, scale });
   },
 );
@@ -140,7 +142,7 @@ export const atomLevelScale = atom(
   (get) => get(atomLevelState).scale,
   (get, set, scale: LevelScale) => {
     const { levels } = get(atomLevelState);
-    set(atomLevelState, { levels, scale: scaleFor(levels, scale) });
+    set(atomLevelState, { levels, scale: scaleNeededFor(levels, scale) });
   },
 );
 

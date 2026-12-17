@@ -22,5 +22,8 @@ export const parseLevel = (value: number, scale: LevelScale) =>
   value / (scale / 100);
 
 /** The scale needed to write `levels` without decimals, preferring `scale`. */
-export const scaleFor = (levels: number[], scale: LevelScale): LevelScale =>
+export const scaleNeededFor = (
+  levels: number[],
+  scale: LevelScale,
+): LevelScale =>
   levels.some((l) => Number.isFinite(l) && !Number.isInteger(l)) ? 1000 : scale;

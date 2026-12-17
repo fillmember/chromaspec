@@ -87,15 +87,14 @@ export const planScaleFromColor = (
   const snap = nearest === undefined ? undefined : option("snap", nearest);
   // Nothing to choose when the nearest level is under 1 away (on 0–100), or
   // gives the same hex.
-  if (snap && (Math.abs(exact - snap.level) < 1 || snap.hex === hex))
+  if (snap && (Math.abs(exact - snap.level) < 0.5 || snap.hex === hex)) {
     return { hex, options: [{ ...snap, kind: "existing" }] };
+  }
 
   const whole = Math.round(exact);
-  // A whole number that already gives the colour beats a finer level.
   const closest = option("closest", whole).hex === hex ? whole : exact;
   const options = [
     option("closest", closest),
-    // The same level twice would be no choice.
     whole === closest ? undefined : option("whole", whole),
     snap,
   ];
