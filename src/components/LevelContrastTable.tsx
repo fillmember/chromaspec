@@ -145,6 +145,11 @@ export function LevelContrastTable({
         <Key className="bg-zinc-600" label="≥ 4.5 AA" />
         <Key className="bg-zinc-300" label="≥ 3 large text" />
         <Key className="border border-zinc-300" label="< 3" />
+        <div className="grow"></div>
+        <span>
+          contrast ratio shown here is the lowest across all scale pairs,
+          rounded down
+        </span>
       </p>
     </section>
   );
