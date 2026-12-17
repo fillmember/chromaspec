@@ -5,6 +5,8 @@ import "./globals.css";
 
 import { Suspense } from "react";
 
+import { ClientGate } from "@/components/ClientGate";
+import { PageSkeleton } from "@/components/PageSkeleton";
 import { SiteHeader } from "@/components/SiteHeader";
 
 const inter = Inter({ subsets: ["latin"] });
@@ -26,7 +28,7 @@ export default function RootLayout({
           <Suspense>
             <SiteHeader />
           </Suspense>
-          {children}
+          <ClientGate fallback={<PageSkeleton />}>{children}</ClientGate>
         </main>
       </body>
     </html>
