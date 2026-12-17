@@ -175,8 +175,6 @@ export interface Swatch {
   requestedChroma: number;
   hex: string;
   css: string;
-  /** WCAG relative luminance of the sRGB (hex) colour. */
-  luminance: number;
 }
 
 /**
@@ -224,7 +222,6 @@ const computeSwatch = (
     requestedChroma,
     hex: culori.formatHex(srgb),
     css: culori.formatCss(oklch),
-    luminance: _.round(culori.wcagLuminance(srgb), 2),
   };
 };
 
