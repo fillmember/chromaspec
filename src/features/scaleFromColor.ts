@@ -9,7 +9,7 @@ import { computeScale, type ScaleData } from "@/atoms/userdata";
 import { gamutShareAt, lightnessForLuminance } from "@/utils/color";
 
 import { autoName } from "./autoName";
-import { levelOfY, roundLevel, yForLevel } from "./levels";
+import { levelOfY, lightnessOfLevel, roundLevel, yForLevel } from "./levels";
 
 /** `levels` with `level` placed before the first larger one. */
 export const insertLevel = (levels: number[], level: number) => {
@@ -38,12 +38,11 @@ const scaleFromColor = (
 ): ScaleData => {
   const hue = _.round(color.h ?? 0, 2);
   // Where this hue sits at the level, holding the colour's own chroma.
-  const levelL = lightnessForLuminance(yForLevel(level), (l) => ({
-    mode: "oklch",
-    l,
-    c: color.c ?? 0,
-    h: hue,
-  }));
+  const levelL = lightnessForLuminance(
+    yForLevel(level),
+    (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
+    lightnessOfLevel(level),
+  );
   const chroma: ScaleData["chroma"] = {
     mode: "relative",
     peak: _.round(levelPosition(level), 4),

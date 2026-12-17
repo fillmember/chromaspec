@@ -83,34 +83,67 @@ export const gamutShareAt = (c: number, l: number, h: number) => {
   return max > 1e-4 ? clamp(c / max, 0, 1) : 0;
 };
 
-/** Lightness is searched on a grid of this many steps: 5 decimals. */
+/** Lightness is returned on a grid of this many steps: 5 decimals. */
 const LIGHTNESS_STEPS = 100000;
 
+/** How far from `guess` the first bracket reaches before widening to 0–1. */
+const GUESS_REACH = 0.08;
+
+/** Stop when luminance is this close to the target (WCAG Y, 0–1). */
+const LUMINANCE_TOLERANCE = 1e-8;
+
 /**
- * The OKLCH lightness, to 5 decimals, at which `colorAt(l)` has the WCAG
- * relative luminance closest to `targetY`, found by bisection on that grid.
- * `colorAt` may depend on `l` in any way (a chroma that follows the gamut,
- * clamping), but luminance must rise with `l`. Targets of 0 and 1 are black
- * and white.
+ * The OKLCH lightness, to 5 decimals, at which `colorAt(l)` has WCAG relative
+ * luminance `targetY`. `colorAt` may depend on `l` in any way (a chroma that
+ * follows the gamut, clamping), but luminance must rise with `l`, and be 0 at
+ * lightness 0 and 1 at lightness 1. Targets of 0 and 1 are black and white.
+ *
+ * Starts from a bracket around `guess` (a gray's lightness is a good one) and
+ * narrows it with false position (Illinois variant), which takes about 5
+ * evaluations of `colorAt` where bisection takes 17. If the root is outside
+ * the first bracket it widens to 0–1, so a poor `guess` only costs time.
  */
 export const lightnessForLuminance = (
   targetY: number,
   colorAt: (l: number) => Oklch,
+  guess = 0.5,
 ): number => {
   if (targetY <= 0) return 0;
   if (targetY >= 1) return 1;
-  const yAt = (k: number) => wcagLuminance(colorAt(k / LIGHTNESS_STEPS));
-  let lo = 0;
-  let hi = LIGHTNESS_STEPS;
-  while (hi - lo > 1) {
-    const mid = (lo + hi) >> 1;
-    if (yAt(mid) < targetY) lo = mid;
-    else hi = mid;
+  const f = (l: number) => wcagLuminance(colorAt(l)) - targetY;
+
+  let lo = clamp(guess - GUESS_REACH, 0, 1);
+  let hi = clamp(guess + GUESS_REACH, 0, 1);
+  let flo = f(lo);
+  let fhi = f(hi);
+  if (flo > 0) [lo, flo] = [0, -targetY];
+  if (fhi < 0) [hi, fhi] = [1, 1 - targetY];
+
+  let x = lo;
+  let side = 0;
+  for (let i = 0; i < 60; i++) {
+    if (flo === 0) return round5(lo);
+    if (fhi === 0) return round5(hi);
+    x = (lo * fhi - hi * flo) / (fhi - flo);
+    const fx = f(x);
+    if (Math.abs(fx) < LUMINANCE_TOLERANCE || hi - lo < 1 / LIGHTNESS_STEPS)
+      break;
+    if (fx < 0) {
+      lo = x;
+      flo = fx;
+      if (side === -1) fhi /= 2;
+      side = -1;
+    } else {
+      hi = x;
+      fhi = fx;
+      if (side === 1) flo /= 2;
+      side = 1;
+    }
   }
-  const k =
-    Math.abs(yAt(lo) - targetY) <= Math.abs(yAt(hi) - targetY) ? lo : hi;
-  return k / LIGHTNESS_STEPS;
+  return round5(x);
 };
+
+const round5 = (l: number) => Math.round(l * LIGHTNESS_STEPS) / LIGHTNESS_STEPS;
 
 /** Hue normalised into [0, 360). */
 export const normalizeHue = (h: number) => ((h % 360) + 360) % 360;
