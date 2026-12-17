@@ -37,6 +37,7 @@ const atomHarmony = atomWithStorage<HarmonyId>(
   "chromaspec-palette-harmony",
   "none",
   validatedJSONStorage(isHarmonyId),
+  { getOnInit: true },
 );
 
 export default function PagePalette() {
