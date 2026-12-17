@@ -41,6 +41,9 @@ const getItem = <T = unknown>(
     decode: (x: string) => purify.Either<string, T>;
   },
 ): T => {
+  // Atoms that read on init are created when their module loads, which also
+  // happens on the server, where there is no URL.
+  if (typeof window === "undefined") return initialValue;
   const existingParams = new URLSearchParams(window.location.search);
   // A write that has not reached the URL yet is newer than the URL.
   const existingData = pending.get(key) ?? existingParams.get(key);

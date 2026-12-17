@@ -127,6 +127,7 @@ const atomLevelState = atomWithStorage<LevelState>(
     },
     removeItem: urlStorage.remove,
   },
+  { getOnInit: true },
 );
 
 export const atomLevels = atom(
@@ -146,18 +147,23 @@ export const atomLevelScale = atom(
   },
 );
 
-export const atomUserData = atomWithStorage<ScaleData[]>("s", defaultScales, {
-  getItem(key, initialValue) {
-    return urlStorage.getItem<ScaleData[]>(key, initialValue, {
-      encode: objEncoder,
-      decode: objDecode,
-    });
+export const atomUserData = atomWithStorage<ScaleData[]>(
+  "s",
+  defaultScales,
+  {
+    getItem(key, initialValue) {
+      return urlStorage.getItem<ScaleData[]>(key, initialValue, {
+        encode: objEncoder,
+        decode: objDecode,
+      });
+    },
+    setItem(key, value) {
+      urlStorage.setItem(key, objEncoder(value));
+    },
+    removeItem: urlStorage.remove,
   },
-  setItem(key, value) {
-    urlStorage.setItem(key, objEncoder(value));
-  },
-  removeItem: urlStorage.remove,
-});
+  { getOnInit: true },
+);
 
 export interface Swatch {
   level: number;

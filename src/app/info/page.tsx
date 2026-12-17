@@ -67,9 +67,11 @@ export default function PageInfo() {
         Levels defines the steps in the color scales. In Chromaspec, level
         ranges from 0 to 100, or 0 to 1000 (switch on the Levels page), and
         calculates lightness with the following formula on the 0 to 100 scale:
-        <pre>
-          <code>lightness = 100 - level</code>
-        </pre>
+      </p>
+      <pre>
+        <code>lightness = 100 - level</code>
+      </pre>
+      <p>
         level 0 will have 100% lightness and results in white (
         <code>#FFFFFF</code>), while level 100 will result in pitch black (
         <code>#000000</code>)
