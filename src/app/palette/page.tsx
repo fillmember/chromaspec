@@ -3,11 +3,12 @@
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
-import { clamp } from "lodash";
+import { clamp, round } from "lodash";
 import Link from "next/link";
 import { CSSProperties, useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import {
   allColors,
   ScaleData,
@@ -77,19 +78,27 @@ export default function PagePalette() {
    */
   const setHue = (index: number, hue: number, share?: number) => {
     const target = scales[index];
+    const roundedHue = round(hue, 2);
     const own: Partial<ScaleData> =
       share === undefined
-        ? { hue }
-        : { hue, chroma: withGamutShare(target.chroma, hue, share) };
-    const delta = hue - target.hue;
+        ? { hue: roundedHue }
+        : {
+            hue: roundedHue,
+            chroma: withGamutShare(target.chroma, roundedHue, share),
+          };
+    const delta = roundedHue - target.hue;
     if (index !== selected) {
-      // Dropping a scale on or off a guide locks or unlocks it.
       const hues = scales.map((s) => s.hue);
-      hues[index] = hue;
-      const on = snappedTo(hues, selected, harmony).includes(index);
+      hues[index] = roundedHue;
+      const isOnHarmonyGuide = snappedTo(hues, selected, harmony).includes(
+        index,
+      );
       setLocked({
         key: lockKey,
-        ids: [...followers.filter((i) => i !== index), ...(on ? [index] : [])],
+        ids: [
+          ...followers.filter((i) => i !== index),
+          ...(isOnHarmonyGuide ? [index] : []),
+        ],
       });
       updateScales([[index, own]]);
       return;
@@ -100,7 +109,7 @@ export default function PagePalette() {
       ...(delta === 0 ? [] : followers).map(
         (i): [number, Partial<ScaleData>] => [
           i,
-          { hue: normalizeHue(scales[i].hue + delta) },
+          { hue: round(normalizeHue(scales[i].hue + delta), 2) },
         ],
       ),
     ]);
@@ -152,6 +161,7 @@ function SelectedScale({
   updateScale: (partial: Partial<ScaleData>) => void;
   setHue: (hue: number) => void;
 }) {
+  const format = useFormatLevel();
   return (
     <section className="space-y-3">
       <FieldName
@@ -177,7 +187,7 @@ function SelectedScale({
         {scale.swatches.map((s) => (
           <li key={s.level} className="space-y-1">
             <div className="text-center font-mono text-xs text-zinc-500">
-              {s.level}
+              {format(s.level)}
             </div>
             <div
               className="swatch relative h-14"
@@ -213,7 +223,6 @@ function SelectedScale({
   );
 }
 
-/** A tiny wheel with the harmony's polygon, for the picker. */
 function HarmonyIcon({ offsets }: { offsets: readonly number[] }) {
   const pts = offsets.map((o) => {
     const a = ((o - 90) * Math.PI) / 180;

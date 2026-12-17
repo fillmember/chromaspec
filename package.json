@@ -9,7 +9,8 @@
     "format": "prettier -w .",
     "lint": "npx oxlint && next lint",
     "check": "npx oxlint && prettier . --check",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@headlessui/react": "^2.1.2",
@@ -38,12 +39,13 @@
     "eslint": "^8",
     "eslint-config-next": "14.2.5",
     "eslint-plugin-oxlint": "^0.9.9",
-    "oxlint": "^0.9.9",
+    "oxlint": "^1.98.0",
     "postcss": "^8",
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.8",
     "tailwindcss": "^3.4.1",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   },
   "volta": {
     "node": "22.23.0"

@@ -1,6 +1,7 @@
 import clsx from "clsx";
 import { useMemo } from "react";
 
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 
 const tier = (ratio: number) =>
@@ -32,6 +33,7 @@ export function LevelContrastTable({
   selectedColors: { bg: string; fg: string };
   onSelect: (bgLevel: number, fgLevel: number) => void;
 }) {
+  const format = useFormatLevel();
   const worst = useMemo(
     () =>
       levels.map((_bg, i) =>
@@ -67,7 +69,7 @@ export function LevelContrastTable({
                       : "font-normal text-zinc-500",
                   )}
                 >
-                  {level}
+                  {format(level)}
                 </th>
               ))}
             </tr>
@@ -84,7 +86,7 @@ export function LevelContrastTable({
                       : "font-normal text-zinc-500",
                   )}
                 >
-                  {level}
+                  {format(level)}
                 </th>
                 {levels.map((_fg, j) => {
                   const r = worst[i][j];
@@ -116,8 +118,8 @@ export function LevelContrastTable({
                         aria-current={isSelected || undefined}
                         aria-label={
                           i === j
-                            ? `Background and text ${level}: same level`
-                            : `Background ${level}, text ${levels[j]}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`
+                            ? `Background and text ${format(level)}: same level`
+                            : `Background ${format(level)}, text ${format(levels[j])}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`
                         }
                         onClick={() => onSelect(i, j)}
                       >

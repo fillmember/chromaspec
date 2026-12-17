@@ -18,6 +18,10 @@ export const useUserData = () => {
     () => setScales([...scales, defaultScales[0]]),
     [scales, setScales],
   );
+  const addScale = useCallback(
+    (scale: ScaleData) => setScales([...scales, scale]),
+    [scales, setScales],
+  );
   const updateScale = useCallback(
     (index: number, partialData: Partial<ScaleData>) =>
       setScales(setItemAtIndex(scales, index, partialData)),
@@ -62,6 +66,7 @@ export const useUserData = () => {
     updateScale,
     updateScales,
     addNewScale,
+    addScale,
     insertScale,
     moveScale,
     deleteScale,

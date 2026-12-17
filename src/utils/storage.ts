@@ -15,11 +15,20 @@ const updateHistory = (params: URLSearchParams) => {
   );
 };
 
-const setItem = _.debounce((key: string, value: string) => {
+/** Writes waiting for the next flush, so one key can't drop another's. */
+const pending = new Map<string, string>();
+
+const flush = _.debounce(() => {
   const params = new URLSearchParams(window.location.search);
-  params.set(key, value);
+  pending.forEach((value, key) => params.set(key, value));
+  pending.clear();
   updateHistory(params);
 }, 100);
+
+const setItem = (key: string, value: string) => {
+  pending.set(key, value);
+  flush();
+};
 
 const getItem = <T = unknown>(
   key: string,
@@ -33,7 +42,8 @@ const getItem = <T = unknown>(
   },
 ): T => {
   const existingParams = new URLSearchParams(window.location.search);
-  const existingData = existingParams.get(key);
+  // A write that has not reached the URL yet is newer than the URL.
+  const existingData = pending.get(key) ?? existingParams.get(key);
   if (!existingData) {
     setItem(key, encode(initialValue));
     return initialValue;
@@ -42,6 +52,7 @@ const getItem = <T = unknown>(
 };
 
 const remove = (key: string) => {
+  pending.delete(key);
   const params = new URLSearchParams(window.location.search);
   params.delete(key);
   updateHistory(params);

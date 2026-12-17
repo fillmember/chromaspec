@@ -4,8 +4,10 @@ import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, Fragment, PointerEvent, useRef, useState } from "react";
 
+import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { allColors, atomLevels } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
+import { NewScaleFromColor } from "@/components/NewScaleFromColor";
 import { RowScale } from "@/components/RowScale";
 
 export default function Page() {
@@ -19,6 +21,7 @@ export default function Page() {
   } = useUserData();
   const [data] = useAtom(allColors);
   const [levels] = useAtom(atomLevels);
+  const format = useFormatLevel();
   const gridRef = useRef<HTMLDivElement>(null);
   // Row being dragged, and the gap (0 = before the first row) it would drop into.
   const [drag, setDrag] = useState<{ from: number; slot: number }>();
@@ -81,7 +84,7 @@ export default function Page() {
               role="columnheader"
               className="pb-1 text-center font-mono text-xs text-zinc-500 md:text-sm"
             >
-              {level}
+              {format(level)}
             </div>
           ))}
         </div>
@@ -107,11 +110,12 @@ export default function Page() {
           </Fragment>
         ))}
         {dropLine(data.length)}
-        <div className="col-span-full pt-3 md:col-span-1 md:pr-4">
-          <button className="btn w-full justify-center" onClick={addNewScale}>
+        <div className="col-span-full flex flex-wrap gap-2 pt-3">
+          <button className="btn" onClick={addNewScale}>
             <icons.Plus />
             Add scale
           </button>
+          <NewScaleFromColor />
         </div>
       </div>
     </div>

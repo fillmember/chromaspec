@@ -1,17 +1,27 @@
 "use client";
 
-import { Input } from "@headlessui/react";
+import { Description, Field, Input, Label } from "@headlessui/react";
 import { formatCss } from "culori";
 import { produce } from "immer";
-import { useAtom } from "jotai/react";
+import { useAtom, useAtomValue } from "jotai/react";
+import round from "lodash/round";
 import sortedUniq from "lodash/sortedUniq";
 import * as icons from "lucide-react";
 
-import { atomLevels, defaultLevels } from "@/atoms/userdata";
+import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
+import { RadioGroup } from "@/components/RadioGroup";
+import {
+  formatLevel,
+  lightnessOfLevel,
+  parseLevel,
+  scaleNeededFor,
+} from "@/features/levels";
 import { deleteItemAtIndex } from "@/utils/array";
 
 export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);
+  const [levelScale, setLevelScale] = useAtom(atomLevelScale);
+  const needs1000 = scaleNeededFor(levels, 100) === 1000;
   return (
     <section className="my-8 grid grid-cols-2 gap-8 md:grid-cols-8">
       <table className="col-span-5">
@@ -28,6 +38,24 @@ export default function PageLevels() {
         </tbody>
       </table>
       <aside className="col-span-3 space-y-1">
+        <Field className="space-y-1">
+          <Label className="font-medium">Level scale</Label>
+          <RadioGroup
+            label="Level scale"
+            variant="bordered"
+            options={[
+              { value: "100", label: "0–100", disabled: needs1000 },
+              { value: "1000", label: "0–1000" },
+            ]}
+            value={`${levelScale}`}
+            onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
+          />
+          <Description className="pb-2 text-right text-sm text-zinc-700">
+            {needs1000
+              ? "Some levels are too granular for 0–100 to express"
+              : "Switch to 0-1000 for granular lightness configuration"}
+          </Description>
+        </Field>
         <button
           className="btn btn-full"
           onClick={() => setLevels([...levels, 100])}
@@ -60,19 +88,24 @@ export default function PageLevels() {
 const Level = (props: { index: number; level: number }) => {
   const { index, level } = props;
   const [levels, setLevels] = useAtom(atomLevels);
-  const luminance = 100 - level;
+  const levelScale = useAtomValue(atomLevelScale);
+  const lightness = lightnessOfLevel(level);
+  const luminance = round(lightness * 100, 3);
   return (
     <tr>
       <td>
         <Input
           type="number"
           min={0}
-          max={100}
+          max={levelScale}
           step={1}
-          value={level}
+          value={formatLevel(level, levelScale)}
           className="w-20 border p-2"
           onChange={(evt) => {
-            const newLevelValue = parseInt(evt.target.value);
+            const newLevelValue = parseLevel(
+              parseInt(evt.target.value),
+              levelScale,
+            );
             setLevels(
               produce<number[]>(levels, (draftState) => {
                 draftState[index] = newLevelValue;
@@ -88,7 +121,7 @@ const Level = (props: { index: number; level: number }) => {
             style={{
               background: formatCss({
                 mode: "oklch",
-                l: luminance / 100,
+                l: lightness,
                 c: 0,
                 h: 0,
               }),

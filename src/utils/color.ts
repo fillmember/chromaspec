@@ -1,4 +1,11 @@
-import { clampChroma, formatCss, type Oklch } from "culori";
+import {
+  clampChroma,
+  converter,
+  formatCss,
+  parseHex,
+  type Oklch,
+} from "culori";
+import clamp from "lodash/clamp";
 
 export type Gamut = "rgb" | "p3";
 
@@ -14,13 +21,35 @@ const floorChroma = (c: number, digits = 5) => {
   return Math.floor(c * f) / f;
 };
 
+const toRgb = converter("rgb");
+const toP3 = converter("p3");
+const toOklch = converter("oklch");
+
+/**
+ * How far a channel (0–1) may overshoot and still count as rounding error.
+ * Keep it tiny: in very dark colours a small overshoot is a lot of chroma.
+ */
+const CHANNEL_TOLERANCE = 3e-4;
+
+/** Whether `color` is in `gamut`, give or take rounding. */
+const fitsChannels = (color: Oklch, gamut: Gamut) => {
+  const { r, g, b } = gamut === "rgb" ? toRgb(color) : toP3(color);
+  return [r, g, b].every(
+    (x) => x >= -CHANNEL_TOLERANCE && x <= 1 + CHANNEL_TOLERANCE,
+  );
+};
+
 /**
  * Reduce chroma (keeping OKLCH lightness and hue) until the colour fits in
  * `gamut`. Unlike per-channel RGB clipping, this keeps perceived lightness,
  * which is what the WCAG contrast numbers depend on.
  */
 export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
-  const clamped = clampChroma(color, "oklch", gamut) as Oklch;
+  // Near blue the gamut boundary folds back on itself, so clamping a colour
+  // that is only a rounding error outside can cut far more chroma than needed.
+  const clamped = fitsChannels(color, gamut)
+    ? color
+    : (clampChroma(color, "oklch", gamut) as Oklch);
   return {
     mode: "oklch",
     l: clamped.l,
@@ -42,6 +71,15 @@ export const isInGamut = (color: Oklch, gamut: Gamut): boolean =>
 /** The largest chroma representable in `gamut` at a given lightness and hue. */
 export const maxChroma = (l: number, h: number, gamut: Gamut): number =>
   clampToGamut({ mode: "oklch", l, c: CHROMA_CEILING, h }, gamut).c;
+
+/**
+ * `c` as a share (0–1) of the widest P3 chroma at lightness `l` and hue `h`;
+ * 0 where there is no room for chroma at all (black and white).
+ */
+export const gamutShareAt = (c: number, l: number, h: number) => {
+  const max = maxChroma(l, h, "p3");
+  return max > 1e-4 ? clamp(c / max, 0, 1) : 0;
+};
 
 /** Hue normalised into [0, 360). */
 export const normalizeHue = (h: number) => ((h % 360) + 360) % 360;
@@ -71,3 +109,17 @@ export const hueLinearGradient = `linear-gradient(to right in oklch, ${stops(15)
 export const hueConicGradient = `conic-gradient(in oklch, ${stops(10)
   .map((h) => `${hueColor(h)} ${h}deg`)
   .join(", ")})`;
+
+/** Below this chroma a colour is a gray and its hue is noise. */
+const ACHROMATIC_BELOW = 1e-4;
+
+/** `#rgb` or `#rrggbb`, with or without the `#`, as OKLCH. */
+export const parseHexColor = (input: string): Oklch | undefined => {
+  const hex = input.trim().replace(/^#/, "");
+  // `parseHex` alone would also take 4 and 8 digits (with alpha).
+  if (!/^([0-9a-f]{3}){1,2}$/i.test(hex)) return undefined;
+  const { l, c = 0, h = 0 } = toOklch(parseHex(hex)!);
+  return c < ACHROMATIC_BELOW
+    ? { mode: "oklch", l, c: 0, h: 0 }
+    : { mode: "oklch", l, c, h: normalizeHue(h) };
+};
