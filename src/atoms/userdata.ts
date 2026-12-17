@@ -240,9 +240,27 @@ export const computeScale = (
   ),
 });
 
+/**
+ * Solving each swatch's lightness is the costly part of computing colours, and
+ * an edit replaces one scale and keeps the others as the same objects, so
+ * scales already computed at these levels are reused.
+ */
+const computed = new WeakMap<
+  ScaleData,
+  { levels: number[]; result: ScaleDataWithComputedData }
+>();
+
+const computeScaleCached = (scale: ScaleData, levels: number[]) => {
+  const hit = computed.get(scale);
+  if (hit && hit.levels === levels) return hit.result;
+  const result = computeScale(scale, levels);
+  computed.set(scale, { levels, result });
+  return result;
+};
+
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
-  return get(atomUserData).map((scale) => computeScale(scale, levels));
+  return get(atomUserData).map((scale) => computeScaleCached(scale, levels));
 });
 
 /* - - - - */

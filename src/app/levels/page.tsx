@@ -15,6 +15,7 @@ import {
   lightnessOfLevel,
   parseLevel,
   scaleNeededFor,
+  yForLevel,
 } from "@/features/levels";
 import { deleteItemAtIndex } from "@/utils/array";
 
@@ -28,7 +29,8 @@ export default function PageLevels() {
         <thead className="text-left">
           <tr>
             <th>level</th>
-            <th>luminance</th>
+            <th>luminance (Y)</th>
+            <th>vs white</th>
           </tr>
         </thead>
         <tbody>
@@ -90,7 +92,9 @@ const Level = (props: { index: number; level: number }) => {
   const [levels, setLevels] = useAtom(atomLevels);
   const levelScale = useAtomValue(atomLevelScale);
   const lightness = lightnessOfLevel(level);
-  const luminance = round(lightness * 100, 3);
+  const y = yForLevel(level);
+  const luminance = round(y * 100, 2);
+  const againstWhite = round(1.05 / (y + 0.05), 2);
   return (
     <tr>
       <td>
@@ -130,6 +134,7 @@ const Level = (props: { index: number; level: number }) => {
           <span>{luminance}%</span>
         </output>
       </td>
+      <td className="text-zinc-600">{againstWhite}:1</td>
       <td>
         <button
           className="btn btn-sm"

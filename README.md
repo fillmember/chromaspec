@@ -2,8 +2,8 @@
 
 Utility to create OKLCH color scales for a design system.
 
-Define a **scale** (a hue plus a chroma curve) and a set of **levels** (lightness
-steps), and Chromaspec generates a perceptually even color ramp for each scale.
+Define a **scale** (a hue plus a chroma curve) and a set of **levels** (steps of
+equal WCAG luminance), and Chromaspec generates a color ramp for each scale in which every level has the same contrast.
 Tune everything live — hue, chroma peak/curvature/multiplier, and levels — then
 export to SVG (Figma), CSS variables, a Tailwind config, or JSON design tokens.
 It also lists foreground/background pairs grouped by WCAG contrast (3:1, 4.5:1,

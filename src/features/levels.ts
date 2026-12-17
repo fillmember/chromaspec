@@ -3,19 +3,28 @@
  * same WCAG relative luminance (Y), whatever its hue or chroma, so any two
  * scales contrast the same at the same pair of levels.
  *
- * The luminance of a level is that of the gray at OKLCH lightness
- * (100 - level)%, so grays keep their old levels. A gray's Y is its L cubed.
+ * Y follows a log-contrast curve: contrast between two levels is
+ * `21 ** (gap / 100)`, so it depends only on the gap between them, and a gap
+ * of 50 always passes AA (4.5:1). Level 0 is white (Y = 1), level 100 black.
  */
 
-/** OKLCH lightness of the *gray* at `level`; chromatic colours differ. */
-export const lightnessOfLevel = (level: number) => (100 - level) / 100;
+/** Y + this is what WCAG contrast divides: (Y1 + 0.05) / (Y2 + 0.05). */
+const FLARE = 0.05;
+
+/** Contrast between white and black, which the curve spans evenly. */
+const MAX_CONTRAST = 21;
 
 /** WCAG relative luminance (0–1) every colour at `level` has. */
 export const yForLevel = (level: number) =>
-  Math.pow(lightnessOfLevel(level), 3);
+  Math.max(0, (1 + FLARE) * Math.pow(MAX_CONTRAST, -level / 100) - FLARE);
 
 /** The level whose luminance is `y`. */
-export const levelOfY = (y: number) => (1 - Math.cbrt(y)) * 100;
+export const levelOfY = (y: number) =>
+  (-100 * Math.log((Math.max(0, y) + FLARE) / (1 + FLARE))) /
+  Math.log(MAX_CONTRAST);
+
+/** OKLCH lightness of the *gray* at `level`; chromatic colours differ. */
+export const lightnessOfLevel = (level: number) => Math.cbrt(yForLevel(level));
 
 /**
  * How level numbers are written. Levels are stored as 0–100 with at most one
