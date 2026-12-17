@@ -101,8 +101,8 @@ export default function PageInfo() {
       <h2>Tips</h2>
       <ul>
         <li>
-          Use the "Add scale from color" button on the Scales page to fit a
-          brand color into the color system.
+          Use the &quot;Add scale from color&quot; button on the Scales page to
+          fit a brand color into the color system.
         </li>
       </ul>
       <h2>Reference and Links</h2>

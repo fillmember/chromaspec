@@ -78,22 +78,27 @@ export default function PagePalette() {
    */
   const setHue = (index: number, hue: number, share?: number) => {
     const target = scales[index];
-    // Hues can have decimals, so turning them leaves float noise.
-    const tidy = (h: number) => round(h, 2);
-    hue = tidy(hue);
+    const roundedHue = round(hue, 2);
     const own: Partial<ScaleData> =
       share === undefined
-        ? { hue }
-        : { hue, chroma: withGamutShare(target.chroma, hue, share) };
-    const delta = hue - target.hue;
+        ? { hue: roundedHue }
+        : {
+            hue: roundedHue,
+            chroma: withGamutShare(target.chroma, roundedHue, share),
+          };
+    const delta = roundedHue - target.hue;
     if (index !== selected) {
-      // Dropping a scale on or off a guide locks or unlocks it.
       const hues = scales.map((s) => s.hue);
-      hues[index] = hue;
-      const on = snappedTo(hues, selected, harmony).includes(index);
+      hues[index] = roundedHue;
+      const isOnHarmonyGuide = snappedTo(hues, selected, harmony).includes(
+        index,
+      );
       setLocked({
         key: lockKey,
-        ids: [...followers.filter((i) => i !== index), ...(on ? [index] : [])],
+        ids: [
+          ...followers.filter((i) => i !== index),
+          ...(isOnHarmonyGuide ? [index] : []),
+        ],
       });
       updateScales([[index, own]]);
       return;
@@ -104,7 +109,7 @@ export default function PagePalette() {
       ...(delta === 0 ? [] : followers).map(
         (i): [number, Partial<ScaleData>] => [
           i,
-          { hue: tidy(normalizeHue(scales[i].hue + delta)) },
+          { hue: round(normalizeHue(scales[i].hue + delta), 2) },
         ],
       ),
     ]);
@@ -218,7 +223,6 @@ function SelectedScale({
   );
 }
 
-/** A tiny wheel with the harmony's polygon, for the picker. */
 function HarmonyIcon({ offsets }: { offsets: readonly number[] }) {
   const pts = offsets.map((o) => {
     const a = ((o - 90) * Math.PI) / 180;
