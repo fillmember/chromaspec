@@ -8,12 +8,12 @@ import * as purify from "purify-ts";
 import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
 import {
   formatLevel,
-  lightnessOfLevel,
   parseLevel,
   scaleNeededFor,
+  yForLevel,
   type LevelScale,
 } from "@/features/levels";
-import { clampToGamut, isInGamut } from "@/utils/color";
+import { clampToGamut, isInGamut, lightnessForLuminance } from "@/utils/color";
 import { urlStorage } from "@/utils/storage";
 
 import { defaultScales } from "./defaultScales";
@@ -196,14 +196,20 @@ const computeSwatch = (
   hue: number,
   chroma: ScaleData["chroma"],
 ): Swatch => {
-  const l = lightnessOfLevel(level);
-  const requestedChroma = chromaAt(chroma, t, l, hue);
-  const requested: culori.Oklch = {
+  const requestedAt = (l: number): culori.Oklch => ({
     mode: "oklch",
     l,
-    c: requestedChroma,
+    c: chromaAt(chroma, t, l, hue),
     h: hue,
-  };
+  });
+  // Every colour at a level has the same luminance, so find the lightness
+  // that gives this hue and chroma the level's luminance. Measured on the
+  // sRGB colour as shipped in `hex`, after clamping.
+  const l = lightnessForLuminance(yForLevel(level), (l) =>
+    clampToGamut(requestedAt(l), "rgb"),
+  );
+  const requested = requestedAt(l);
+  const requestedChroma = requested.c;
   // Clamp by reducing chroma only (L and H are kept), and never blend the
   // requested chroma back in: anything past the gamut boundary gets
   // gamut-mapped by the browser and its contrast is no longer what we report.

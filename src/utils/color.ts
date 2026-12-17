@@ -3,6 +3,7 @@ import {
   converter,
   formatCss,
   parseHex,
+  wcagLuminance,
   type Oklch,
 } from "culori";
 import clamp from "lodash/clamp";
@@ -52,7 +53,8 @@ export const clampToGamut = (color: Oklch, gamut: Gamut): Oklch => {
     : (clampChroma(color, "oklch", gamut) as Oklch);
   return {
     mode: "oklch",
-    l: clamped.l,
+    // Not `clamped.l`: culori's round trip leaves float noise in it.
+    l: color.l,
     c: floorChroma(clamped.c ?? 0),
     h: color.h ?? 0,
   };
@@ -79,6 +81,35 @@ export const maxChroma = (l: number, h: number, gamut: Gamut): number =>
 export const gamutShareAt = (c: number, l: number, h: number) => {
   const max = maxChroma(l, h, "p3");
   return max > 1e-4 ? clamp(c / max, 0, 1) : 0;
+};
+
+/** Lightness is searched on a grid of this many steps: 5 decimals. */
+const LIGHTNESS_STEPS = 100000;
+
+/**
+ * The OKLCH lightness, to 5 decimals, at which `colorAt(l)` has the WCAG
+ * relative luminance closest to `targetY`, found by bisection on that grid.
+ * `colorAt` may depend on `l` in any way (a chroma that follows the gamut,
+ * clamping), but luminance must rise with `l`. Targets of 0 and 1 are black
+ * and white.
+ */
+export const lightnessForLuminance = (
+  targetY: number,
+  colorAt: (l: number) => Oklch,
+): number => {
+  if (targetY <= 0) return 0;
+  if (targetY >= 1) return 1;
+  const yAt = (k: number) => wcagLuminance(colorAt(k / LIGHTNESS_STEPS));
+  let lo = 0;
+  let hi = LIGHTNESS_STEPS;
+  while (hi - lo > 1) {
+    const mid = (lo + hi) >> 1;
+    if (yAt(mid) < targetY) lo = mid;
+    else hi = mid;
+  }
+  const k =
+    Math.abs(yAt(lo) - targetY) <= Math.abs(yAt(hi) - targetY) ? lo : hi;
+  return k / LIGHTNESS_STEPS;
 };
 
 /** Hue normalised into [0, 360). */

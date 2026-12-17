@@ -1,10 +1,21 @@
 /*
- * A level is how far a colour is from white: 100 - OKLCH lightness %.
+ * A level is how far a colour is from white. Every colour at a level has the
+ * same WCAG relative luminance (Y), whatever its hue or chroma, so any two
+ * scales contrast the same at the same pair of levels.
+ *
+ * The luminance of a level is that of the gray at OKLCH lightness
+ * (100 - level)%, so grays keep their old levels. A gray's Y is its L cubed.
  */
 
+/** OKLCH lightness of the *gray* at `level`; chromatic colours differ. */
 export const lightnessOfLevel = (level: number) => (100 - level) / 100;
 
-export const levelOfLightness = (l: number) => (1 - l) * 100;
+/** WCAG relative luminance (0–1) every colour at `level` has. */
+export const yForLevel = (level: number) =>
+  Math.pow(lightnessOfLevel(level), 3);
+
+/** The level whose luminance is `y`. */
+export const levelOfY = (y: number) => (1 - Math.cbrt(y)) * 100;
 
 /**
  * How level numbers are written. Levels are stored as 0–100 with at most one
