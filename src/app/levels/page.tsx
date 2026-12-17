@@ -30,7 +30,6 @@ export default function PageLevels() {
           <tr>
             <th>level</th>
             <th>luminance (Y)</th>
-            <th>vs white</th>
           </tr>
         </thead>
         <tbody>
@@ -94,7 +93,6 @@ const Level = (props: { index: number; level: number }) => {
   const lightness = lightnessOfLevel(level);
   const y = yForLevel(level);
   const luminance = round(y * 100, 2);
-  const againstWhite = round(1.05 / (y + 0.05), 2);
   return (
     <tr>
       <td>
@@ -134,7 +132,6 @@ const Level = (props: { index: number; level: number }) => {
           <span>{luminance}%</span>
         </output>
       </td>
-      <td className="text-zinc-600">{againstWhite}:1</td>
       <td>
         <button
           className="btn btn-sm"
