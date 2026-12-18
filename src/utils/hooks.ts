@@ -29,7 +29,8 @@ export function useCountingNumber(target: number, duration = 450) {
     let frame = 0;
     const tick = (now: number) => {
       const p = Math.min(1, (now - start) / duration);
-      set(from + (target - from) * (1 - Math.pow(1 - p, 3)));
+      // The last frame sets `target` itself: `from + (target - from)` can miss it by float error.
+      set(p < 1 ? from + (target - from) * (1 - Math.pow(1 - p, 3)) : target);
       if (p < 1) frame = requestAnimationFrame(tick);
     };
     frame = requestAnimationFrame(tick);

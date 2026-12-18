@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { clamp } from "lodash";
+import { clamp, floor } from "lodash";
 import {
   KeyboardEvent,
   MouseEvent,
@@ -43,12 +43,6 @@ export const isPair = (x: unknown): x is Pair =>
   x !== null &&
   isCell((x as Pair).bg) &&
   isCell((x as Pair).fg);
-
-/**
- * Rounded down, so a ratio never reads as passing when it doesn't; the
- * nudge keeps float error (black on white: 20.99999…) from losing a digit.
- */
-const floor2 = (ratio: number) => Math.floor(ratio * 100 + 1e-6) / 100;
 
 const other = (role: Role): Role => (role === "bg" ? "fg" : "bg");
 const cellKey = ([s, l]: Cell) => `${s},${l}`;
@@ -440,10 +434,11 @@ function Preview({
       <figcaption className="text-sm">
         {names.fg} on {names.bg}
       </figcaption>
+      {/* Rounded down, so a ratio never reads as passing when it doesn't. */}
       <p className="text-7xl font-semibold tabular-nums tracking-tight">
-        <span aria-hidden>{floor2(shown).toFixed(2)}:1</span>
+        <span aria-hidden>{floor(shown, 2).toFixed(2)}:1</span>
         <span className="sr-only" aria-live="polite">
-          Contrast {floor2(ratio).toFixed(2)} to 1
+          Contrast {floor(ratio, 2).toFixed(2)} to 1
         </span>
       </p>
     </figure>

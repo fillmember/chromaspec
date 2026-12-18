@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { floor } from "lodash";
 import { useMemo } from "react";
 
 import { useFormatLevel } from "@/atoms/useFormatLevel";
@@ -119,7 +120,7 @@ export function LevelContrastTable({
                         aria-label={
                           i === j
                             ? `Background and text ${format(level)}: same level`
-                            : `Background ${format(level)}, text ${format(levels[j])}: at least ${(Math.floor(r * 10) / 10).toFixed(1)} to 1`
+                            : `Background ${format(level)}, text ${format(levels[j])}: at least ${floor(r, 1).toFixed(1)} to 1`
                         }
                         onClick={() => onSelect(i, j)}
                       >
@@ -129,7 +130,7 @@ export function LevelContrastTable({
                             isSelected && "scale-125",
                           )}
                         >
-                          {i === j ? "–" : (Math.floor(r * 10) / 10).toFixed(1)}
+                          {i === j ? "–" : floor(r, 1).toFixed(1)}
                         </div>
                       </button>
                     </td>
