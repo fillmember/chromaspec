@@ -2,7 +2,7 @@
 
 import { useAtom } from "jotai/react";
 import * as icons from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
 import { LevelCards } from "@/components/LevelCards";
@@ -32,6 +32,21 @@ export default function PageLevels() {
   const remove = (level: number) => {
     if (levels.length > 1) setLevels(levels.filter((l) => l !== level));
   };
+  // Backspace or Delete removes the selected levels, keeping at least one.
+  useEffect(() => {
+    const onKey = (evt: KeyboardEvent) => {
+      if (evt.key !== "Backspace" && evt.key !== "Delete") return;
+      const target = evt.target as HTMLElement;
+      if (target.closest("input, textarea, select, [contenteditable]")) return;
+      if (selected.size === 0 || selected.size >= levels.length) return;
+      evt.preventDefault();
+      setLevels(levels.filter((l) => !selected.has(l)));
+      setSelected(new Set());
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+
   const distribute = () => {
     const [next, moved] = distributeEvenly(
       levels,

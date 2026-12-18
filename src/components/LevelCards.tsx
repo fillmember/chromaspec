@@ -74,13 +74,13 @@ export function LevelCards({
                   disabled={before === undefined}
                   onClick={() => before !== undefined && onAdd(before)}
                 >
-                  <icons.BetweenVerticalStart /> New level before
+                  <icons.BetweenVerticalStart /> New level before level {label}
                 </ActionMenuItem>
                 <ActionMenuItem
                   disabled={after === undefined}
                   onClick={() => after !== undefined && onAdd(after)}
                 >
-                  <icons.BetweenVerticalEnd /> New level after
+                  <icons.BetweenVerticalEnd /> New level after level {label}
                 </ActionMenuItem>
                 <ActionMenuSeparator />
                 <ActionMenuItem
@@ -88,7 +88,7 @@ export function LevelCards({
                   disabled={levels.length <= 1}
                   onClick={() => onDelete(level)}
                 >
-                  <icons.Trash2 /> Delete level
+                  <icons.Trash2 /> Delete level {label}
                 </ActionMenuItem>
               </ActionMenu>
             </div>

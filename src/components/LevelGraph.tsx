@@ -30,6 +30,13 @@ const PAD = { left: 16, right: 16, top: 28 };
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const TARGET = 24;
 const DOT = 8;
+/** Level labels: text-xs monospace, so ~0.6em a character and 16px tall. */
+const LABEL_CHAR = 7.2;
+const LABEL_H = 16;
+/** How much higher a crowded label is drawn, px. */
+const LABEL_RAISE = 14;
+/** Size of the plus icon, px. */
+const PLUS = 16;
 /** A pointer that moves further than this (px) drags instead of clicking. */
 const CLICK_SLOP = 4;
 
@@ -149,6 +156,20 @@ export function LevelGraph({
         TARGET,
       ),
     ),
+  );
+
+  // Labels sit centred above their dots. Where two neighbours' labels would
+  // overlap, every other one (odd from the left) is drawn higher.
+  const labelWidth = (l: number) =>
+    String(formatLevel(l, scale)).length * LABEL_CHAR;
+  const crowded = (i: number, j: number) =>
+    j >= 0 &&
+    j < shown.length &&
+    Math.abs(points[i].x - points[j].x) <
+      (labelWidth(shown[i]) + labelWidth(shown[j])) / 2 + 2 &&
+    Math.abs(points[i].y - points[j].y) < LABEL_H;
+  const raised = shown.map(
+    (_, i) => i % 2 === 1 && (crowded(i, i - 1) || crowded(i, i + 1)),
   );
 
   const isOn = (evt: { target: EventTarget }, selector: string) =>
@@ -324,9 +345,11 @@ export function LevelGraph({
     .join("");
   const showCursor =
     cursor !== undefined && !drag && !box && !levels.includes(cursor);
-  /** The plus sits on the curve, but no lower than Y = 0.25. */
+  /** The plus sits on the curve, but stays 2px clear of the X axis. */
   const plusY =
-    cursor === undefined ? 0 : yOf(Math.max(yForLevel(cursor), 0.25));
+    cursor === undefined
+      ? 0
+      : Math.min(yOf(yForLevel(cursor)), h - PLUS / 2 - 2);
   /** Half the gap in the cursor line around the plus, px. */
   const PLUS_GAP = 11;
 
@@ -390,7 +413,7 @@ export function LevelGraph({
               />
               {showCursor && (
                 <path
-                  d={`M${xOf(cursor)},${yOf(1)}V${plusY - PLUS_GAP}M${xOf(cursor)},${plusY + PLUS_GAP}V${yOf(0)}`}
+                  d={`M${xOf(cursor)},${yOf(1)}V${plusY - PLUS_GAP}${plusY + PLUS_GAP < yOf(0) ? `M${xOf(cursor)},${plusY + PLUS_GAP}V${yOf(0)}` : ""}`}
                   className="stroke-zinc-300"
                 />
               )}
@@ -423,7 +446,7 @@ export function LevelGraph({
                   setCursor(undefined);
                 }}
               >
-                <icons.CirclePlus />
+                <icons.CirclePlus style={{ width: PLUS, height: PLUS }} />
               </button>
             )}
             {shown.map((level, i) => (
@@ -433,6 +456,7 @@ export function LevelGraph({
                 x={points[i].x}
                 y={points[i].y}
                 hit={hits[i]}
+                raised={raised[i]}
                 selected={selected.has(levels[i])}
                 levels={levels}
                 scale={scale}
@@ -469,6 +493,7 @@ function LevelDot({
   x,
   y,
   hit,
+  raised,
   selected,
   levels,
   scale,
@@ -482,6 +507,8 @@ function LevelDot({
   y: number;
   /** Side of the square hit area, px. */
   hit: number;
+  /** Draw the label higher, clear of a neighbour's. */
+  raised: boolean;
   selected: boolean;
   levels: number[];
   scale: LevelScale;
@@ -515,7 +542,8 @@ function LevelDot({
             >
               <span
                 className={clsx(
-                  "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
+                  "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
+                  raised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-zinc-900",
                 )}
               >
