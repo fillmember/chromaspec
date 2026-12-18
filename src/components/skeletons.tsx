@@ -77,7 +77,7 @@ const PaletteSkeleton = () => (
 const LevelsSkeleton = () => (
   <Skeleton className="my-8 space-y-6">
     <div className="h-9" />
-    <Bone className="ml-6 mt-6 h-72 md:h-96" />
+    <Bone className="mt-6 h-72 md:h-96" />
     <div className="flex gap-2 pt-6">
       <Bone className="h-8 w-32" />
       <Bone className="h-8 w-36" />

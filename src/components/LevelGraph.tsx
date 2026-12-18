@@ -26,8 +26,11 @@ import {
 
 import { useLevelInput } from "./useLevelInput";
 
-/** Room inside the axes, so dots and labels at the ends aren't cut off. */
-const PAD = { left: 16, right: 16, top: 28 };
+/**
+ * Room inside the axes. Level 0 sits on the Y axis; the right and top leave
+ * room for the last dot and the labels above the dots.
+ */
+const PAD = { left: 0, right: 16, top: 28 };
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const TARGET = 24;
 const DOT = 8;
@@ -367,7 +370,7 @@ export function LevelGraph({
   const PLUS_GAP = 11;
 
   return (
-    <figure className="pb-6 pl-6 pt-6" data-keeps-selection>
+    <figure className="pb-6 pt-6" data-keeps-selection>
       <div
         ref={frameRef}
         role="group"
@@ -391,7 +394,7 @@ export function LevelGraph({
         <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-zinc-500">
           luminance (Y)
         </span>
-        <span className="absolute right-0 top-full mt-1 text-xs text-zinc-500">
+        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 text-xs text-zinc-500">
           level
         </span>
         {w > 0 && (
@@ -406,7 +409,7 @@ export function LevelGraph({
                 {y}
               </span>
             ))}
-            {[0].map((level) => (
+            {[0, 100].map((level) => (
               <span
                 key={level}
                 aria-hidden
