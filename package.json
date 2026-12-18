@@ -8,7 +8,7 @@
     "start": "next start",
     "format": "prettier -w .",
     "lint": "npx oxlint && next lint",
-    "check": "npx oxlint && prettier . --check",
+    "check": "pnpm lint && prettier . --check && pnpm typecheck && pnpm test",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
   },

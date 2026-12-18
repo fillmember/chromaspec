@@ -7,15 +7,16 @@ no backend: state lives in the URL, plus a few local prefs in localStorage.
 
 ```bash
 pnpm dev        # dev server on :3000
-pnpm typecheck  # tsc --noEmit
-pnpm check      # oxlint + prettier --check (run before finishing)
-pnpm test       # vitest: unit tests for pure helpers (src/features/*.test.ts)
+pnpm check      # everything CI checks except the build (run before finishing)
 pnpm format     # prettier -w . (also sorts imports)
 ```
 
-Verify with `pnpm typecheck`, `pnpm check` and `pnpm test`, then by using
-the affected pages in the browser. Judge `pnpm check` by its exit code: oxlint
-reports errors as well as warnings. CI also runs `pnpm lint` and `pnpm build`.
+`pnpm check` runs, in order and stopping at the first failure: `pnpm lint`
+(oxlint, then `next lint`), `prettier --check`, `pnpm typecheck` (tsc) and
+`pnpm test` (vitest, for pure helpers in `src/features/*.test.ts`). Each also
+runs on its own. Judge it by its exit code, not by counting warnings. After it
+passes, verify by using the affected pages in the browser. CI runs
+`pnpm check`, then `pnpm build`.
 
 `pnpm build` writes to the same `.next/` as `pnpm dev`, and running it while
 the dev server is up breaks the dev server until it restarts. Stop the dev
