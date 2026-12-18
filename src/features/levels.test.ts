@@ -8,6 +8,8 @@ import {
   newLevelBefore,
   normalizeLevels,
   snapLevel,
+  snapTo,
+  snapWithin,
   yForLevel,
 } from "./levels";
 
@@ -97,5 +99,19 @@ describe("distributeEvenly", () => {
   it("does nothing with fewer than three", () => {
     const levels = [0, 10, 100];
     expect(distributeEvenly(levels, [0, 100], 100)[0]).toBe(levels);
+  });
+});
+
+describe("snapTo / snapWithin", () => {
+  it("snaps to multiples of the snapping step", () => {
+    expect(snapTo(43, 100, 5)).toBe(45);
+    expect(snapTo(43.26, 1000, 2.5)).toBe(42.5);
+    expect(snapTo(43.26, 1000, 0)).toBe(43.3);
+  });
+  it("stays within the range, on the grid", () => {
+    expect(snapWithin(48, [21, 49], 100, 10)).toBe(40);
+    expect(snapWithin(12, [21, 49], 100, 10)).toBe(30);
+    expect(snapWithin(50, [41, 49], 100, 10)).toBeUndefined();
+    expect(snapWithin(60, [41, 49], 100, 0)).toBe(49);
   });
 });

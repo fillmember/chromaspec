@@ -159,3 +159,34 @@ export const distributeEvenly = (
   const rest = levels.filter((l) => !sel.includes(l));
   return [normalizeLevels([...rest, ...moved]), moved];
 };
+
+/** Snapping steps the graph offers, as written on `scale`; 0 is none. */
+export const snapOptions = (scale: LevelScale) =>
+  scale === 1000 ? [0, 10, 25, 50, 100] : [0, 2, 5, 10, 25];
+
+/**
+ * `value` on the nearest multiple of `snap` (stored units, 0 for none), and
+ * on `scale`'s step.
+ */
+export const snapTo = (value: number, scale: LevelScale, snap: number) =>
+  snapLevel(snap > 0 ? Math.round(value / snap) * snap : value, scale);
+
+/**
+ * The snapped level nearest `value` within `min`–`max`; undefined when
+ * snapping leaves no point in that range.
+ */
+export const snapWithin = (
+  value: number,
+  [min, max]: [number, number],
+  scale: LevelScale,
+  snap: number,
+) => {
+  const level = snapTo(value, scale, snap);
+  if (level >= min && level <= max) return level;
+  if (snap <= 0) return Math.min(max, Math.max(min, level));
+  const edge =
+    level < min
+      ? roundLevel(Math.ceil(min / snap - 1e-9) * snap)
+      : roundLevel(Math.floor(max / snap + 1e-9) * snap);
+  return edge >= min && edge <= max ? edge : undefined;
+};

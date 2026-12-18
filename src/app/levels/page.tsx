@@ -1,6 +1,7 @@
 "use client";
 
 import { useAtom } from "jotai/react";
+import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
 import { useEffect, useState } from "react";
 
@@ -8,12 +9,35 @@ import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
 import { LevelCards } from "@/components/LevelCards";
 import { LevelGraph } from "@/components/LevelGraph";
 import { RadioGroup } from "@/components/RadioGroup";
-import { distributeEvenly, scaleNeededFor } from "@/features/levels";
+import {
+  distributeEvenly,
+  scaleNeededFor,
+  snapOptions,
+} from "@/features/levels";
+import { validatedJSONStorage } from "@/utils/storage";
+
+/**
+ * Which snapping option the graph uses: its position in `snapOptions`, so
+ * it carries over to the other level scale. 0 is none. A local pref.
+ */
+const atomSnapping = atomWithStorage<number>(
+  "chromaspec-levels-snapping",
+  0,
+  validatedJSONStorage(
+    (x): x is number =>
+      typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 4,
+  ),
+  { getOnInit: true },
+);
 
 export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);
   const [levelScale, setLevelScale] = useAtom(atomLevelScale);
   const needs1000 = scaleNeededFor(levels, 100) === 1000;
+  const [snapping, setSnapping] = useAtom(atomSnapping);
+  const snapChoices = snapOptions(levelScale);
+  // Stored levels are 0–100 whatever the scale writes them as.
+  const snap = (snapChoices[snapping] ?? 0) / (levelScale / 100);
   // Levels are unique, so a level's value identifies it. Values that are no
   // longer levels drop out here.
   const [rawSelected, setSelected] = useState<Set<number>>(new Set());
@@ -85,6 +109,7 @@ export default function PageLevels() {
       <LevelGraph
         levels={levels}
         scale={levelScale}
+        snap={snap}
         selected={selected}
         setSelected={setSelected}
         onMove={move}
@@ -92,6 +117,20 @@ export default function PageLevels() {
         onDelete={remove}
       />
       <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-zinc-600" aria-hidden>
+          snapping
+        </span>
+        <RadioGroup
+          label="Snapping"
+          variant="pill"
+          options={snapChoices.map((step, i) => ({
+            value: `${i}`,
+            label: step === 0 ? "none" : `${step}`,
+          }))}
+          value={`${snapping}`}
+          onChange={(value) => setSnapping(Number(value))}
+        />
+        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
         <RadioGroup
           label="Level scale"
           variant="pill"

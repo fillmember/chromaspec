@@ -18,7 +18,8 @@ import {
   levelStep,
   lightnessOfLevel,
   roundLevel,
-  snapLevel,
+  snapTo,
+  snapWithin,
   yForLevel,
   type LevelScale,
 } from "@/features/levels";
@@ -41,6 +42,8 @@ const CLICK_SLOP = 4;
 interface Props {
   levels: number[];
   scale: LevelScale;
+  /** Snapping step in stored units (0–100); 0 for none. */
+  snap: number;
   selected: Set<number>;
   setSelected: (selected: Set<number>) => void;
   onMove: (from: number, to: number) => void;
@@ -88,6 +91,7 @@ const fixed3 = (n: number) => n.toFixed(3);
 export function LevelGraph({
   levels,
   scale,
+  snap,
   selected,
   setSelected,
   onMove,
@@ -181,7 +185,7 @@ export function LevelGraph({
     !!frameRef.current?.querySelector("[data-popover-open]");
   const busy = () => popoverOpen() || selected.size > 0;
   const freeLevelAt = (px: number) => {
-    const level = snapLevel(levelAt(px), scale);
+    const level = snapTo(levelAt(px), scale, snap);
     return levels.includes(level) ? undefined : level;
   };
 
@@ -223,16 +227,17 @@ export function LevelGraph({
       // Dragging a level outside the selection drops the selection.
       if (selected.size > 0 && !selected.has(drag.from)) setSelected(new Set());
     }
-    const step = levelStep(scale);
-    const wanted = roundLevel(
-      Math.round(levelAt(x - drag.offset) / step) * step,
-    );
-    const [lo, hi] = dragBounds(levels, drag.index, scale);
+    const raw = levelAt(x - drag.offset);
+    // Not kept within 0–100, so going past a neighbour can be told apart.
+    const unit = snap > 0 ? snap : levelStep(scale);
+    const wanted = roundLevel(Math.round(raw / unit) * unit);
+    const bounds = dragBounds(levels, drag.index, scale);
+    const [lo, hi] = bounds;
     const last = levels.length - 1;
     setDrag({
       ...drag,
       moved: true,
-      to: Math.min(hi, Math.max(lo, wanted)),
+      to: snapWithin(raw, bounds, scale, snap) ?? drag.from,
       blocked:
         (drag.index > 0 && wanted < lo) || (drag.index < last && wanted > hi),
     });
@@ -407,6 +412,21 @@ export function LevelGraph({
               height={h}
               aria-hidden
             >
+              {snap > 0 &&
+                Array.from(
+                  { length: Math.floor(100 / snap + 1e-9) + 1 },
+                  (_, i) => xOf(i * snap),
+                ).map((gx) => (
+                  <line
+                    key={gx}
+                    x1={gx}
+                    x2={gx}
+                    y1={0}
+                    y2={h}
+                    className="stroke-zinc-300"
+                    strokeWidth="0.5"
+                  />
+                ))}
               <path
                 d={curve}
                 fill="none"
