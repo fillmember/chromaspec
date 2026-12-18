@@ -360,7 +360,7 @@ export function LevelGraph({
   const PLUS_GAP = 11;
 
   return (
-    <figure className="pb-6 pl-6 pt-6">
+    <figure className="pb-6 pl-6 pt-6" data-keeps-selection>
       <div
         ref={frameRef}
         role="group"
@@ -562,6 +562,7 @@ function LevelDot({
             </PopoverButton>
           </span>
           <PopoverPanel
+            data-keeps-selection
             anchor="bottom"
             transition
             className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-[closed]:scale-95 data-[closed]:opacity-0"

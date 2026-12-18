@@ -47,6 +47,17 @@ export default function PageLevels() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
+  // A click outside the graph (and its popovers) clears the selection.
+  useEffect(() => {
+    if (selected.size === 0) return;
+    const onDown = (evt: PointerEvent) => {
+      if (!(evt.target as Element).closest?.("[data-keeps-selection]"))
+        setSelected(new Set());
+    };
+    document.addEventListener("pointerdown", onDown, true);
+    return () => document.removeEventListener("pointerdown", onDown, true);
+  }, [selected.size]);
+
   const distribute = () => {
     const [next, moved] = distributeEvenly(
       levels,
@@ -61,7 +72,12 @@ export default function PageLevels() {
     <section className="my-8 space-y-6">
       <div className="flex h-9 justify-center">
         {selected.size >= 3 && (
-          <button type="button" className="btn" onClick={distribute}>
+          <button
+            type="button"
+            className="btn"
+            data-keeps-selection
+            onClick={distribute}
+          >
             <icons.AlignHorizontalDistributeCenter /> Distribute levels evenly
           </button>
         )}
@@ -84,15 +100,18 @@ export default function PageLevels() {
               value: "100",
               label: "0–100",
               disabled: needs1000,
-              title: needs1000
-                ? "Some levels are too granular for 0–100"
-                : undefined,
             },
             { value: "1000", label: "0–1000" },
           ]}
           value={`${levelScale}`}
           onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
         />
+        {needs1000 && (
+          <p className="text-sm text-zinc-600">
+            Some levels are too granular for 0–100
+          </p>
+        )}
+        <div className="grow" />
         <button
           type="button"
           className="btn btn-sm"
