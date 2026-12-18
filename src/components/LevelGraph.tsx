@@ -5,7 +5,6 @@ import clsx from "clsx";
 import * as icons from "lucide-react";
 import {
   CSSProperties,
-  KeyboardEvent,
   PointerEvent,
   useEffect,
   useLayoutEffect,
@@ -18,12 +17,13 @@ import {
   formatLevel,
   levelStep,
   lightnessOfLevel,
-  parseLevel,
   roundLevel,
   snapLevel,
   yForLevel,
   type LevelScale,
 } from "@/features/levels";
+
+import { useLevelInput } from "./useLevelInput";
 
 /** Room inside the axes, so dots and labels at the ends aren't cut off. */
 const PAD = { left: 16, right: 16, top: 28 };
@@ -33,8 +33,6 @@ const DOT = 8;
 /** Level labels: text-xs monospace, so ~0.6em a character and 16px tall. */
 const LABEL_CHAR = 7.2;
 const LABEL_H = 16;
-/** How much higher a crowded label is drawn, px. */
-const LABEL_RAISE = 14;
 /** Size of the plus icon, px. */
 const PLUS = 16;
 /** A pointer that moves further than this (px) drags instead of clicking. */
@@ -220,7 +218,11 @@ export function LevelGraph({
   const onDotPointerMove = (evt: PointerEvent) => {
     if (!drag || !evt.currentTarget.hasPointerCapture(evt.pointerId)) return;
     const { x } = local(evt);
-    if (!drag.moved && Math.abs(x - drag.startX) <= CLICK_SLOP) return;
+    if (!drag.moved) {
+      if (Math.abs(x - drag.startX) <= CLICK_SLOP) return;
+      // Dragging a level outside the selection drops the selection.
+      if (selected.size > 0 && !selected.has(drag.from)) setSelected(new Set());
+    }
     const step = levelStep(scale);
     const wanted = roundLevel(
       Math.round(levelAt(x - drag.offset) / step) * step,
@@ -600,76 +602,21 @@ function LevelForm({
   onDelete: (level: number) => void;
   close: () => void;
 }) {
-  const original = String(formatLevel(level, scale));
-  const [text, setText] = useState(original);
-  const [error, setError] = useState<string>();
-  const skipBlur = useRef(false);
-
-  /** Applies the typed level; false (with a message) when it can't be. */
-  const commit = () => {
-    const value = Number(text);
-    if (
-      text.trim() === "" ||
-      !Number.isInteger(value) ||
-      value < 0 ||
-      value > scale
-    ) {
-      setError(`Use a whole number from 0 to ${scale}.`);
-      return false;
-    }
-    const next = roundLevel(parseLevel(value, scale));
-    if (next === level) return true;
-    if (levels.includes(next)) {
-      setError(`Level ${value} already exists.`);
-      return false;
-    }
-    // The dot moves (and may change places), so this popover is done.
-    skipBlur.current = true;
-    close();
-    onMove(level, next);
-    return true;
-  };
-
-  const onKeyDown = (evt: KeyboardEvent<HTMLInputElement>) => {
-    if (evt.key === "Enter") {
-      evt.preventDefault();
-      if (commit()) {
-        skipBlur.current = true;
-        close();
-      }
-    } else if (evt.key === "Escape") {
-      // Closing must not apply what was typed.
-      skipBlur.current = true;
-    }
-  };
+  const { inputProps, error } = useLevelInput({
+    level,
+    levels,
+    scale,
+    onMove,
+    onDone: close,
+  });
 
   return (
     <div className="space-y-3">
       <label className="flex items-center justify-between gap-2">
         <span className="font-medium">Level</span>
         <Input
-          type="number"
-          min={0}
-          max={scale}
-          step={1}
-          value={text}
-          invalid={!!error}
+          {...inputProps}
           className="w-24 rounded-md border px-2 py-1 text-right font-mono tabular-nums data-[invalid]:border-red-600"
-          onChange={(evt) => {
-            setText(evt.target.value);
-            setError(undefined);
-          }}
-          onKeyDown={onKeyDown}
-          onBlur={() => {
-            if (skipBlur.current) {
-              skipBlur.current = false;
-              return;
-            }
-            if (!commit()) {
-              setText(original);
-              setError(undefined);
-            }
-          }}
         />
       </label>
       {error && (

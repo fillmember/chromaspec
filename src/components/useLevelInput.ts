@@ -1,0 +1,100 @@
+"use client";
+
+import { KeyboardEvent, useRef, useState } from "react";
+
+import {
+  formatLevel,
+  parseLevel,
+  roundLevel,
+  type LevelScale,
+} from "@/features/levels";
+
+/**
+ * Props for a number input that edits one level: applies on Enter or blur,
+ * rejects numbers out of range or already taken (with a message), and
+ * reverts on Escape or on a blur it can't apply.
+ */
+export function useLevelInput({
+  level,
+  levels,
+  scale,
+  onMove,
+  onDone,
+}: {
+  level: number;
+  levels: number[];
+  scale: LevelScale;
+  onMove: (from: number, to: number) => void;
+  /** After the typed level is applied (or unchanged) with Enter or blur. */
+  onDone?: () => void;
+}) {
+  const original = String(formatLevel(level, scale));
+  const [text, setText] = useState(original);
+  const [error, setError] = useState<string>();
+  const skipBlur = useRef(false);
+
+  const revert = () => {
+    setText(original);
+    setError(undefined);
+  };
+
+  /** Applies the typed level; false (with a message) when it can't be. */
+  const commit = () => {
+    const value = Number(text);
+    if (
+      text.trim() === "" ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > scale
+    ) {
+      setError(`Use a whole number from 0 to ${scale}.`);
+      return false;
+    }
+    const next = roundLevel(parseLevel(value, scale));
+    if (next !== level) {
+      if (levels.includes(next)) {
+        setError(`Level ${value} already exists.`);
+        return false;
+      }
+      onMove(level, next);
+    }
+    onDone?.();
+    return true;
+  };
+
+  const onKeyDown = (evt: KeyboardEvent<HTMLInputElement>) => {
+    if (evt.key === "Enter") {
+      evt.preventDefault();
+      if (commit()) {
+        skipBlur.current = true;
+        evt.currentTarget.blur();
+      }
+    } else if (evt.key === "Escape") {
+      skipBlur.current = true;
+      revert();
+      evt.currentTarget.blur();
+    }
+  };
+
+  return {
+    error,
+    inputProps: {
+      type: "number",
+      min: 0,
+      max: scale,
+      step: 1,
+      value: text,
+      invalid: !!error,
+      title: error,
+      onChange: (evt: { target: { value: string } }) => {
+        setText(evt.target.value);
+        setError(undefined);
+      },
+      onKeyDown,
+      onBlur: () => {
+        if (skipBlur.current) skipBlur.current = false;
+        else if (!commit()) revert();
+      },
+    },
+  };
+}

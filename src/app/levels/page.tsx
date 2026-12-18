@@ -128,6 +128,7 @@ export default function PageLevels() {
         scale={levelScale}
         selected={selected}
         onAdd={add}
+        onMove={move}
         onDelete={remove}
       />
     </section>

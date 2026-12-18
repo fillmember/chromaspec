@@ -1,5 +1,6 @@
 "use client";
 
+import { Input } from "@headlessui/react";
 import clsx from "clsx";
 import { formatCss } from "culori";
 import * as icons from "lucide-react";
@@ -15,6 +16,7 @@ import {
 } from "@/features/levels";
 
 import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "./ActionMenu";
+import { useLevelInput } from "./useLevelInput";
 
 const clsCard = "relative w-32 rounded-lg";
 
@@ -27,12 +29,14 @@ export function LevelCards({
   scale,
   selected,
   onAdd,
+  onMove,
   onDelete,
 }: {
   levels: number[];
   scale: LevelScale;
   selected: Set<number>;
   onAdd: (level: number) => void;
+  onMove: (from: number, to: number) => void;
   onDelete: (level: number) => void;
 }) {
   if (levels.length === 0)
@@ -92,7 +96,12 @@ export function LevelCards({
                 </ActionMenuItem>
               </ActionMenu>
             </div>
-            <p className="text-center text-xl tabular-nums">{label}</p>
+            <CardLevelInput
+              level={level}
+              levels={levels}
+              scale={scale}
+              onMove={onMove}
+            />
             <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-2 font-mono text-xs tabular-nums">
               <dt className="font-sans opacity-70">Y</dt>
               <dd>{yForLevel(level).toFixed(3)}</dd>
@@ -108,6 +117,28 @@ export function LevelCards({
         </li>
       )}
     </ul>
+  );
+}
+
+/** The card's level number, editable in place. */
+function CardLevelInput({
+  level,
+  levels,
+  scale,
+  onMove,
+}: {
+  level: number;
+  levels: number[];
+  scale: LevelScale;
+  onMove: (from: number, to: number) => void;
+}) {
+  const { inputProps } = useLevelInput({ level, levels, scale, onMove });
+  return (
+    <Input
+      {...inputProps}
+      aria-label={`Level ${formatLevel(level, scale)}`}
+      className="block w-full appearance-none border-b border-zinc-500/30 bg-transparent text-center text-xl tabular-nums outline-none transition-colors [-moz-appearance:textfield] hover:border-zinc-500/70 focus:border-current data-[invalid]:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+    />
   );
 }
 
