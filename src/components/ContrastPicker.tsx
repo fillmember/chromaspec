@@ -236,16 +236,17 @@ export function ContrastPicker({
 
   const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
     if (suppressClick.current) return;
+    const fromPointer = evt.detail > 0;
     // A shared cell's row is where it was clicked, or the focused row when
     // clicked from the keyboard.
-    if (shared(cell[1]))
-      cell =
-        evt.detail > 0
-          ? (cellOf(evt.currentTarget, evt.clientY) ?? cell)
-          : [focus[0], cell[1]];
+    const picked: Cell = !shared(cell[1])
+      ? cell
+      : fromPointer
+        ? (cellOf(evt.currentTarget, evt.clientY) ?? cell)
+        : [focus[0], cell[1]];
     // A pointer click carries its own modifier state; only a click from the
     // keyboard (detail 0: Enter/Space) relies on the tracked Shift.
-    pick(cell, evt.detail > 0 ? evt.shiftKey : evt.shiftKey || shift);
+    pick(picked, fromPointer ? evt.shiftKey : evt.shiftKey || shift);
   };
 
   /** Arrow keys move the focus, from the focused cell. */
