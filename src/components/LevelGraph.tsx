@@ -388,7 +388,7 @@ export function LevelGraph({
         {drag?.moved && (
           <style>{`*{cursor:${drag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
         )}
-        <span className="absolute bottom-full left-0 mb-1 -translate-x-1/2 whitespace-nowrap text-xs text-zinc-500">
+        <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-zinc-500">
           luminance (Y)
         </span>
         <span className="absolute right-0 top-full mt-1 text-xs text-zinc-500">
@@ -406,6 +406,17 @@ export function LevelGraph({
                 {y}
               </span>
             ))}
+            {[0].map((level) => (
+              <span
+                key={level}
+                aria-hidden
+                data-axis-value
+                className="absolute top-full mt-1.5 -translate-x-1/2 font-mono text-[10px] leading-none text-zinc-500"
+                style={{ left: xOf(level) }}
+              >
+                {formatLevel(level, scale)}
+              </span>
+            ))}
             <svg
               className="pointer-events-none absolute inset-0 overflow-visible"
               width={w}
@@ -415,15 +426,21 @@ export function LevelGraph({
               {snap > 0 &&
                 Array.from(
                   { length: Math.floor(100 / snap + 1e-9) + 1 },
-                  (_, i) => xOf(i * snap),
-                ).map((gx) => (
+                  (_, i) => roundLevel(i * snap),
+                ).map((level) => (
                   <line
-                    key={gx}
-                    x1={gx}
-                    x2={gx}
+                    key={level}
+                    x1={xOf(level)}
+                    x2={xOf(level)}
                     y1={0}
                     y2={h}
-                    className="stroke-zinc-300"
+                    className={
+                      // On 0–1000, lines at levels 0–100 can also write
+                      // (whole numbers there) are a little stronger.
+                      scale === 1000 && Number.isInteger(level)
+                        ? "stroke-zinc-400"
+                        : "stroke-zinc-300"
+                    }
                     strokeWidth="0.5"
                   />
                 ))}
