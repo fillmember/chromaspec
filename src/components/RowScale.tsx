@@ -312,7 +312,7 @@ function ChromaSparkline({
 
 function ChromaPopover(props: IRowScale) {
   const { scale } = props;
-  const peak = Math.max(...scale.swatches.map((s) => s.oklch.c), 0);
+  const peak = scale.peakSwatch?.oklch.c ?? 0;
   return (
     <Popover>
       <PopoverButton

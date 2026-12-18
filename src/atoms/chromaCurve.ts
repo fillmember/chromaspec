@@ -55,7 +55,7 @@ export const levelPosition = (level: number) => level / 100;
 
 /**
  * The chroma the curve asks for at its peak, before any gamut clamping:
- * the handle's height in the chart. See `shownPeak` for what is shown.
+ * the handle's height in the chart. A scale's `peakSwatch` is what is shown.
  */
 export const requestedPeakChroma = (chroma: ScaleData["chroma"], hue: number) =>
   chroma.multiplier *
