@@ -94,28 +94,32 @@ export default function PageLevels() {
 
   return (
     <section className="my-8 space-y-6">
-      <div className="flex h-9 justify-center">
+      <div className="relative">
+        <LevelGraph
+          levels={levels}
+          scale={levelScale}
+          snap={snap}
+          selected={selected}
+          setSelected={setSelected}
+          onMove={move}
+          onAdd={add}
+          onDelete={remove}
+        />
         {selected.size >= 3 && (
-          <button
-            type="button"
-            className="btn"
-            data-keeps-selection
-            onClick={distribute}
-          >
-            <icons.AlignHorizontalDistributeCenter /> Distribute levels evenly
-          </button>
+          // Over the top of the graph, so showing it moves nothing; only the
+          // button itself takes the pointer.
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
+            <button
+              type="button"
+              className="btn pointer-events-auto"
+              data-keeps-selection
+              onClick={distribute}
+            >
+              <icons.AlignHorizontalDistributeCenter /> Distribute levels evenly
+            </button>
+          </div>
         )}
       </div>
-      <LevelGraph
-        levels={levels}
-        scale={levelScale}
-        snap={snap}
-        selected={selected}
-        setSelected={setSelected}
-        onMove={move}
-        onAdd={add}
-        onDelete={remove}
-      />
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm text-zinc-600" aria-hidden>
           snapping
