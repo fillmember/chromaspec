@@ -75,15 +75,16 @@ const PaletteSkeleton = () => (
 );
 
 const LevelsSkeleton = () => (
-  <Skeleton className="my-8 grid grid-cols-2 gap-8 md:grid-cols-8">
-    <div className="col-span-5 space-y-1">
-      {rows(10).map((row) => (
-        <Bone key={row} className="h-10" />
-      ))}
+  <Skeleton className="my-8 space-y-6">
+    <div className="h-9" />
+    <Bone className="ml-6 mt-6 h-72 md:h-96" />
+    <div className="flex gap-2 pt-6">
+      <Bone className="h-8 w-32" />
+      <Bone className="h-8 w-36" />
     </div>
-    <div className="col-span-3 space-y-1">
-      {rows(4).map((row) => (
-        <Bone key={row} className="h-10" />
+    <div className="flex flex-wrap gap-2">
+      {rows(14).map((i) => (
+        <Bone key={i} className="h-28 w-32 rounded-lg" />
       ))}
     </div>
   </Skeleton>

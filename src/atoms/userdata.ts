@@ -13,6 +13,7 @@ import {
 } from "@/atoms/chromaCurve";
 import {
   formatLevel,
+  normalizeLevels,
   parseLevel,
   scaleNeededFor,
   type LevelScale,
@@ -112,7 +113,7 @@ const levelsDecode = (raw: string): purify.Either<string, LevelState> => {
     .decode(parts.slice(scale === 1000 ? 1 : 0).map((x) => parseInt(x)))
     .map((values) => ({
       scale,
-      levels: values.map((value) => parseLevel(value, scale)),
+      levels: normalizeLevels(values.map((value) => parseLevel(value, scale))),
     }));
 };
 
@@ -136,7 +137,9 @@ const atomLevelState = atomWithStorage<LevelState>(
 
 export const atomLevels = atom(
   (get) => get(atomLevelState).levels,
-  (get, set, levels: number[]) => {
+  /** Levels are always kept in order, each once. */
+  (get, set, next: number[]) => {
+    const levels = normalizeLevels(next);
     const scale = scaleNeededFor(levels, get(atomLevelState).scale);
     set(atomLevelState, { levels, scale });
   },

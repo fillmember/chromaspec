@@ -47,3 +47,115 @@ export const scaleNeededFor = (
   scale: LevelScale,
 ): LevelScale =>
   levels.some((l) => Number.isFinite(l) && !Number.isInteger(l)) ? 1000 : scale;
+
+/** Smallest gap between two levels on `scale`, as stored (0–100). */
+export const levelStep = (scale: LevelScale) => (scale === 1000 ? 0.1 : 1);
+
+/** `value` (stored, 0–100) on the nearest step of `scale`, kept in range. */
+export const snapLevel = (value: number, scale: LevelScale) => {
+  const step = levelStep(scale);
+  return roundLevel(
+    Math.min(100, Math.max(0, Math.round(value / step) * step)),
+  );
+};
+
+/** Levels in order, each once, on the stored grid and within 0–100. */
+export const normalizeLevels = (levels: number[]) =>
+  levels
+    .filter(Number.isFinite)
+    .map((l) => roundLevel(Math.min(100, Math.max(0, l))))
+    .sort((a, b) => a - b)
+    .filter((l, i, sorted) => i === 0 || l !== sorted[i - 1]);
+
+/**
+ * The level halfway in luminance (Y) between levels `a` < `b`, on `scale`;
+ * undefined when no step is free between them.
+ */
+export const midLevel = (a: number, b: number, scale: LevelScale) => {
+  const step = levelStep(scale);
+  const lo = roundLevel(a + step);
+  const hi = roundLevel(b - step);
+  if (lo > hi) return undefined;
+  const mid = snapLevel(levelOfY((yForLevel(a) + yForLevel(b)) / 2), scale);
+  return Math.min(hi, Math.max(lo, mid));
+};
+
+/**
+ * A new level just lighter than `levels[index]`: halfway in Y to the level
+ * before it, or to 0 (else 0 itself) for the first. Undefined when full.
+ */
+export const newLevelBefore = (
+  levels: number[],
+  index: number,
+  scale: LevelScale,
+) => {
+  const level = levels[index];
+  if (index > 0) return midLevel(levels[index - 1], level, scale);
+  return level > 0 ? (midLevel(0, level, scale) ?? 0) : undefined;
+};
+
+/** Like `newLevelBefore`, towards black (100). */
+export const newLevelAfter = (
+  levels: number[],
+  index: number,
+  scale: LevelScale,
+) => {
+  const level = levels[index];
+  if (index < levels.length - 1)
+    return midLevel(level, levels[index + 1], scale);
+  return level < 100 ? (midLevel(level, 100, scale) ?? 100) : undefined;
+};
+
+/** How far `levels[index]` can move without reaching its neighbours. */
+export const dragBounds = (
+  levels: number[],
+  index: number,
+  scale: LevelScale,
+): [min: number, max: number] => {
+  const step = levelStep(scale);
+  return [
+    index > 0 ? roundLevel(levels[index - 1] + step) : 0,
+    index < levels.length - 1 ? roundLevel(levels[index + 1] - step) : 100,
+  ];
+};
+
+/**
+ * Spread the `selected` levels evenly between the lowest and highest of them,
+ * which stay put. Even level gaps are even contrast ratios. A level that would
+ * land on an unselected one takes the nearest free step instead.
+ * Returns the new levels and where each selected level went.
+ */
+export const distributeEvenly = (
+  levels: number[],
+  selected: number[],
+  scale: LevelScale,
+): [levels: number[], moved: number[]] => {
+  const sel = normalizeLevels(selected).filter((l) => levels.includes(l));
+  if (sel.length < 3) return [levels, sel];
+  // Work in tenths, so steps compare exactly.
+  const tenths = (l: number) => Math.round(l * 10);
+  const unit = tenths(levelStep(scale));
+  const first = sel[0];
+  const last = sel[sel.length - 1];
+  const taken = new Set(
+    levels.filter((l) => !sel.includes(l)).map((l) => tenths(l)),
+  );
+  const moved = sel.map((_, i) => {
+    const target = first + ((last - first) * i) / (sel.length - 1);
+    const at = tenths(snapLevel(target, scale));
+    const free = (t: number) => t >= 0 && t <= 1000 && !taken.has(t);
+    let t = at;
+    for (let d = unit; !free(t); d += unit) {
+      // Try the side the unrounded target is nearer first.
+      const [near, far] =
+        target * 10 < at ? [at - d, at + d] : [at + d, at - d];
+      if (free(near)) t = near;
+      else if (free(far)) t = far;
+      else if (d > 1000) break;
+    }
+    taken.add(t);
+    return t / 10;
+  });
+  const rest = levels.filter((l) => !sel.includes(l));
+  return [normalizeLevels([...rest, ...moved]), moved];
+};

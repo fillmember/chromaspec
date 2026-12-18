@@ -1,0 +1,640 @@
+"use client";
+
+import { Input, Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
+import clsx from "clsx";
+import * as icons from "lucide-react";
+import {
+  CSSProperties,
+  KeyboardEvent,
+  PointerEvent,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
+
+import {
+  dragBounds,
+  formatLevel,
+  levelStep,
+  lightnessOfLevel,
+  parseLevel,
+  roundLevel,
+  snapLevel,
+  yForLevel,
+  type LevelScale,
+} from "@/features/levels";
+
+/** Room inside the axes, so dots and labels at the ends aren't cut off. */
+const PAD = { left: 16, right: 16, top: 28 };
+/** Smallest target size WCAG 2.5.8 asks for, in px. */
+const TARGET = 24;
+const DOT = 8;
+/** A pointer that moves further than this (px) drags instead of clicking. */
+const CLICK_SLOP = 4;
+
+interface Props {
+  levels: number[];
+  scale: LevelScale;
+  selected: Set<number>;
+  setSelected: (selected: Set<number>) => void;
+  onMove: (from: number, to: number) => void;
+  onAdd: (level: number) => void;
+  onDelete: (level: number) => void;
+}
+
+interface Drag {
+  index: number;
+  from: number;
+  to: number;
+  /** Pointer x minus the dot's x when grabbed, so the dot doesn't jump. */
+  offset: number;
+  startX: number;
+  moved: boolean;
+  /** The pointer is past a neighbour, where the level can't go. */
+  blocked: boolean;
+}
+
+interface Press {
+  x: number;
+  y: number;
+  pointerType: string;
+  /** The click only closes a popover or clears the selection. */
+  consumed: boolean;
+  boxing: boolean;
+  /** Selection the box adds to (Shift or ⌘ held). */
+  base: Set<number>;
+}
+
+interface Box {
+  x0: number;
+  y0: number;
+  x1: number;
+  y1: number;
+}
+
+const fixed3 = (n: number) => n.toFixed(3);
+
+/**
+ * Levels drawn as lollipops at (level, luminance Y). Click empty space to add
+ * a level, drag a dot sideways to move it, click a dot to edit it, drag a box
+ * (mouse) or Shift/⌘-click dots to select.
+ */
+export function LevelGraph({
+  levels,
+  scale,
+  selected,
+  setSelected,
+  onMove,
+  onAdd,
+  onDelete,
+}: Props) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = frameRef.current;
+    if (!el) return;
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  const [drag, setDrag] = useState<Drag>();
+  const [cursor, setCursor] = useState<number>();
+  const [box, setBox] = useState<Box>();
+  const press = useRef<Press>();
+  /** Swallow the click that ends a drag, so it doesn't open the popover. */
+  const justDragged = useRef(false);
+
+  const { w, h } = size;
+  const x0 = PAD.left;
+  const x1 = Math.max(x0 + 1, w - PAD.right);
+  const yTop = PAD.top;
+  const xOf = (level: number) => x0 + (level / 100) * (x1 - x0);
+  const yOf = (y: number) => h - y * (h - yTop);
+  const levelAt = (px: number) => ((px - x0) / (x1 - x0)) * 100;
+
+  const local = (evt: { clientX: number; clientY: number }) => {
+    const r = frameRef.current!.getBoundingClientRect();
+    return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+  };
+
+  const shown = drag
+    ? levels.map((l, i) => (i === drag.index ? drag.to : l))
+    : levels;
+  const points = shown.map((l) => ({ x: xOf(l), y: yOf(yForLevel(l)) }));
+  // Square hit areas as big as WCAG asks, shrunk so neighbours' don't
+  // overlap: each side is at most the Chebyshev distance to the nearest dot.
+  const hits = points.map((p, i) =>
+    Math.max(
+      DOT,
+      points.reduce(
+        (m, q, j) =>
+          j === i
+            ? m
+            : Math.min(m, Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y))),
+        TARGET,
+      ),
+    ),
+  );
+
+  const isOn = (evt: { target: EventTarget }, selector: string) =>
+    !!(evt.target as Element).closest?.(selector);
+  const popoverOpen = () =>
+    !!frameRef.current?.querySelector("[data-popover-open]");
+  const busy = () => popoverOpen() || selected.size > 0;
+  const freeLevelAt = (px: number) => {
+    const level = snapLevel(levelAt(px), scale);
+    return levels.includes(level) ? undefined : level;
+  };
+
+  useEffect(() => {
+    const onKey = (evt: globalThis.KeyboardEvent) => {
+      if (evt.key !== "Escape") return;
+      if (drag?.moved) {
+        justDragged.current = true;
+        setDrag(undefined);
+      } else if (selected.size > 0) setSelected(new Set());
+      setCursor(undefined);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [drag, selected, setSelected]);
+
+  /* Dots: drag sideways, click for the popover, Shift/⌘-click to select. */
+
+  const onDotPointerDown = (index: number) => (evt: PointerEvent) => {
+    if (evt.button !== 0) return;
+    justDragged.current = false;
+    const { x } = local(evt);
+    evt.currentTarget.setPointerCapture(evt.pointerId);
+    setDrag({
+      index,
+      from: levels[index],
+      to: levels[index],
+      offset: x - xOf(levels[index]),
+      startX: x,
+      moved: false,
+      blocked: false,
+    });
+  };
+  const onDotPointerMove = (evt: PointerEvent) => {
+    if (!drag || !evt.currentTarget.hasPointerCapture(evt.pointerId)) return;
+    const { x } = local(evt);
+    if (!drag.moved && Math.abs(x - drag.startX) <= CLICK_SLOP) return;
+    const step = levelStep(scale);
+    const wanted = roundLevel(
+      Math.round(levelAt(x - drag.offset) / step) * step,
+    );
+    const [lo, hi] = dragBounds(levels, drag.index, scale);
+    const last = levels.length - 1;
+    setDrag({
+      ...drag,
+      moved: true,
+      to: Math.min(hi, Math.max(lo, wanted)),
+      blocked:
+        (drag.index > 0 && wanted < lo) || (drag.index < last && wanted > hi),
+    });
+  };
+  const onDotPointerUp = () => {
+    if (!drag) return;
+    if (drag.moved) {
+      justDragged.current = true;
+      if (drag.to !== drag.from) onMove(drag.from, drag.to);
+    }
+    setDrag(undefined);
+  };
+  const onDotClickCapture = (level: number) => (evt: React.MouseEvent) => {
+    if (justDragged.current) {
+      justDragged.current = false;
+      evt.stopPropagation();
+      evt.preventDefault();
+    } else if (evt.shiftKey || evt.metaKey || evt.ctrlKey) {
+      evt.stopPropagation();
+      evt.preventDefault();
+      const next = new Set(selected);
+      if (next.has(level)) next.delete(level);
+      else next.add(level);
+      setSelected(next);
+    }
+  };
+
+  /* Empty space: click to add, drag a box to select. */
+
+  const onFramePointerDown = (evt: PointerEvent<HTMLDivElement>) => {
+    if (evt.button !== 0) return;
+    if (isOn(evt, "[data-level-dot],[data-graph-control]")) return;
+    const { x, y } = local(evt);
+    const additive = evt.shiftKey || evt.metaKey || evt.ctrlKey;
+    if (evt.pointerType === "mouse")
+      evt.currentTarget.setPointerCapture(evt.pointerId);
+    press.current = {
+      x,
+      y,
+      pointerType: evt.pointerType,
+      consumed: busy(),
+      boxing: false,
+      base: additive ? selected : new Set(),
+    };
+  };
+  const onFramePointerMove = (evt: PointerEvent<HTMLDivElement>) => {
+    const p = press.current;
+    const { x, y } = local(evt);
+    if (p) {
+      if (
+        !p.boxing &&
+        p.pointerType === "mouse" &&
+        Math.hypot(x - p.x, y - p.y) > CLICK_SLOP
+      ) {
+        p.boxing = true;
+        setCursor(undefined);
+      }
+      if (!p.boxing) return;
+      const b = {
+        x0: Math.min(p.x, x),
+        y0: Math.min(p.y, y),
+        x1: Math.max(p.x, x),
+        y1: Math.max(p.y, y),
+      };
+      setBox(b);
+      const inside = levels.filter((_, i) => {
+        const q = points[i];
+        return q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1;
+      });
+      setSelected(new Set([...Array.from(p.base), ...inside]));
+      return;
+    }
+    if (evt.pointerType !== "mouse") return;
+    if (drag || isOn(evt, "[data-level-dot]") || busy()) setCursor(undefined);
+    else setCursor(freeLevelAt(x));
+  };
+  const onFramePointerUp = (evt: PointerEvent<HTMLDivElement>) => {
+    const p = press.current;
+    press.current = undefined;
+    if (!p) return;
+    if (p.boxing) {
+      setBox(undefined);
+      return;
+    }
+    if (p.consumed) {
+      // An open popover closes itself on this click.
+      if (selected.size > 0) setSelected(new Set());
+      return;
+    }
+    const level = freeLevelAt(local(evt).x);
+    if (level === undefined) return;
+    if (p.pointerType === "mouse") {
+      onAdd(level);
+      setCursor(undefined);
+    } else {
+      // No hover on touch: the first tap shows where, the plus adds.
+      setCursor(level);
+    }
+  };
+  const onFramePointerCancel = () => {
+    press.current = undefined;
+    setBox(undefined);
+  };
+
+  const curve = Array.from({ length: 201 }, (_, i) => i / 2)
+    .map(
+      (l, i) =>
+        `${i === 0 ? "M" : "L"}${xOf(l).toFixed(1)},${yOf(yForLevel(l)).toFixed(1)}`,
+    )
+    .join("");
+  const showCursor =
+    cursor !== undefined && !drag && !box && !levels.includes(cursor);
+
+  return (
+    <figure className="pb-6 pl-6 pt-6">
+      <div
+        ref={frameRef}
+        role="group"
+        aria-label="Levels by luminance (Y)"
+        className={clsx(
+          "relative h-72 touch-pan-y select-none md:h-96",
+          showCursor && "cursor-pointer",
+        )}
+        onPointerDown={onFramePointerDown}
+        onPointerMove={onFramePointerMove}
+        onPointerUp={onFramePointerUp}
+        onPointerCancel={onFramePointerCancel}
+        onPointerLeave={(evt) => {
+          if (evt.pointerType === "mouse" && !press.current)
+            setCursor(undefined);
+        }}
+      >
+        {drag?.moved && (
+          <style>{`*{cursor:${drag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
+        )}
+        <span className="absolute bottom-full left-0 mb-1 -translate-x-1/2 whitespace-nowrap text-xs text-zinc-500">
+          luminance (Y)
+        </span>
+        <span className="absolute right-0 top-full mt-1 text-xs text-zinc-500">
+          level
+        </span>
+        {w > 0 && (
+          <>
+            {[0, 1].map((y) => (
+              <span
+                key={y}
+                aria-hidden
+                className="absolute right-full mr-1.5 -translate-y-1/2 font-mono text-[10px] leading-none text-zinc-500"
+                style={{ top: yOf(y) }}
+              >
+                {y}
+              </span>
+            ))}
+            <svg
+              className="pointer-events-none absolute inset-0 overflow-visible"
+              width={w}
+              height={h}
+              aria-hidden
+            >
+              <path
+                d={curve}
+                fill="none"
+                className="stroke-zinc-200"
+                strokeWidth="1.5"
+                strokeDasharray="4 4"
+              />
+              <path
+                d={`M0.5,0V${h - 0.5}H${w}`}
+                fill="none"
+                className="stroke-zinc-400"
+              />
+              {showCursor && (
+                <line
+                  x1={xOf(cursor)}
+                  x2={xOf(cursor)}
+                  y1={yOf(0)}
+                  y2={yOf(1)}
+                  className="stroke-zinc-300"
+                />
+              )}
+              {points.map((p, i) => (
+                <line
+                  key={i}
+                  x1={p.x}
+                  x2={p.x}
+                  y1={p.y}
+                  y2={h}
+                  className={
+                    selected.has(levels[i])
+                      ? "stroke-blue-500"
+                      : "stroke-zinc-900"
+                  }
+                />
+              ))}
+            </svg>
+            {showCursor && (
+              <button
+                type="button"
+                data-graph-control
+                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-400 hover:text-zinc-900"
+                style={{ left: xOf(cursor), top: yOf(1) - 14 }}
+                aria-label={`Add level ${formatLevel(cursor, scale)}`}
+                title={`Add level ${formatLevel(cursor, scale)}`}
+                onClick={() => {
+                  onAdd(cursor);
+                  setCursor(undefined);
+                }}
+              >
+                <icons.CirclePlus />
+              </button>
+            )}
+            {shown.map((level, i) => (
+              <LevelDot
+                key={i}
+                level={level}
+                x={points[i].x}
+                y={points[i].y}
+                hit={hits[i]}
+                selected={selected.has(levels[i])}
+                levels={levels}
+                scale={scale}
+                onMove={onMove}
+                onDelete={onDelete}
+                onPointerDown={onDotPointerDown(i)}
+                onPointerMove={onDotPointerMove}
+                onPointerUp={onDotPointerUp}
+                onPointerCancel={() => setDrag(undefined)}
+                onClickCapture={onDotClickCapture(levels[i])}
+              />
+            ))}
+            {box && (
+              <div
+                aria-hidden
+                className="pointer-events-none absolute border border-blue-500 bg-blue-500/10"
+                style={{
+                  left: box.x0,
+                  top: box.y0,
+                  width: box.x1 - box.x0,
+                  height: box.y1 - box.y0,
+                }}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </figure>
+  );
+}
+
+function LevelDot({
+  level,
+  x,
+  y,
+  hit,
+  selected,
+  levels,
+  scale,
+  onMove,
+  onDelete,
+  onClickCapture,
+  ...pointer
+}: {
+  level: number;
+  x: number;
+  y: number;
+  /** Side of the square hit area, px. */
+  hit: number;
+  selected: boolean;
+  levels: number[];
+  scale: LevelScale;
+  onMove: (from: number, to: number) => void;
+  onDelete: (level: number) => void;
+  onPointerDown: (evt: PointerEvent) => void;
+  onPointerMove: (evt: PointerEvent) => void;
+  onPointerUp: () => void;
+  onPointerCancel: () => void;
+  onClickCapture: (evt: React.MouseEvent) => void;
+}) {
+  const label = formatLevel(level, scale);
+  return (
+    <Popover data-level-dot className="absolute" style={{ left: x, top: y }}>
+      {({ open }) => (
+        <>
+          <span
+            data-popover-open={open || undefined}
+            onClickCapture={onClickCapture}
+          >
+            <PopoverButton
+              className={clsx(
+                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2",
+                "before:absolute before:left-1/2 before:top-1/2 before:size-[var(--hit)] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
+                selected ? "bg-blue-500" : "bg-zinc-900",
+              )}
+              style={{ "--hit": `${hit}px` } as CSSProperties}
+              aria-label={`Level ${label}${selected ? ", selected" : ""}`}
+              {...pointer}
+            >
+              <span
+                className={clsx(
+                  "pointer-events-none absolute bottom-full left-1/2 mb-1.5 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
+                  selected ? "text-blue-600" : "text-zinc-900",
+                )}
+              >
+                {label}
+              </span>
+            </PopoverButton>
+          </span>
+          <PopoverPanel
+            anchor="bottom"
+            transition
+            className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-[closed]:scale-95 data-[closed]:opacity-0"
+          >
+            {({ close }) => (
+              <LevelForm
+                level={level}
+                levels={levels}
+                scale={scale}
+                onMove={onMove}
+                onDelete={onDelete}
+                close={close}
+              />
+            )}
+          </PopoverPanel>
+        </>
+      )}
+    </Popover>
+  );
+}
+
+/** The popover of a dot: edit the level number, see Y and L, delete it. */
+function LevelForm({
+  level,
+  levels,
+  scale,
+  onMove,
+  onDelete,
+  close,
+}: {
+  level: number;
+  levels: number[];
+  scale: LevelScale;
+  onMove: (from: number, to: number) => void;
+  onDelete: (level: number) => void;
+  close: () => void;
+}) {
+  const original = String(formatLevel(level, scale));
+  const [text, setText] = useState(original);
+  const [error, setError] = useState<string>();
+  const skipBlur = useRef(false);
+
+  /** Applies the typed level; false (with a message) when it can't be. */
+  const commit = () => {
+    const value = Number(text);
+    if (
+      text.trim() === "" ||
+      !Number.isInteger(value) ||
+      value < 0 ||
+      value > scale
+    ) {
+      setError(`Use a whole number from 0 to ${scale}.`);
+      return false;
+    }
+    const next = roundLevel(parseLevel(value, scale));
+    if (next === level) return true;
+    if (levels.includes(next)) {
+      setError(`Level ${value} already exists.`);
+      return false;
+    }
+    // The dot moves (and may change places), so this popover is done.
+    skipBlur.current = true;
+    close();
+    onMove(level, next);
+    return true;
+  };
+
+  const onKeyDown = (evt: KeyboardEvent<HTMLInputElement>) => {
+    if (evt.key === "Enter") {
+      evt.preventDefault();
+      if (commit()) {
+        skipBlur.current = true;
+        close();
+      }
+    } else if (evt.key === "Escape") {
+      // Closing must not apply what was typed.
+      skipBlur.current = true;
+    }
+  };
+
+  return (
+    <div className="space-y-3">
+      <label className="flex items-center justify-between gap-2">
+        <span className="font-medium">Level</span>
+        <Input
+          type="number"
+          min={0}
+          max={scale}
+          step={1}
+          value={text}
+          invalid={!!error}
+          className="w-24 rounded-md border px-2 py-1 text-right font-mono tabular-nums data-[invalid]:border-red-600"
+          onChange={(evt) => {
+            setText(evt.target.value);
+            setError(undefined);
+          }}
+          onKeyDown={onKeyDown}
+          onBlur={() => {
+            if (skipBlur.current) {
+              skipBlur.current = false;
+              return;
+            }
+            if (!commit()) {
+              setText(original);
+              setError(undefined);
+            }
+          }}
+        />
+      </label>
+      {error && (
+        <p role="alert" className="text-xs text-red-700">
+          {error}
+        </p>
+      )}
+      <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 font-mono text-xs tabular-nums">
+        <dt className="font-sans text-zinc-600">Y</dt>
+        <dd>{fixed3(yForLevel(level))}</dd>
+        <dt className="font-sans text-zinc-600">L (gray)</dt>
+        <dd>{fixed3(lightnessOfLevel(level))}</dd>
+      </dl>
+      <div className="flex justify-end">
+        <button
+          type="button"
+          className="btn btn-sm text-red-700"
+          disabled={levels.length <= 1}
+          onClick={() => {
+            close();
+            onDelete(level);
+          }}
+        >
+          <icons.Trash2 /> Delete
+        </button>
+      </div>
+    </div>
+  );
+}
