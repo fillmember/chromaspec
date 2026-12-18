@@ -10,8 +10,8 @@ import type { ScaleData, Swatch } from "@/atoms/userdata";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
 import {
   clampToGamut,
+  findLOfAColorWithTargetLuminance,
   gamutShareAt,
-  lightnessForLuminance,
   maxChroma,
 } from "@/utils/color";
 
@@ -125,7 +125,7 @@ export const lightnessAtLevel = (
   hue: number,
 ) => {
   const t = levelPosition(level);
-  return lightnessForLuminance(
+  return findLOfAColorWithTargetLuminance(
     yForLevel(level),
     (l) =>
       clampToGamut(

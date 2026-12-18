@@ -6,7 +6,7 @@ import _ from "lodash";
 
 import { levelPosition } from "@/atoms/chromaCurve";
 import { computeScale, type ScaleData } from "@/atoms/userdata";
-import { gamutShareAt, lightnessForLuminance } from "@/utils/color";
+import { findLOfAColorWithTargetLuminance, gamutShareAt } from "@/utils/color";
 
 import { autoName } from "./autoName";
 import { levelOfY, lightnessOfLevel, roundLevel, yForLevel } from "./levels";
@@ -38,7 +38,7 @@ const scaleFromColor = (
 ): ScaleData => {
   const hue = _.round(color.h ?? 0, 2);
   // Where this hue sits at the level, holding the colour's own chroma.
-  const levelL = lightnessForLuminance(
+  const levelL = findLOfAColorWithTargetLuminance(
     yForLevel(level),
     (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
     lightnessOfLevel(level),

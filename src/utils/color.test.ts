@@ -3,13 +3,13 @@ import { describe, expect, it } from "vitest";
 
 import {
   clampToGamut,
-  lightnessForLuminance,
+  findLOfAColorWithTargetLuminance,
   maxChroma,
   normalizeHue,
 } from "./color";
 
 /** The colour a scale would show at lightness `l`: relative chroma, in sRGB. */
-const relativeAt =
+const createColorAtWithChroma =
   (share: number, hue: number) =>
   (l: number): Oklch =>
     clampToGamut(
@@ -33,22 +33,30 @@ const TARGETS = [0.9, 0.5, 0.2, 0.05, 0.01];
 
 describe("lightnessForLuminance", () => {
   it("returns white and black for Y of 1 and 0", () => {
-    const colorAt = relativeAt(1, 30);
-    expect(lightnessForLuminance(1, colorAt)).toBe(1);
-    expect(lightnessForLuminance(0, colorAt)).toBe(0);
+    const colorAt = createColorAtWithChroma(1, 30);
+    expect(findLOfAColorWithTargetLuminance(1, colorAt, 0.5)).toBe(1);
+    expect(findLOfAColorWithTargetLuminance(0, colorAt, 0.5)).toBe(0);
   });
 
   it("returns at most 5 decimals", () => {
-    const l = lightnessForLuminance(0.2, relativeAt(0.8, 250), 0.58);
+    const l = findLOfAColorWithTargetLuminance(
+      0.2,
+      createColorAtWithChroma(0.8, 250),
+      0.58,
+    );
     expect(Math.round(l * 1e5) / 1e5).toBe(l);
   });
 
   it("hits the target luminance for every hue", () => {
     for (let hue = 0; hue < 360; hue += 10) {
       for (const share of [0, 0.5, 1]) {
-        const colorAt = relativeAt(share, normalizeHue(hue));
+        const colorAt = createColorAtWithChroma(share, normalizeHue(hue));
         for (const target of TARGETS) {
-          const l = lightnessForLuminance(target, colorAt, Math.cbrt(target));
+          const l = findLOfAColorWithTargetLuminance(
+            target,
+            colorAt,
+            Math.cbrt(target),
+          );
           // One grid step of lightness moves Y by at most 3e-5.
           expect(Math.abs(wcagLuminance(colorAt(l)) - target)).toBeLessThan(
             5e-5,
@@ -60,11 +68,11 @@ describe("lightnessForLuminance", () => {
 
   it("agrees with bisection, wherever the guess is", () => {
     for (let hue = 0; hue < 360; hue += 30) {
-      const colorAt = relativeAt(1, hue);
+      const colorAt = createColorAtWithChroma(1, hue);
       for (const target of TARGETS) {
         const slow = bisect(target, colorAt);
-        for (const guess of [undefined, Math.cbrt(target), 0.02, 0.98]) {
-          const l = lightnessForLuminance(target, colorAt, guess);
+        for (const guess of [Math.cbrt(target), 0.02, 0.5, 0.98]) {
+          const l = findLOfAColorWithTargetLuminance(target, colorAt, guess);
           expect(Math.abs(l - slow)).toBeLessThan(2e-4);
         }
       }
@@ -73,9 +81,9 @@ describe("lightnessForLuminance", () => {
 
   it("uses far fewer evaluations than bisection", () => {
     let evaluations = 0;
-    const base = relativeAt(1, 264);
+    const base = createColorAtWithChroma(1, 264);
     const colorAt = (l: number) => (evaluations++, base(l));
-    lightnessForLuminance(0.2, colorAt, Math.cbrt(0.2));
+    findLOfAColorWithTargetLuminance(0.2, colorAt, Math.cbrt(0.2));
     expect(evaluations).toBeLessThan(10);
   });
 });
