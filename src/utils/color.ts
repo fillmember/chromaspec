@@ -149,7 +149,7 @@ export const findLOfAColorWithTargetLuminance = (
   return round(result);
 };
 
-/** Hue normalised into [0, 360). */
+/** Hue normalised into [0, 360]. */
 export const normalizeHue = (h: number) => ((h % 360) + 360) % 360;
 
 /** Shortest angular distance between two hues, 0–180. */
