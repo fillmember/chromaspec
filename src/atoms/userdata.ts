@@ -2,7 +2,7 @@ import * as culori from "culori";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import * as jsoncrush from "jsoncrush";
-import _ from "lodash";
+import { keyBy, mapValues, maxBy, zipObject } from "lodash";
 import * as purify from "purify-ts";
 
 import {
@@ -196,6 +196,7 @@ export const swatchContrast = (a: Swatch, b: Swatch) =>
 
 export interface ScaleDataWithComputedData extends ScaleData {
   swatches: Swatch[];
+  peakSwatch?: Swatch;
 }
 
 const computeSwatch = (
@@ -235,14 +236,18 @@ const computeSwatch = (
 export const computeScale = (
   { name, hue, chroma }: ScaleData,
   levels: number[],
-): ScaleDataWithComputedData => ({
-  name,
-  hue,
-  chroma,
-  swatches: levels.map((level) =>
+): ScaleDataWithComputedData => {
+  const swatches = levels.map((level) =>
     computeSwatch(level, levelPosition(level), hue, chroma),
-  ),
-});
+  );
+  return {
+    name,
+    hue,
+    chroma,
+    swatches,
+    peakSwatch: maxBy(swatches, "oklch.c"),
+  };
+};
 
 /**
  * Solving each swatch's lightness is the costly part of computing colours, and
@@ -289,8 +294,8 @@ export const atomTailwindConfig = atom<string>((get) => {
   const scales = get(allColors);
   const levelScale = get(atomLevelScale);
   return JSON.stringify(
-    _.mapValues(_.keyBy(scales, "name"), (scale) =>
-      _.zipObject(
+    mapValues(keyBy(scales, "name"), (scale) =>
+      zipObject(
         scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map((swatch) => swatch.hex),
       ),
@@ -304,8 +309,8 @@ export const atomJSONDesignTokens = atom<string>((get) => {
   const scales = get(allColors);
   const levelScale = get(atomLevelScale);
   return JSON.stringify(
-    _.mapValues(_.keyBy(scales, "name"), (scale) =>
-      _.zipObject(
+    mapValues(keyBy(scales, "name"), (scale) =>
+      zipObject(
         scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map(({ oklch, css, hex }) => ({
           lightness: oklch.l,

@@ -4,7 +4,7 @@
  * how a scale sits relative to the P3 gamut.
  */
 import * as culori from "culori";
-import _ from "lodash";
+import { clamp, round } from "lodash";
 
 import type { ScaleData, Swatch } from "@/atoms/userdata";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
@@ -31,7 +31,7 @@ export const multiplierStep = (mode: ChromaMode) =>
 /** Round a multiplier onto its mode's slider step. */
 export const roundMultiplier = (m: number, mode: ChromaMode) => {
   const step = multiplierStep(mode);
-  return _.round(Math.round(m / step) * step, 3);
+  return round(Math.round(m / step) * step, 3);
 };
 
 /** Bell-curve variance for a Curvature (`steepness`) value. */
@@ -93,7 +93,7 @@ export const convertChromaMode = (
     ...chroma,
     mode,
     multiplier: roundMultiplier(
-      _.clamp(multiplier, 0, multiplierMax(mode)),
+      clamp(multiplier, 0, multiplierMax(mode)),
       mode,
     ),
   };
@@ -141,27 +141,6 @@ export const peakLightness = (chroma: ScaleData["chroma"], hue: number) =>
   lightnessAtLevel(chroma, chroma.peak * 100, hue);
 
 /**
- * The most saturated colour a scale shows across `levels`, after clamping
- * to P3: its lightness and chroma. Mode-independent, unlike `multiplier`;
- * it can sit below the requested peak (clamped) or away from it (relative
- * mode follows the gamut's shape).
- */
-export const shownPeak = (
-  chroma: ScaleData["chroma"],
-  levels: number[],
-  hue: number,
-) =>
-  levels.reduce(
-    (best, level) => {
-      const t = levelPosition(level);
-      const l = lightnessAtLevel(chroma, level, hue);
-      const c = Math.min(chromaAt(chroma, t, l, hue), maxChroma(l, hue, "p3"));
-      return c > best.c ? { l, c } : best;
-    },
-    { l: 0.5, c: 0 },
-  );
-
-/**
  * How saturated a scale is relative to what its hue allows: the requested
  * peak chroma as a share of the widest P3 chroma at the peak's lightness,
  * capped at 1. In relative mode this is just `multiplier`. Unlike the
@@ -169,7 +148,7 @@ export const shownPeak = (
  */
 export const gamutShare = (chroma: ScaleData["chroma"], hue: number) => {
   if (chromaModeOf(chroma) === "relative")
-    return _.clamp(chroma.multiplier, 0, 1);
+    return clamp(chroma.multiplier, 0, 1);
   return gamutShareAt(chroma.multiplier, peakLightness(chroma, hue), hue);
 };
 
@@ -187,7 +166,7 @@ export const withGamutShare = (
   return {
     ...chroma,
     multiplier: roundMultiplier(
-      _.clamp(multiplier, 0, multiplierMax(mode)),
+      clamp(multiplier, 0, multiplierMax(mode)),
       mode,
     ),
   };

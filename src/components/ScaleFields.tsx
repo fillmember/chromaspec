@@ -10,7 +10,6 @@ import {
   convertChromaMode,
   multiplierMax,
   multiplierStep,
-  shownPeak,
 } from "@/atoms/chromaCurve";
 import {
   atomLevels,
@@ -30,7 +29,7 @@ import { Slider } from "./Slider";
 export const clsHeaderField = "flex items-center gap-2 py-1";
 
 export interface IRowScaleField {
-  scale: ScaleData;
+  scale: ScaleDataWithComputedData;
   updateScale: (s: Partial<ScaleData>) => void;
 }
 
@@ -43,10 +42,10 @@ export function FieldName(
   props: IRowScaleField & { className?: string; labelClassName?: string },
 ) {
   const {
-    scale: { name, hue, chroma },
+    scale: { name, hue, peakSwatch },
     updateScale,
   } = props;
-  const [levels] = useAtom(atomLevels);
+
   return (
     <Field className={props.className}>
       <Label className={props.labelClassName}>Name</Label>
@@ -55,19 +54,21 @@ export function FieldName(
         value={name}
         onChange={(evt) => updateScale({ name: evt.target.value })}
       />
-      <button
-        type="button"
-        className="shrink-0 self-center p-1 text-zinc-400 hover:text-zinc-900"
-        title="Name this scale from its hue and chroma"
-        aria-label="Auto-name scale"
-        onClick={() =>
-          updateScale({
-            name: autoName(hue, shownPeak(chroma, levels, hue)),
-          })
-        }
-      >
-        <icons.WandSparkles />
-      </button>
+      {peakSwatch && (
+        <button
+          type="button"
+          className="shrink-0 self-center p-1 text-zinc-400 hover:text-zinc-900"
+          title="Name this scale from its hue and chroma"
+          aria-label="Auto-name scale"
+          onClick={() =>
+            updateScale({
+              name: autoName(peakSwatch.oklch.l, peakSwatch.oklch.c, hue),
+            })
+          }
+        >
+          <icons.WandSparkles />
+        </button>
+      )}
     </Field>
   );
 }

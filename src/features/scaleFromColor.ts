@@ -2,7 +2,7 @@
  * Building a scale that contains a given colour.
  */
 import { formatHex, wcagLuminance, type Oklch } from "culori";
-import _ from "lodash";
+import { clamp, minBy, round } from "lodash";
 
 import { levelPosition } from "@/atoms/chromaCurve";
 import { computeScale, type ScaleData } from "@/atoms/userdata";
@@ -36,7 +36,7 @@ const scaleFromColor = (
   level: number,
   takenNames: string[],
 ): ScaleData => {
-  const hue = _.round(color.h ?? 0, 2);
+  const hue = round(color.h ?? 0, 2);
   // Where this hue sits at the level, holding the colour's own chroma.
   const levelL = findLOfAColorWithTargetLuminance(
     yForLevel(level),
@@ -45,11 +45,11 @@ const scaleFromColor = (
   );
   const chroma: ScaleData["chroma"] = {
     mode: "relative",
-    peak: _.round(levelPosition(level), 4),
+    peak: round(levelPosition(level), 4),
     steepness: 0.75,
-    multiplier: _.round(gamutShareAt(color.c ?? 0, levelL, hue), 4),
+    multiplier: round(gamutShareAt(color.c ?? 0, levelL, hue), 4),
   };
-  const name = autoName(hue, { l: color.l, c: color.c ?? 0 });
+  const name = autoName(color.l, color.c ?? 0, hue);
   return { name: uniqueName(name, takenNames), hue, chroma };
 };
 
@@ -83,8 +83,8 @@ export const planScaleFromColor = (
   };
 
   // The level closest to the colour: one decimal is one step of 0–1000.
-  const exact = _.clamp(roundLevel(levelOfY(wcagLuminance(color))), 0, 100);
-  const nearest = _.minBy(levels.filter(Number.isFinite), (level) =>
+  const exact = clamp(roundLevel(levelOfY(wcagLuminance(color))), 0, 100);
+  const nearest = minBy(levels.filter(Number.isFinite), (level) =>
     Math.abs(level - exact),
   );
   const snap = nearest === undefined ? undefined : option("snap", nearest);

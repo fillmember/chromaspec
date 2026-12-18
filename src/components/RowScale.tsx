@@ -76,7 +76,8 @@ export function RowScale(
           <FieldName
             className={clsx(clsHeaderField, "min-w-0 flex-grow")}
             labelClassName="sr-only"
-            {...props}
+            scale={scale}
+            updateScale={updateScale}
           />
           <ScaleMenu {...props} />
         </div>
