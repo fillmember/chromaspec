@@ -29,7 +29,7 @@ export default function PageLevels() {
         <thead className="text-left">
           <tr>
             <th>level</th>
-            <th>luminance (Y)</th>
+            <th>luminance</th>
           </tr>
         </thead>
         <tbody>
