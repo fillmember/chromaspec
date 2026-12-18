@@ -13,6 +13,11 @@ import {
   Pair,
 } from "@/components/ContrastPicker";
 import { LevelContrastTable } from "@/components/LevelContrastTable";
+import {
+  columnOfLevel,
+  pickerColumns,
+  swatchAt,
+} from "@/features/pickerColumns";
 import { validatedJSONStorage } from "@/utils/storage";
 
 const atomPair = atomWithStorage<Pair>(
@@ -38,11 +43,17 @@ export default function PageCombinations() {
     );
   }
 
-  const fit = ([s, l]: Cell): Cell => [
+  const columns = pickerColumns(levels);
+  const fit = ([s, c]: Cell): Cell => [
     clamp(s, 0, scales.length - 1),
-    clamp(l, 0, levels.length - 1),
+    clamp(c, 0, columns.length - 1),
   ];
   const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
+  /** The level index of a column; -1 for white and black. */
+  const levelIndex = (c: number) => {
+    const column = columns[c];
+    return column.kind === "level" ? column.index : -1;
+  };
 
   return (
     <div className="my-8 space-y-12">
@@ -55,15 +66,15 @@ export default function PageCombinations() {
       <LevelContrastTable
         scales={scales}
         levels={levels}
-        selected={[pair.bg[1], pair.fg[1]]}
+        selected={[levelIndex(pair.bg[1]), levelIndex(pair.fg[1])]}
         selectedColors={{
-          bg: scales[pair.bg[0]].swatches[pair.bg[1]].css,
-          fg: scales[pair.fg[0]].swatches[pair.fg[1]].css,
+          bg: swatchAt(scales, columns, pair.bg).css,
+          fg: swatchAt(scales, columns, pair.fg).css,
         }}
         onSelect={(bgLevel, fgLevel) =>
           setPair({
-            bg: [pair.bg[0], bgLevel],
-            fg: [pair.fg[0], fgLevel],
+            bg: [pair.bg[0], columnOfLevel(columns, bgLevel)],
+            fg: [pair.fg[0], columnOfLevel(columns, fgLevel)],
           })
         }
       />

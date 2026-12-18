@@ -49,10 +49,10 @@ const ScalesSkeleton = () => (
     {rows(7).map((row) => (
       <div
         key={row}
-        className="grid grid-cols-[repeat(14,minmax(0,1fr))] gap-px md:grid-cols-[15rem_repeat(14,minmax(4rem,1fr))]"
+        className="grid grid-cols-[repeat(12,minmax(0,1fr))] gap-px md:grid-cols-[15rem_repeat(12,minmax(4rem,1fr))]"
       >
         <Bone className="h-24 bg-zinc-200 max-md:hidden" />
-        {rows(14).map((col) => (
+        {rows(12).map((col) => (
           <Bone key={col} className="h-24" />
         ))}
       </div>
@@ -83,7 +83,7 @@ const LevelsSkeleton = () => (
       <Bone className="h-8 w-36" />
     </div>
     <div className="flex flex-wrap gap-2">
-      {rows(14).map((i) => (
+      {rows(12).map((i) => (
         <Bone key={i} className="h-28 w-32 rounded-lg" />
       ))}
     </div>

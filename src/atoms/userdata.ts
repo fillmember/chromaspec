@@ -45,9 +45,7 @@ export interface ScaleData {
   };
 }
 
-export const defaultLevels = [
-  0, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100,
-];
+export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
 
 const finiteNumber = purify.Codec.custom<number>({
   decode: (input) =>

@@ -15,11 +15,16 @@ import {
   Swatch,
   swatchContrast,
 } from "@/atoms/userdata";
+import { cellName, pickerColumns, swatchAt } from "@/features/pickerColumns";
 import { useCountingNumber } from "@/utils/hooks";
 
 import { RadioGroup, RadioOption } from "./RadioGroup";
 
-/** A swatch by position: [scale index, level index]. */
+/**
+ * A swatch by position: [scale index, column index] (see `pickerColumns`).
+ * In the white and black columns the scale index only says which row the
+ * pointer was on.
+ */
 export type Cell = [scale: number, level: number];
 export interface Pair {
   bg: Cell;
@@ -39,8 +44,13 @@ export const isPair = (x: unknown): x is Pair =>
   isCell((x as Pair).bg) &&
   isCell((x as Pair).fg);
 
+/**
+ * Rounded down, so a ratio never reads as passing when it doesn't; the
+ * nudge keeps float error (black on white: 20.99999…) from losing a digit.
+ */
+const floor2 = (ratio: number) => Math.floor(ratio * 100 + 1e-6) / 100;
+
 const other = (role: Role): Role => (role === "bg" ? "fg" : "bg");
-const sameCell = (a: Cell, b: Cell) => a[0] === b[0] && a[1] === b[1];
 const cellKey = ([s, l]: Cell) => `${s},${l}`;
 
 /** WCAG thresholds, checked against the true ratio (shown rounded down). */
@@ -103,6 +113,21 @@ export function ContrastPicker({
   const [mode, setMode] = useState<Mode>("bg");
   const format = useFormatLevel();
   const shift = useShiftKey();
+  const columns = pickerColumns(levels);
+  /** White and black: one cell for every scale. */
+  const shared = (c: number) => columns[c]?.kind !== "level";
+  const sameCell = (a: Cell, b: Cell) =>
+    a[1] === b[1] && (shared(a[1]) || a[0] === b[0]);
+  /** The cell under a pointer on `el`: a shared cell's row is where it is. */
+  const cellOf = (el: HTMLElement, clientY: number): Cell | undefined => {
+    const key = el.dataset.cell;
+    if (!key) return undefined;
+    const [s, c] = key.split(",").map(Number);
+    if (!shared(c)) return [s, c];
+    const r = el.getBoundingClientRect();
+    const row = Math.floor(((clientY - r.top) / r.height) * scales.length);
+    return [clamp(row, 0, scales.length - 1), c];
+  };
   const effective = (shiftKey: boolean): Mode =>
     mode === "both" || !shiftKey ? mode : other(mode);
   const shownMode = effective(shift);
@@ -114,14 +139,16 @@ export function ContrastPicker({
   const focus: Cell = focusState
     ? [
         Math.min(focusState[0], scales.length - 1),
-        Math.min(focusState[1], levels.length - 1),
+        Math.min(focusState[1], columns.length - 1),
       ]
     : pair.bg;
   const gridRef = useRef<HTMLDivElement>(null);
   const focusCell = (cell: Cell) => {
     setFocus(cell);
     gridRef.current
-      ?.querySelector<HTMLElement>(`[data-cell="${cellKey(cell)}"]`)
+      ?.querySelector<HTMLElement>(
+        `[data-cell="${cellKey(shared(cell[1]) ? [0, cell[1]] : cell)}"]`,
+      )
       ?.focus();
   };
 
@@ -147,7 +174,9 @@ export function ContrastPicker({
   const [dragging, setDragging] = useState<Role | null>(null);
   const suppressClick = useRef(false);
 
-  const onPointerDown = (evt: PointerEvent<HTMLElement>, cell: Cell) => {
+  const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
+    const cell = cellOf(evt.currentTarget, evt.clientY);
+    if (!cell) return;
     const isBG = sameCell(pair.bg, cell);
     const isFG = sameCell(pair.fg, cell);
     if (evt.button !== 0 || (!isBG && !isFG)) return;
@@ -169,11 +198,10 @@ export function ContrastPicker({
     const target = document
       .elementFromPoint(evt.clientX, evt.clientY)
       ?.closest<HTMLElement>("[data-cell]");
-    const key = target?.dataset.cell;
-    if (!key || (key === cellKey(d.from) && !d.moved)) return;
+    const cell = target && cellOf(target, evt.clientY);
+    if (!cell || (cellKey(cell) === cellKey(d.from) && !d.moved)) return;
     d.moved = true;
     setDragging(d.role);
-    const cell = key.split(",").map(Number) as Cell;
     if (!d.both) {
       if (!sameCell(pair[d.role], cell)) setPair({ ...pair, [d.role]: cell });
       return;
@@ -187,7 +215,7 @@ export function ContrastPicker({
     const dl = clamp(
       cell[1] - d.from[1],
       -Math.min(bg[1], fg[1]),
-      levels.length - 1 - Math.max(bg[1], fg[1]),
+      columns.length - 1 - Math.max(bg[1], fg[1]),
     );
     const next: Pair = {
       bg: [bg[0] + ds, bg[1] + dl],
@@ -207,6 +235,13 @@ export function ContrastPicker({
 
   const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
     if (suppressClick.current) return;
+    // A shared cell's row is where it was clicked, or the focused row when
+    // clicked from the keyboard.
+    if (shared(cell[1]))
+      cell =
+        evt.detail > 0
+          ? (cellOf(evt.currentTarget, evt.clientY) ?? cell)
+          : [focus[0], cell[1]];
     // A pointer click carries its own modifier state; only a click from the
     // keyboard (detail 0: Enter/Space) relies on the tracked Shift.
     pick(cell, evt.detail > 0 ? evt.shiftKey : evt.shiftKey || shift);
@@ -225,12 +260,12 @@ export function ContrastPicker({
     evt.preventDefault();
     focusCell([
       clamp(s + move[0], 0, scales.length - 1),
-      clamp(l + move[1], 0, levels.length - 1),
+      clamp(l + move[1], 0, columns.length - 1),
     ]);
   };
 
-  const bg = scales[pair.bg[0]].swatches[pair.bg[1]];
-  const fg = scales[pair.fg[0]].swatches[pair.fg[1]];
+  const bg = swatchAt(scales, columns, pair.bg);
+  const fg = swatchAt(scales, columns, pair.fg);
   const ratio = swatchContrast(bg, fg);
 
   return (
@@ -244,18 +279,22 @@ export function ContrastPicker({
           dragging && "cursor-grabbing",
         )}
         style={{
-          gridTemplateColumns: `max-content repeat(${levels.length}, minmax(0, 1fr))`,
+          gridTemplateColumns: `max-content repeat(${columns.length}, minmax(0, 1fr))`,
         }}
       >
         <div role="row" className="contents">
           <div role="columnheader" />
-          {levels.map((level, l) => (
+          {columns.map((column, c) => (
             <div
-              key={l}
+              key={c}
               role="columnheader"
               className="pb-1 text-center font-mono text-xs text-zinc-500"
             >
-              {format(level)}
+              {column.kind === "level" ? (
+                format(column.level)
+              ) : (
+                <span className="sr-only">{column.kind}</span>
+              )}
             </div>
           ))}
         </div>
@@ -267,34 +306,51 @@ export function ContrastPicker({
             >
               {scale.name}
             </div>
-            {scale.swatches.map((swatch, l) => {
-              const cell: Cell = [s, l];
+            {columns.map((column, c) => {
+              // White and black: drawn once, in the first row, spanning all.
+              if (column.kind !== "level" && s > 0) return null;
+              const cell: Cell = [s, c];
               const isBG = sameCell(pair.bg, cell);
               const isFG = sameCell(pair.fg, cell);
+              const swatch = swatchAt(scales, columns, cell);
               return (
                 <button
-                  key={l}
+                  key={c}
                   type="button"
                   role="gridcell"
                   data-cell={cellKey(cell)}
+                  aria-rowspan={
+                    column.kind === "level" ? undefined : scales.length
+                  }
                   tabIndex={sameCell(focus, cell) ? 0 : -1}
                   aria-selected={isBG || isFG}
                   aria-label={
-                    `${scale.name} ${format(swatch.level)}` +
+                    cellName(scales, columns, cell, format) +
                     (isBG ? ", background" : "") +
                     (isFG ? ", text" : "")
                   }
                   className={clsx(
-                    "relative h-12 outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900",
+                    "relative outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900",
+                    column.kind === "level" && "h-12",
+                    column.kind === "white" &&
+                      "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",
                     isBG || isFG
                       ? clsx("touch-none", !dragging && "cursor-grab")
                       : !dragging && "cursor-pointer",
                   )}
-                  style={{ background: swatch.css }}
+                  style={{
+                    background: swatch.css,
+                    ...(column.kind !== "level" && {
+                      gridColumn: c + 2,
+                      gridRow: `2 / span ${scales.length}`,
+                    }),
+                  }}
                   onClick={(evt) => onClick(evt, cell)}
-                  onKeyDown={(evt) => onKeyDown(evt, cell)}
-                  onFocus={() => setFocus(cell)}
-                  onPointerDown={(evt) => onPointerDown(evt, cell)}
+                  onKeyDown={(evt) => onKeyDown(evt, focus)}
+                  onFocus={() => {
+                    if (!sameCell(focus, cell)) setFocus(cell);
+                  }}
+                  onPointerDown={onPointerDown}
                   onPointerMove={onPointerMove}
                   onPointerUp={onPointerUp}
                   onPointerCancel={onPointerUp}
@@ -325,7 +381,15 @@ export function ContrastPicker({
           Hold shift to swap between background and text.
         </p>
 
-        <Preview bg={bg} fg={fg} ratio={ratio} scales={scales} pair={pair} />
+        <Preview
+          bg={bg}
+          fg={fg}
+          ratio={ratio}
+          names={{
+            bg: cellName(scales, columns, pair.bg, format),
+            fg: cellName(scales, columns, pair.fg, format),
+          }}
+        />
 
         <dl className="grid grid-cols-3 border border-zinc-900 text-sm">
           {CHECKS.map((c, i) => {
@@ -356,30 +420,26 @@ function Preview({
   bg,
   fg,
   ratio,
-  scales,
-  pair,
+  names,
 }: {
   bg: Swatch;
   fg: Swatch;
   ratio: number;
-  scales: ScaleDataWithComputedData[];
-  pair: Pair;
+  names: { bg: string; fg: string };
 }) {
   const shown = useCountingNumber(ratio);
-  const format = useFormatLevel();
   return (
     <figure
       className="flex min-h-52 flex-col justify-between gap-6 p-6"
       style={{ background: bg.css, color: fg.css }}
     >
       <figcaption className="text-sm">
-        {scales[pair.fg[0]].name} {format(fg.level)} on{" "}
-        {scales[pair.bg[0]].name} {format(bg.level)}
+        {names.fg} on {names.bg}
       </figcaption>
       <p className="text-7xl font-semibold tabular-nums tracking-tight">
-        <span aria-hidden>{(Math.floor(shown * 100) / 100).toFixed(2)}:1</span>
+        <span aria-hidden>{floor2(shown).toFixed(2)}:1</span>
         <span className="sr-only" aria-live="polite">
-          Contrast {(Math.floor(ratio * 100) / 100).toFixed(2)} to 1
+          Contrast {floor2(ratio).toFixed(2)} to 1
         </span>
       </p>
     </figure>
