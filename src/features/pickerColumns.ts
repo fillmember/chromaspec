@@ -10,6 +10,7 @@ export type PickerColumn =
   | { kind: "level"; level: number; /** Index into `levels`. */ index: number }
   | { kind: "white" | "black" };
 
+/** Written out by hand: add any new `Swatch` field here too. */
 const pure = (l: 0 | 1): Swatch => {
   const oklch = { mode: "oklch" as const, l, c: 0, h: 0 };
   return {
@@ -55,6 +56,12 @@ export const cellName = (
   return column.kind === "level"
     ? `${scales[s].name} ${format(column.level)}`
     : column.kind;
+};
+
+/** The level index of column `c`; -1 for white and black. */
+export const levelIndexOfColumn = (columns: PickerColumn[], c: number) => {
+  const column = columns[c];
+  return column.kind === "level" ? column.index : -1;
 };
 
 /** The column of `levels[index]`. */

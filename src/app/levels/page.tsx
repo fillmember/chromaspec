@@ -11,6 +11,7 @@ import { LevelGraph } from "@/components/LevelGraph";
 import { RadioGroup } from "@/components/RadioGroup";
 import {
   distributeEvenly,
+  parseLevel,
   scaleNeededFor,
   snapOptions,
 } from "@/features/levels";
@@ -25,7 +26,10 @@ const atomSnapping = atomWithStorage<number>(
   0,
   validatedJSONStorage(
     (x): x is number =>
-      typeof x === "number" && Number.isInteger(x) && x >= 0 && x <= 4,
+      typeof x === "number" &&
+      Number.isInteger(x) &&
+      x >= 0 &&
+      x < snapOptions(100).length,
   ),
   { getOnInit: true },
 );
@@ -36,8 +40,7 @@ export default function PageLevels() {
   const needs1000 = scaleNeededFor(levels, 100) === 1000;
   const [snapping, setSnapping] = useAtom(atomSnapping);
   const snapChoices = snapOptions(levelScale);
-  // Stored levels are 0–100 whatever the scale writes them as.
-  const snap = (snapChoices[snapping] ?? 0) / (levelScale / 100);
+  const snap = parseLevel(snapChoices[snapping] ?? 0, levelScale);
   // Levels are unique, so a level's value identifies it. Values that are no
   // longer levels drop out here.
   const [rawSelected, setSelected] = useState<Set<number>>(new Set());
@@ -56,9 +59,14 @@ export default function PageLevels() {
   const remove = (level: number) => {
     if (levels.length > 1) setLevels(levels.filter((l) => l !== level));
   };
-  // Backspace or Delete removes the selected levels, keeping at least one.
+  // Escape clears the selection. Backspace or Delete removes the selected
+  // levels, keeping at least one.
   useEffect(() => {
     const onKey = (evt: KeyboardEvent) => {
+      if (evt.key === "Escape") {
+        if (selected.size > 0) setSelected(new Set());
+        return;
+      }
       if (evt.key !== "Backspace" && evt.key !== "Delete") return;
       const target = evt.target as HTMLElement;
       if (target.closest("input, textarea, select, [contenteditable]")) return;

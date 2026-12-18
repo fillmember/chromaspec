@@ -28,13 +28,15 @@ export function useLevelInput({
   /** After the typed level is applied (or unchanged) with Enter or blur. */
   onDone?: () => void;
 }) {
-  const original = String(formatLevel(level, scale));
-  const [text, setText] = useState(original);
+  // Only what's being typed is state, so the shown number follows the level
+  // and the scale when nothing is being typed.
+  const [draft, setDraft] = useState<string>();
+  const text = draft ?? String(formatLevel(level, scale));
   const [error, setError] = useState<string>();
   const skipBlur = useRef(false);
 
   const revert = () => {
-    setText(original);
+    setDraft(undefined);
     setError(undefined);
   };
 
@@ -58,6 +60,7 @@ export function useLevelInput({
       }
       onMove(level, next);
     }
+    setDraft(undefined);
     onDone?.();
     return true;
   };
@@ -87,7 +90,7 @@ export function useLevelInput({
       invalid: !!error,
       title: error,
       onChange: (evt: { target: { value: string } }) => {
-        setText(evt.target.value);
+        setDraft(evt.target.value);
         setError(undefined);
       },
       onKeyDown,

@@ -6,6 +6,7 @@ import * as icons from "lucide-react";
 import {
   CSSProperties,
   PointerEvent,
+  ReactElement,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -16,7 +17,6 @@ import {
   dragBounds,
   formatLevel,
   levelStep,
-  lightnessOfLevel,
   roundLevel,
   snapTo,
   snapWithin,
@@ -24,6 +24,7 @@ import {
   type LevelScale,
 } from "@/features/levels";
 
+import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
 /** Room inside the axes, so dots and labels at the ends aren't cut off. */
@@ -36,6 +37,8 @@ const LABEL_CHAR = 7.2;
 const LABEL_H = 16;
 /** Size of the plus icon, px. */
 const PLUS = 16;
+/** Half the gap in the cursor line around the plus, px. */
+const PLUS_GAP = 11;
 /** A pointer that moves further than this (px) drags instead of clicking. */
 const CLICK_SLOP = 4;
 
@@ -80,8 +83,6 @@ interface Box {
   x1: number;
   y1: number;
 }
-
-const fixed3 = (n: number) => n.toFixed(3);
 
 /**
  * Levels drawn as lollipops at (level, luminance Y). Click empty space to add
@@ -193,14 +194,17 @@ export function LevelGraph({
     const onKey = (evt: globalThis.KeyboardEvent) => {
       if (evt.key !== "Escape") return;
       if (drag?.moved) {
+        // Cancels the drag only. Listening in the capture phase runs this
+        // before the page's handler, which would clear the selection.
+        evt.stopPropagation();
         justDragged.current = true;
         setDrag(undefined);
-      } else if (selected.size > 0) setSelected(new Set());
+      }
       setCursor(undefined);
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [drag, selected, setSelected]);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, [drag]);
 
   /* Dots: drag sideways, click for the popover, Shift/⌘-click to select. */
 
@@ -359,12 +363,8 @@ export function LevelGraph({
   const showCursor =
     cursor !== undefined && !drag && !box && !levels.includes(cursor);
   /** The plus sits on the curve, but stays 2px clear of the X axis. */
-  const plusY =
-    cursor === undefined
-      ? 0
-      : Math.min(yOf(yForLevel(cursor)), h - PLUS / 2 - 2);
-  /** Half the gap in the cursor line around the plus, px. */
-  const PLUS_GAP = 11;
+  const plusY = (level: number) =>
+    Math.min(yOf(yForLevel(level)), h - PLUS / 2 - 2);
 
   return (
     <figure className="pb-6 pt-6" data-keeps-selection>
@@ -410,7 +410,6 @@ export function LevelGraph({
               <span
                 key={level}
                 aria-hidden
-                data-axis-value
                 className="absolute top-full mt-1.5 -translate-x-1/2 font-mono text-[10px] leading-none text-zinc-500"
                 style={{ left: xOf(level) }}
               >
@@ -458,7 +457,7 @@ export function LevelGraph({
               />
               {showCursor && (
                 <path
-                  d={`M${xOf(cursor)},${yOf(1)}V${plusY - PLUS_GAP}${plusY + PLUS_GAP < yOf(0) ? `M${xOf(cursor)},${plusY + PLUS_GAP}V${yOf(0)}` : ""}`}
+                  d={`M${xOf(cursor)},${yOf(1)}V${plusY(cursor) - PLUS_GAP}${plusY(cursor) + PLUS_GAP < h ? `M${xOf(cursor)},${plusY(cursor) + PLUS_GAP}V${h}` : ""}`}
                   className="stroke-zinc-300"
                 />
               )}
@@ -482,7 +481,7 @@ export function LevelGraph({
                 type="button"
                 data-graph-control
                 className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
-                style={{ left: xOf(cursor), top: plusY }}
+                style={{ left: xOf(cursor), top: plusY(cursor) }}
                 aria-label={`Add level ${formatLevel(cursor, scale)}`}
                 title={`Add level ${formatLevel(cursor, scale)}`}
                 onClick={() => {
@@ -498,15 +497,22 @@ export function LevelGraph({
               <LevelDot
                 key={i}
                 level={level}
+                label={formatLevel(level, scale)}
                 x={points[i].x}
                 y={points[i].y}
                 hit={hits[i]}
                 raised={raised[i]}
                 selected={selected.has(levels[i])}
-                levels={levels}
-                scale={scale}
-                onMove={onMove}
-                onDelete={onDelete}
+                form={(close) => (
+                  <LevelForm
+                    level={level}
+                    levels={levels}
+                    scale={scale}
+                    onMove={onMove}
+                    onDelete={onDelete}
+                    close={close}
+                  />
+                )}
                 onPointerDown={onDotPointerDown(i)}
                 onPointerMove={onDotPointerMove}
                 onPointerUp={onDotPointerUp}
@@ -535,19 +541,18 @@ export function LevelGraph({
 
 function LevelDot({
   level,
+  label,
   x,
   y,
   hit,
   raised,
   selected,
-  levels,
-  scale,
-  onMove,
-  onDelete,
+  form,
   onClickCapture,
   ...pointer
 }: {
   level: number;
+  label: number;
   x: number;
   y: number;
   /** Side of the square hit area, px. */
@@ -555,17 +560,14 @@ function LevelDot({
   /** Draw the label higher, clear of a neighbour's. */
   raised: boolean;
   selected: boolean;
-  levels: number[];
-  scale: LevelScale;
-  onMove: (from: number, to: number) => void;
-  onDelete: (level: number) => void;
+  /** The popover's content. */
+  form: (close: () => void) => ReactElement;
   onPointerDown: (evt: PointerEvent) => void;
   onPointerMove: (evt: PointerEvent) => void;
   onPointerUp: () => void;
   onPointerCancel: () => void;
   onClickCapture: (evt: React.MouseEvent) => void;
 }) {
-  const label = formatLevel(level, scale);
   return (
     <Popover data-level-dot className="absolute" style={{ left: x, top: y }}>
       {({ open }) => (
@@ -606,16 +608,7 @@ function LevelDot({
             transition
             className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-[closed]:scale-95 data-[closed]:opacity-0"
           >
-            {({ close }) => (
-              <LevelForm
-                level={level}
-                levels={levels}
-                scale={scale}
-                onMove={onMove}
-                onDelete={onDelete}
-                close={close}
-              />
-            )}
+            {({ close }) => form(close)}
           </PopoverPanel>
         </>
       )}
@@ -661,12 +654,11 @@ function LevelForm({
           {error}
         </p>
       )}
-      <dl className="grid grid-cols-[1fr_auto] gap-x-2 gap-y-1 font-mono text-xs tabular-nums">
-        <dt className="font-sans text-zinc-600">Y</dt>
-        <dd>{fixed3(yForLevel(level))}</dd>
-        <dt className="font-sans text-zinc-600">L (gray)</dt>
-        <dd>{fixed3(lightnessOfLevel(level))}</dd>
-      </dl>
+      <LevelStats
+        level={level}
+        className="gap-y-1"
+        labelClassName="text-zinc-600"
+      />
       <div className="flex justify-end">
         <button
           type="button"

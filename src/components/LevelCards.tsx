@@ -11,11 +11,11 @@ import {
   lightnessOfLevel,
   newLevelAfter,
   newLevelBefore,
-  yForLevel,
   type LevelScale,
 } from "@/features/levels";
 
 import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "./ActionMenu";
+import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
 const clsCard = "relative w-32 rounded-lg";
@@ -39,10 +39,10 @@ export function LevelCards({
   onMove: (from: number, to: number) => void;
   onDelete: (level: number) => void;
 }) {
-  if (levels.length === 0)
-    return <PlusCard level={0} scale={scale} onAdd={onAdd} />;
-  const first = newLevelBefore(levels, 0, scale);
-  const last = newLevelAfter(levels, levels.length - 1, scale);
+  const before = levels.map((_, i) => newLevelBefore(levels, i, scale));
+  const after = levels.map((_, i) => newLevelAfter(levels, i, scale));
+  const first = before[0];
+  const last = after[levels.length - 1];
   return (
     <ul className="flex flex-wrap gap-2">
       {first !== undefined && (
@@ -51,8 +51,6 @@ export function LevelCards({
         </li>
       )}
       {levels.map((level, i) => {
-        const before = newLevelBefore(levels, i, scale);
-        const after = newLevelAfter(levels, i, scale);
         const label = formatLevel(level, scale);
         const l = lightnessOfLevel(level);
         return (
@@ -75,14 +73,14 @@ export function LevelCards({
                 buttonClassName="opacity-70 hover:bg-zinc-500/20 hover:opacity-100 data-[open]:bg-zinc-500/20"
               >
                 <ActionMenuItem
-                  disabled={before === undefined}
-                  onClick={() => before !== undefined && onAdd(before)}
+                  disabled={before[i] === undefined}
+                  onClick={() => before[i] !== undefined && onAdd(before[i])}
                 >
                   <icons.BetweenVerticalStart /> New level before level {label}
                 </ActionMenuItem>
                 <ActionMenuItem
-                  disabled={after === undefined}
-                  onClick={() => after !== undefined && onAdd(after)}
+                  disabled={after[i] === undefined}
+                  onClick={() => after[i] !== undefined && onAdd(after[i])}
                 >
                   <icons.BetweenVerticalEnd /> New level after level {label}
                 </ActionMenuItem>
@@ -102,12 +100,11 @@ export function LevelCards({
               scale={scale}
               onMove={onMove}
             />
-            <dl className="mt-2 grid grid-cols-[1fr_auto] gap-x-2 font-mono text-xs tabular-nums">
-              <dt className="font-sans opacity-70">Y</dt>
-              <dd>{yForLevel(level).toFixed(3)}</dd>
-              <dt className="font-sans opacity-70">L (gray)</dt>
-              <dd>{l.toFixed(3)}</dd>
-            </dl>
+            <LevelStats
+              level={level}
+              className="mt-2"
+              labelClassName="opacity-70"
+            />
           </li>
         );
       })}

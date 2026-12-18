@@ -15,6 +15,7 @@ import {
 import { LevelContrastTable } from "@/components/LevelContrastTable";
 import {
   columnOfLevel,
+  levelIndexOfColumn,
   pickerColumns,
   swatchAt,
 } from "@/features/pickerColumns";
@@ -49,11 +50,6 @@ export default function PageCombinations() {
     clamp(c, 0, columns.length - 1),
   ];
   const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
-  /** The level index of a column; -1 for white and black. */
-  const levelIndex = (c: number) => {
-    const column = columns[c];
-    return column.kind === "level" ? column.index : -1;
-  };
 
   return (
     <div className="my-8 space-y-12">
@@ -66,7 +62,10 @@ export default function PageCombinations() {
       <LevelContrastTable
         scales={scales}
         levels={levels}
-        selected={[levelIndex(pair.bg[1]), levelIndex(pair.fg[1])]}
+        selected={[
+          levelIndexOfColumn(columns, pair.bg[1]),
+          levelIndexOfColumn(columns, pair.fg[1]),
+        ]}
         selectedColors={{
           bg: swatchAt(scales, columns, pair.bg).css,
           fg: swatchAt(scales, columns, pair.fg).css,

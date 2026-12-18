@@ -25,7 +25,7 @@ import { RadioGroup, RadioOption } from "./RadioGroup";
  * In the white and black columns the scale index only says which row the
  * pointer was on.
  */
-export type Cell = [scale: number, level: number];
+export type Cell = [scale: number, column: number];
 export interface Pair {
   bg: Cell;
   fg: Cell;
@@ -94,7 +94,8 @@ function useShiftKey() {
 }
 
 /**
- * Pick a background and a text colour from every scale × level and read
+ * Pick a background and a text colour from every scale × level (plus white
+ * and black when the levels stop short of them) and read
  * their contrast. A click sets the active role; Shift sets the other one;
  * "Both" moves both to the clicked scale and keeps their levels. The two
  * markers can also be dragged straight to another swatch.
@@ -247,7 +248,9 @@ export function ContrastPicker({
     pick(cell, evt.detail > 0 ? evt.shiftKey : evt.shiftKey || shift);
   };
 
-  const onKeyDown = (evt: KeyboardEvent<HTMLElement>, [s, l]: Cell) => {
+  /** Arrow keys move the focus, from the focused cell. */
+  const onKeyDown = (evt: KeyboardEvent<HTMLElement>) => {
+    const [s, l] = focus;
     const move = (
       {
         ArrowUp: [-1, 0],
@@ -346,7 +349,7 @@ export function ContrastPicker({
                     }),
                   }}
                   onClick={(evt) => onClick(evt, cell)}
-                  onKeyDown={(evt) => onKeyDown(evt, focus)}
+                  onKeyDown={onKeyDown}
                   onFocus={() => {
                     if (!sameCell(focus, cell)) setFocus(cell);
                   }}
