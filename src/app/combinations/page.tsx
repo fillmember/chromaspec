@@ -21,8 +21,9 @@ import {
 } from "@/features/pickerColumns";
 import { validatedJSONStorage } from "@/utils/storage";
 
+// v2: cells became columns, with white and black columns at the ends.
 const atomPair = atomWithStorage<Pair>(
-  "chromaspec-contrast-pair",
+  "chromaspec-contrast-pair-v2",
   { bg: [0, 1], fg: [0, 10] },
   validatedJSONStorage(isPair),
   { getOnInit: true },
