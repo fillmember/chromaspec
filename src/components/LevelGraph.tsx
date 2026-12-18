@@ -26,11 +26,8 @@ import {
 
 import { useLevelInput } from "./useLevelInput";
 
-/**
- * Room inside the axes. Level 0 sits on the Y axis; the right and top leave
- * room for the last dot and the labels above the dots.
- */
-const PAD = { left: 0, right: 16, top: 28 };
+/** Room inside the axes, so dots and labels at the ends aren't cut off. */
+const PAD = { left: 16, right: 16, top: 28 };
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const TARGET = 24;
 const DOT = 8;
