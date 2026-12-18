@@ -107,6 +107,17 @@ export function LevelGraph({
   const press = useRef<Press>();
   /** Swallow the click that ends a drag, so it doesn't open the popover. */
   const justDragged = useRef(false);
+  /** A level just added with the plus, whose popover opens once it's drawn. */
+  const openWhenAdded = useRef<number>();
+  useEffect(() => {
+    const level = openWhenAdded.current;
+    if (level === undefined || !levels.includes(level)) return;
+    openWhenAdded.current = undefined;
+    justDragged.current = false;
+    frameRef.current
+      ?.querySelector<HTMLButtonElement>(`[data-level="${level}"]`)
+      ?.click();
+  }, [levels]);
 
   const { w, h } = size;
   const x0 = PAD.left;
@@ -223,7 +234,12 @@ export function LevelGraph({
 
   /* Empty space: click to add, drag a box to select. */
 
+  // React passes events from portals (a dot's popover) up to the frame too.
+  const fromFrame = (evt: PointerEvent<HTMLDivElement>) =>
+    evt.currentTarget.contains(evt.target as Node);
+
   const onFramePointerDown = (evt: PointerEvent<HTMLDivElement>) => {
+    if (!fromFrame(evt)) return;
     if (evt.button !== 0) return;
     if (isOn(evt, "[data-level-dot],[data-graph-control]")) return;
     const { x, y } = local(evt);
@@ -240,6 +256,7 @@ export function LevelGraph({
     };
   };
   const onFramePointerMove = (evt: PointerEvent<HTMLDivElement>) => {
+    if (!fromFrame(evt)) return;
     const p = press.current;
     const { x, y } = local(evt);
     if (p) {
@@ -271,6 +288,7 @@ export function LevelGraph({
     else setCursor(freeLevelAt(x));
   };
   const onFramePointerUp = (evt: PointerEvent<HTMLDivElement>) => {
+    if (!fromFrame(evt)) return;
     const p = press.current;
     press.current = undefined;
     if (!p) return;
@@ -306,6 +324,11 @@ export function LevelGraph({
     .join("");
   const showCursor =
     cursor !== undefined && !drag && !box && !levels.includes(cursor);
+  /** The plus sits on the curve, but no lower than Y = 0.25. */
+  const plusY =
+    cursor === undefined ? 0 : yOf(Math.max(yForLevel(cursor), 0.25));
+  /** Half the gap in the cursor line around the plus, px. */
+  const PLUS_GAP = 11;
 
   return (
     <figure className="pb-6 pl-6 pt-6">
@@ -366,11 +389,8 @@ export function LevelGraph({
                 className="stroke-zinc-400"
               />
               {showCursor && (
-                <line
-                  x1={xOf(cursor)}
-                  x2={xOf(cursor)}
-                  y1={yOf(0)}
-                  y2={yOf(1)}
+                <path
+                  d={`M${xOf(cursor)},${yOf(1)}V${plusY - PLUS_GAP}M${xOf(cursor)},${plusY + PLUS_GAP}V${yOf(0)}`}
                   className="stroke-zinc-300"
                 />
               )}
@@ -393,11 +413,12 @@ export function LevelGraph({
               <button
                 type="button"
                 data-graph-control
-                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-400 hover:text-zinc-900"
-                style={{ left: xOf(cursor), top: yOf(1) - 14 }}
+                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
+                style={{ left: xOf(cursor), top: plusY }}
                 aria-label={`Add level ${formatLevel(cursor, scale)}`}
                 title={`Add level ${formatLevel(cursor, scale)}`}
                 onClick={() => {
+                  openWhenAdded.current = cursor;
                   onAdd(cursor);
                   setCursor(undefined);
                 }}
@@ -489,6 +510,7 @@ function LevelDot({
               )}
               style={{ "--hit": `${hit}px` } as CSSProperties}
               aria-label={`Level ${label}${selected ? ", selected" : ""}`}
+              data-level={level}
               {...pointer}
             >
               <span
