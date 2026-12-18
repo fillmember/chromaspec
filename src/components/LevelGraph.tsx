@@ -114,16 +114,21 @@ export function LevelGraph({
   const press = useRef<Press>();
   /** Swallow the click that ends a drag, so it doesn't open the popover. */
   const justDragged = useRef(false);
-  /** A level just added with the plus, whose popover opens once it's drawn. */
+  /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
   useEffect(() => {
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
     openWhenAdded.current = undefined;
     justDragged.current = false;
-    frameRef.current
-      ?.querySelector<HTMLButtonElement>(`[data-level="${level}"]`)
-      ?.click();
+    // After the click that added it has finished, or the popover would take
+    // that click as one outside it and close.
+    const timer = setTimeout(() =>
+      frameRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-level="${level}"]`)
+        ?.click(),
+    );
+    return () => clearTimeout(timer);
   }, [levels]);
 
   const { w, h } = size;
@@ -325,6 +330,7 @@ export function LevelGraph({
     const level = freeLevelAt(local(evt).x);
     if (level === undefined) return;
     if (p.pointerType === "mouse") {
+      openWhenAdded.current = level;
       onAdd(level);
       setCursor(undefined);
     } else {
@@ -531,7 +537,10 @@ function LevelDot({
           >
             <PopoverButton
               className={clsx(
-                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2",
+                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
+                open
+                  ? "ring-2 ring-blue-500"
+                  : "hover:ring-2 hover:ring-blue-500/30",
                 "before:absolute before:left-1/2 before:top-1/2 before:size-[var(--hit)] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
                 selected ? "bg-blue-500" : "bg-zinc-900",
               )}
@@ -542,7 +551,8 @@ function LevelDot({
             >
               <span
                 className={clsx(
-                  "pointer-events-none absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
+                  // Part of the dot: hovering, dragging and clicking it work too.
+                  "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
                   raised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-zinc-900",
                 )}
