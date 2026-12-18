@@ -15,6 +15,7 @@ import {
   lightnessOfLevel,
   parseLevel,
   scaleNeededFor,
+  yForLevel,
 } from "@/features/levels";
 import { deleteItemAtIndex } from "@/utils/array";
 
@@ -90,7 +91,8 @@ const Level = (props: { index: number; level: number }) => {
   const [levels, setLevels] = useAtom(atomLevels);
   const levelScale = useAtomValue(atomLevelScale);
   const lightness = lightnessOfLevel(level);
-  const luminance = round(lightness * 100, 3);
+  const y = yForLevel(level);
+  const luminance = round(y * 100, 2);
   return (
     <tr>
       <td>

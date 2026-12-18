@@ -2,13 +2,17 @@ import * as culori from "culori";
 import { atom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import * as jsoncrush from "jsoncrush";
-import _ from "lodash";
+import { keyBy, mapValues, maxBy, zipObject } from "lodash";
 import * as purify from "purify-ts";
 
-import { chromaAt, levelPosition, type ChromaMode } from "@/atoms/chromaCurve";
+import {
+  chromaAt,
+  levelPosition,
+  lightnessAtLevel,
+  type ChromaMode,
+} from "@/atoms/chromaCurve";
 import {
   formatLevel,
-  lightnessOfLevel,
   parseLevel,
   scaleNeededFor,
   type LevelScale,
@@ -177,8 +181,6 @@ export interface Swatch {
   requestedChroma: number;
   hex: string;
   css: string;
-  /** WCAG relative luminance of the sRGB (hex) colour. */
-  luminance: number;
 }
 
 /**
@@ -194,6 +196,7 @@ export const swatchContrast = (a: Swatch, b: Swatch) =>
 
 export interface ScaleDataWithComputedData extends ScaleData {
   swatches: Swatch[];
+  peakSwatch?: Swatch;
 }
 
 const computeSwatch = (
@@ -202,7 +205,10 @@ const computeSwatch = (
   hue: number,
   chroma: ScaleData["chroma"],
 ): Swatch => {
-  const l = lightnessOfLevel(level);
+  // Every colour at a level has the same luminance, so find the lightness
+  // that gives this hue and chroma the level's luminance. Measured on the
+  // sRGB colour as shipped in `hex`, after clamping.
+  const l = lightnessAtLevel(chroma, level, hue);
   const requestedChroma = chromaAt(chroma, t, l, hue);
   const requested: culori.Oklch = {
     mode: "oklch",
@@ -223,7 +229,6 @@ const computeSwatch = (
     requestedChroma,
     hex: culori.formatHex(srgb),
     css: culori.formatCss(oklch),
-    luminance: _.round(culori.wcagLuminance(srgb), 2),
   };
 };
 
@@ -231,18 +236,40 @@ const computeSwatch = (
 export const computeScale = (
   { name, hue, chroma }: ScaleData,
   levels: number[],
-): ScaleDataWithComputedData => ({
-  name,
-  hue,
-  chroma,
-  swatches: levels.map((level) =>
+): ScaleDataWithComputedData => {
+  const swatches = levels.map((level) =>
     computeSwatch(level, levelPosition(level), hue, chroma),
-  ),
-});
+  );
+  return {
+    name,
+    hue,
+    chroma,
+    swatches,
+    peakSwatch: maxBy(swatches, "oklch.c"),
+  };
+};
+
+/**
+ * Solving each swatch's lightness is the costly part of computing colours, and
+ * an edit replaces one scale and keeps the others as the same objects, so
+ * scales already computed at these levels are reused.
+ */
+const computed = new WeakMap<
+  ScaleData,
+  { levels: number[]; result: ScaleDataWithComputedData }
+>();
+
+const computeScaleCached = (scale: ScaleData, levels: number[]) => {
+  const hit = computed.get(scale);
+  if (hit && hit.levels === levels) return hit.result;
+  const result = computeScale(scale, levels);
+  computed.set(scale, { levels, result });
+  return result;
+};
 
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
-  return get(atomUserData).map((scale) => computeScale(scale, levels));
+  return get(atomUserData).map((scale) => computeScaleCached(scale, levels));
 });
 
 /* - - - - */
@@ -267,8 +294,8 @@ export const atomTailwindConfig = atom<string>((get) => {
   const scales = get(allColors);
   const levelScale = get(atomLevelScale);
   return JSON.stringify(
-    _.mapValues(_.keyBy(scales, "name"), (scale) =>
-      _.zipObject(
+    mapValues(keyBy(scales, "name"), (scale) =>
+      zipObject(
         scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map((swatch) => swatch.hex),
       ),
@@ -282,8 +309,8 @@ export const atomJSONDesignTokens = atom<string>((get) => {
   const scales = get(allColors);
   const levelScale = get(atomLevelScale);
   return JSON.stringify(
-    _.mapValues(_.keyBy(scales, "name"), (scale) =>
-      _.zipObject(
+    mapValues(keyBy(scales, "name"), (scale) =>
+      zipObject(
         scale.swatches.map((swatch) => formatLevel(swatch.level, levelScale)),
         scale.swatches.map(({ oklch, css, hex }) => ({
           lightness: oklch.l,

@@ -65,16 +65,19 @@ export default function PageInfo() {
       <h3>Levels</h3>
       <p>
         Levels defines the steps in the color scales. In Chromaspec, level
-        ranges from 0 to 100, or 0 to 1000 (switch on the Levels page), and
-        calculates lightness with the following formula on the 0 to 100 scale:
+        ranges from 0 to 100, or 0 to 1000 (switch on the Levels page). Every
+        color at a level has the same WCAG relative luminance, whatever its hue
+        or chroma, so the contrast between two levels is the same for any two
+        scales. Contrast follows the gap between levels:
       </p>
       <pre>
-        <code>lightness = 100 - level</code>
+        <code>contrast = 21 ^ (gap / 100)</code>
       </pre>
       <p>
-        level 0 will have 100% lightness and results in white (
-        <code>#FFFFFF</code>), while level 100 will result in pitch black (
-        <code>#000000</code>)
+        so levels 50 apart always reach 4.5:1 (AA). Level 0 is white (
+        <code>#FFFFFF</code>), while level 100 is pitch black (
+        <code>#000000</code>). OKLCH lightness therefore differs a little from
+        hue to hue at one level.
       </p>
       <h3>Palette</h3>
       <p>
@@ -84,10 +87,10 @@ export default function PageInfo() {
       </p>
       <h3>Scales</h3>
       <p>
-        Scales is the view where the color steps are laid out with details. Tip:
-        To make each scale to have roughly the same accessible color pairs, try
-        to fine tune the chroma curves and aim for similar WCAG Relative
-        Luminance values for the same step across the scales.
+        Scales is the view where the color steps are laid out with details.
+        Every scale has the same WCAG relative luminance at the same level, so
+        the chroma curves change how colorful a scale is without changing its
+        contrast.
       </p>
       <h3>Combinations</h3>
       <p>

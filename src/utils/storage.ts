@@ -1,5 +1,5 @@
 import { createJSONStorage } from "jotai/utils";
-import _ from "lodash";
+import { debounce } from "lodash";
 import * as purify from "purify-ts";
 
 /*
@@ -18,7 +18,7 @@ const updateHistory = (params: URLSearchParams) => {
 /** Writes waiting for the next flush, so one key can't drop another's. */
 const pending = new Map<string, string>();
 
-const flush = _.debounce(() => {
+const flush = debounce(() => {
   const params = new URLSearchParams(window.location.search);
   pending.forEach((value, key) => params.set(key, value));
   pending.clear();

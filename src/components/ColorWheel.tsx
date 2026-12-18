@@ -4,8 +4,8 @@ import { KeyboardEvent, PointerEvent, useMemo, useRef, useState } from "react";
 
 import {
   gamutShare,
-  lightnessAt,
   peakColor,
+  peakLightness,
   swatchGamutShare,
 } from "@/atoms/chromaCurve";
 import { ScaleDataWithComputedData } from "@/atoms/userdata";
@@ -85,7 +85,9 @@ export function ColorWheel({
   };
 
   const selectedScale = scales[selected];
-  const outlineL = round(lightnessAt(selectedScale?.chroma.peak ?? 0.5), 2);
+  const outlineL = selectedScale
+    ? round(peakLightness(selectedScale.chroma, selectedScale.hue), 2)
+    : 0.5;
   const srgbPath = useMemo(() => srgbOutline(outlineL), [outlineL]);
 
   const anchor = selectedScale?.hue ?? 0;

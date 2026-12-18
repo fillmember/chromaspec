@@ -76,7 +76,8 @@ export function RowScale(
           <FieldName
             className={clsx(clsHeaderField, "min-w-0 flex-grow")}
             labelClassName="sr-only"
-            {...props}
+            scale={scale}
+            updateScale={updateScale}
           />
           <ScaleMenu {...props} />
         </div>
@@ -311,7 +312,7 @@ function ChromaSparkline({
 
 function ChromaPopover(props: IRowScale) {
   const { scale } = props;
-  const peak = Math.max(...scale.swatches.map((s) => s.oklch.c), 0);
+  const peak = scale.peakSwatch?.oklch.c ?? 0;
   return (
     <Popover>
       <PopoverButton

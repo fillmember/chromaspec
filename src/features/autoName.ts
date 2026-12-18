@@ -75,23 +75,18 @@ const closest = <G extends ReferenceColor["group"]>(
     )
     .reduce((best, ref) => (distance(ref) < distance(best) ? ref : best));
 
-/**
- * A name for a scale, from its hue and the lightness and chroma of its
- * most saturated swatch (see `shownPeak`), so the result means the same in
- * every chroma mode.
- */
-export const autoName = (hue: number, peak: { l: number; c: number }) => {
-  if (peak.c < NEUTRAL_BELOW) {
-    if (peak.c < GRAY_BELOW) return "gray";
+/** Get a name by a given color */
+export const autoName = (l: number, c: number, hue: number) => {
+  if (c < NEUTRAL_BELOW) {
+    if (c < GRAY_BELOW) return "gray";
     return closest("neutral", (ref) => hueDistance(hue, ref.h)).name;
   }
-  if (peak.c < MUTED_BELOW) {
+  if (c < MUTED_BELOW) {
     const muted = closest("muted", (ref) => hueDistance(hue, ref.h));
     if (hueDistance(hue, muted.h) <= MUTED_HUE_RANGE) return muted.name;
   }
   return closest(
     "vivid",
-    (ref) =>
-      hueDistance(hue, ref.h) + LIGHTNESS_WEIGHT * Math.abs(peak.l - ref.l),
+    (ref) => hueDistance(hue, ref.h) + LIGHTNESS_WEIGHT * Math.abs(l - ref.l),
   ).name;
 };

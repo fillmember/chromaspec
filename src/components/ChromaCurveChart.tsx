@@ -14,7 +14,7 @@ import {
   chromaModeOf,
   chromaUnitAt,
   levelPosition,
-  lightnessAt,
+  lightnessAtLevel,
   multiplierMax,
   multiplierStep,
   requestedPeakChroma,
@@ -86,7 +86,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState(false);
 
-  // x: curve position t. Level n sits at n / 100, so the x axis is lightness.
+  // x: curve position t. Level n sits at n / 100.
   const mode = chromaModeOf(chroma);
   const tMin = 0;
   const tMax = 1;
@@ -95,18 +95,29 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const tFromX = (px: number) =>
     tMin + ((px - M.left) / PLOT_W) * (tMax - tMin);
 
-  const unitAt = (t: number) =>
-    chromaUnitAt(mode, lightnessAt(clamp(t, tMin, tMax)), hue);
+  const lightnessAt = (t: number) =>
+    lightnessAtLevel(chroma, clamp(t, tMin, tMax) * 100, hue);
+  const unitAt = (t: number) => chromaUnitAt(mode, lightnessAt(t), hue);
   const mMax = multiplierMax(mode);
   const mStep = multiplierStep(mode);
   const roundM = (m: number) => round(Math.round(m / mStep) * mStep, 3);
 
-  const curve = useMemo(() => {
-    const steps = 120;
-    return Array.from({ length: steps + 1 }, (_, s) => {
+  // Each x is a level position; the colour there sits at that level's
+  // lightness, so the curve and the gamut limits are read at it. That depends
+  // on the whole curve, not just the hue.
+  const { curve, limits } = useMemo(() => {
+    const steps = 90;
+    const curve: [number, number][] = [];
+    const p3: [number, number][] = [];
+    const srgb: [number, number][] = [];
+    for (let s = 0; s <= steps; s++) {
       const t = tMin + (s / steps) * (tMax - tMin);
-      return [t, chromaAt(chroma, t, lightnessAt(t), hue)] as [number, number];
-    });
+      const l = lightnessAtLevel(chroma, t * 100, hue);
+      curve.push([t, chromaAt(chroma, t, l, hue)]);
+      p3.push([t, maxChroma(l, hue, "p3")]);
+      srgb.push([t, maxChroma(l, hue, "rgb")]);
+    }
+    return { curve, limits: { p3, srgb } };
   }, [chroma, hue]);
 
   // y: chroma. The scale grows to fit tall curves, but is frozen while
@@ -119,20 +130,6 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const cMax = frozenMax.current;
   const y = (c: number) => M.top + (1 - c / cMax) * PLOT_H;
   const cFromY = (py: number) => (1 - (py - M.top) / PLOT_H) * cMax;
-
-  // Gamut limits only depend on the hue now that x is lightness.
-  const limits = useMemo(() => {
-    const steps = 160;
-    const p3: [number, number][] = [];
-    const srgb: [number, number][] = [];
-    for (let s = 0; s <= steps; s++) {
-      const t = tMin + (s / steps) * (tMax - tMin);
-      const l = lightnessAt(t);
-      p3.push([t, maxChroma(l, hue, "p3")]);
-      srgb.push([t, maxChroma(l, hue, "rgb")]);
-    }
-    return { p3, srgb };
-  }, [hue]);
 
   const plot = (pts: [number, number][]) =>
     pts.map(([t, c]) => [x(t), y(c)] as [number, number]);

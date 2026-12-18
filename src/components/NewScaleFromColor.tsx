@@ -116,10 +116,8 @@ function DialogContent({ close }: { close: () => void }) {
         <p className="text-sm text-zinc-600">
           {!fits && (
             <span>
-              No existing level has the lightness of{" "}
-              <span className="font-mono uppercase">{hex}</span> (
-              {(color.l * 100).toFixed(2)}
-              %).
+              No existing level has the luminance of{" "}
+              <span className="font-mono uppercase">{hex}</span>.
             </span>
           )}
         </p>
