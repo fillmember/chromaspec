@@ -31,12 +31,12 @@ const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
 const COLORS = {
-  curve: { stroke: "stroke-zinc-900", fill: "fill-zinc-900" },
-  p3: { stroke: "stroke-rose-600", fill: "fill-rose-600" },
-  srgb: { stroke: "stroke-amber-600", fill: "fill-amber-600" },
-  grid: { stroke: "stroke-zinc-200", fill: "fill-zinc-200" },
-  axis: { stroke: "stroke-zinc-500", fill: "fill-zinc-500" },
-  hatch: { stroke: "stroke-zinc-200", fill: "fill-zinc-50" },
+  curve: { stroke: "stroke-neutral-900", fill: "fill-neutral-900" },
+  p3: { stroke: "stroke-red-300", fill: "fill-red-300" },
+  srgb: { stroke: "stroke-yellow-500", fill: "fill-yellow-500" },
+  grid: { stroke: "stroke-neutral-200", fill: "fill-neutral-200" },
+  axis: { stroke: "stroke-neutral-500", fill: "fill-neutral-500" },
+  hatch: { stroke: "stroke-neutral-200", fill: "fill-neutral-50" },
   p3Only: { fill: "fill-amber-50" },
   marker: { fill: "fill-white" },
 };
@@ -259,7 +259,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
   if (levels.length === 0)
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-neutral-500">
         Add a level to see the chroma curve.
       </p>
     );
@@ -478,7 +478,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         </g>
       </svg>
 
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
         <LegendLine
           strokeColor={COLORS.curve.stroke}
           width={1.25}

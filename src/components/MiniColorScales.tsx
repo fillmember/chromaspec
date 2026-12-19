@@ -7,7 +7,7 @@ import { allColors } from "@/atoms/userdata";
 export const MiniColorScales = () => {
   const [scales] = useAtom(allColors);
   return (
-    <dl className="grid grid-cols-12 items-center text-sm text-zinc-600">
+    <dl className="grid grid-cols-12 items-center text-sm text-neutral-600">
       {scales.map(({ name, swatches }, index) => (
         <div className="contents" key={index}>
           <dt>{name}</dt>

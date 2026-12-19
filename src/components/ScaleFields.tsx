@@ -50,14 +50,14 @@ export function FieldName(
     <Field className={props.className}>
       <Label className={props.labelClassName}>Name</Label>
       <Input
-        className="py-.5 w-full min-w-0 border-b border-transparent bg-transparent px-1 font-medium hover:border-zinc-300 focus:border-zinc-500 focus:outline-none"
+        className="py-.5 w-full min-w-0 border-b border-transparent bg-transparent px-1 font-medium hover:border-neutral-300 focus:border-neutral-500 focus:outline-none"
         value={name}
         onChange={(evt) => updateScale({ name: evt.target.value })}
       />
       {peakSwatch && (
         <button
           type="button"
-          className="shrink-0 self-center p-1 text-zinc-400 hover:text-zinc-900"
+          className="shrink-0 self-center p-1 text-neutral-400 hover:text-neutral-900"
           title="Name this scale from its hue and chroma"
           aria-label="Auto-name scale"
           onClick={() =>

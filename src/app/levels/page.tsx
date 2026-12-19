@@ -137,7 +137,7 @@ export default function PageLevels() {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-zinc-600" aria-hidden>
+        <span className="text-sm text-neutral-600" aria-hidden>
           snapping
         </span>
         <RadioGroup
@@ -150,7 +150,7 @@ export default function PageLevels() {
           value={`${snapIndex}`}
           onChange={(value) => setSnapIndex(Number(value))}
         />
-        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
+        <div className="mx-2 h-6 w-px bg-neutral-300" aria-hidden />
         <RadioGroup
           label="Level scale"
           variant="pill"
@@ -166,13 +166,13 @@ export default function PageLevels() {
           onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
         />
         {needs1000 && (
-          <p className="text-sm text-zinc-600">
+          <p className="text-sm text-neutral-600">
             Some levels are too granular for 0–100
           </p>
         )}
         <div className="grow" />
-        <p className="text-sm text-zinc-600">{levels.length} levels</p>
-        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
+        <p className="text-sm text-neutral-600">{levels.length} levels</p>
+        <div className="mx-2 h-6 w-px bg-neutral-300" aria-hidden />
         <button
           type="button"
           className="btn btn-sm"

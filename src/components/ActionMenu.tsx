@@ -14,7 +14,7 @@ import { ReactNode } from "react";
 /** A "⋮" button that opens a menu of actions. */
 export function ActionMenu({
   label,
-  buttonClassName = "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 data-[open]:bg-zinc-100",
+  buttonClassName = "text-neutral-500 hover:bg-neutral-100 hover:text-neutral-900 data-[open]:bg-neutral-100",
   children,
 }: {
   /** Accessible name of the button. */
@@ -29,12 +29,12 @@ export function ActionMenu({
         className={clsx("shrink-0 rounded-lg p-2", buttonClassName)}
         aria-label={label}
       >
-        <icons.EllipsisVertical />
+        <icons.EllipsisVertical className="fill-current" />
       </MenuButton>
       <MenuItems
         anchor="bottom end"
         transition
-        className="z-20 w-48 rounded-lg border bg-white p-1 text-sm text-zinc-900 shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
+        className="z-20 w-48 rounded-lg border bg-white p-1 text-sm text-neutral-900 shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
       >
         {children}
       </MenuItems>
@@ -58,7 +58,7 @@ export function ActionMenuItem({
     <MenuItem disabled={disabled}>
       <button
         className={clsx(
-          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-[focus]:bg-zinc-100 data-[disabled]:opacity-40",
+          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-[focus]:bg-neutral-100 data-[disabled]:opacity-40",
           danger && "text-red-700",
         )}
         onClick={onClick}
@@ -70,5 +70,5 @@ export function ActionMenuItem({
 }
 
 export const ActionMenuSeparator = () => (
-  <MenuSeparator className="my-1 h-px bg-zinc-200" />
+  <MenuSeparator className="my-1 h-px bg-neutral-200" />
 );

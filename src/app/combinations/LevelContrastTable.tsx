@@ -7,12 +7,12 @@ import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 
 const tier = (ratio: number) =>
   ratio >= 7
-    ? "bg-zinc-900 text-white"
+    ? "bg-neutral-900 text-white"
     : ratio >= 4.5
-      ? "bg-zinc-600 text-white"
+      ? "bg-neutral-600 text-white"
       : ratio >= 3
-        ? "bg-zinc-300 text-zinc-900"
-        : "text-zinc-400";
+        ? "bg-neutral-300 text-neutral-900"
+        : "text-neutral-400";
 
 /**
  * For every background level × text level, the worst contrast over every
@@ -56,7 +56,7 @@ export function LevelContrastTable({
         <table className="w-full table-fixed border-collapse font-mono text-xs tabular-nums">
           <thead>
             <tr>
-              <th className="w-20 p-1 text-left font-normal text-zinc-500">
+              <th className="w-20 p-1 text-left font-normal text-neutral-500">
                 bg \ text
               </th>
               {levels.map((level, j) => (
@@ -66,8 +66,8 @@ export function LevelContrastTable({
                   className={clsx(
                     "p-1",
                     j === selected[1]
-                      ? "bg-zinc-900 font-bold text-white"
-                      : "font-normal text-zinc-500",
+                      ? "bg-neutral-900 font-bold text-white"
+                      : "font-normal text-neutral-500",
                   )}
                 >
                   {format(level)}
@@ -83,8 +83,8 @@ export function LevelContrastTable({
                   className={clsx(
                     "p-1 text-left",
                     i === selected[0]
-                      ? "bg-zinc-900 font-bold text-white"
-                      : "font-normal text-zinc-500",
+                      ? "bg-neutral-900 font-bold text-white"
+                      : "font-normal text-neutral-500",
                   )}
                 >
                   {format(level)}
@@ -105,7 +105,7 @@ export function LevelContrastTable({
                         className={clsx(
                           "block w-full px-1 py-2 text-center",
                           isSelected
-                            ? "font-bold outline outline-[3px] -outline-offset-[3px] outline-zinc-900"
+                            ? "font-bold outline outline-[3px] -outline-offset-[3px] outline-neutral-900"
                             : tier(r),
                         )}
                         style={
@@ -141,11 +141,11 @@ export function LevelContrastTable({
           </tbody>
         </table>
       </div>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-zinc-600">
-        <Key className="bg-zinc-900" label="≥ 7 AAA" />
-        <Key className="bg-zinc-600" label="≥ 4.5 AA" />
-        <Key className="bg-zinc-300" label="≥ 3 large text" />
-        <Key className="border border-zinc-300" label="< 3" />
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
+        <Key className="bg-neutral-900" label="≥ 7 AAA" />
+        <Key className="bg-neutral-600" label="≥ 4.5 AA" />
+        <Key className="bg-neutral-300" label="≥ 3 large text" />
+        <Key className="border border-neutral-300" label="< 3" />
         <span className="grow" />
         <span>
           contrast ratio shown here is the lowest across all scale pairs,

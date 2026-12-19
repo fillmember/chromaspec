@@ -275,7 +275,7 @@ export function ContrastPicker({
             <div
               key={columnIndex}
               role="columnheader"
-              className="pb-1 text-center font-mono text-xs text-zinc-500"
+              className="pb-1 text-center font-mono text-xs text-neutral-500"
             >
               {column.kind === "level" ? (
                 format(column.level)
@@ -289,7 +289,7 @@ export function ContrastPicker({
           <div key={scaleIndex} role="row" className="contents">
             <div
               role="rowheader"
-              className="self-center pr-3 font-mono text-sm text-zinc-600"
+              className="self-center pr-3 font-mono text-sm text-neutral-600"
             >
               {scale.name}
             </div>
@@ -318,7 +318,7 @@ export function ContrastPicker({
                     (isFG ? ", text" : "")
                   }
                   className={clsx(
-                    "relative outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900",
+                    "relative outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
                     column.kind === "level" && "h-12",
                     column.kind === "white" &&
                       "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",
@@ -365,7 +365,7 @@ export function ContrastPicker({
           highlighted={shownMode}
           onChange={setMode}
         />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-neutral-500">
           Hold shift to swap between background and text.
         </p>
 
@@ -379,7 +379,7 @@ export function ContrastPicker({
           }}
         />
 
-        <dl className="grid grid-cols-3 border border-zinc-900 text-sm">
+        <dl className="grid grid-cols-3 border border-neutral-900 text-sm">
           {CHECKS.map((c, i) => {
             const pass = ratio >= c.min;
             return (
@@ -387,8 +387,8 @@ export function ContrastPicker({
                 key={i}
                 className={clsx(
                   "px-3 py-2",
-                  i > 0 && "border-l border-zinc-900",
-                  !pass && "text-zinc-400",
+                  i > 0 && "border-l border-neutral-900",
+                  !pass && "text-neutral-400",
                 )}
               >
                 <dt className="text-xs">{c.label}</dt>

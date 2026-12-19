@@ -63,7 +63,7 @@ export default function Page() {
   const dropLine = (slot: number) =>
     showDropAt(slot) && (
       <div className="relative col-span-full h-0" aria-hidden>
-        <div className="absolute inset-x-0 -top-px h-0.5 rounded-full bg-zinc-900" />
+        <div className="absolute inset-x-0 -top-px h-0.5 rounded-full bg-neutral-900" />
       </div>
     );
 
@@ -82,7 +82,7 @@ export default function Page() {
             <div
               key={level}
               role="columnheader"
-              className="pb-1 text-center font-mono text-xs text-zinc-500 md:text-sm"
+              className="pb-1 text-center font-mono text-xs text-neutral-500 md:text-sm"
             >
               {format(level)}
             </div>

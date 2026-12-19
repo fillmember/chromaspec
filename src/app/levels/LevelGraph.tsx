@@ -169,10 +169,10 @@ export function LevelGraph({
         )}
         {...frameHandlers}
       >
-        <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-zinc-500">
+        <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-neutral-500">
           luminance (Y)
         </span>
-        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 text-xs text-zinc-500">
+        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 text-xs text-neutral-500">
           level
         </span>
         {width > 0 && (
@@ -181,7 +181,7 @@ export function LevelGraph({
               <span
                 key={y}
                 aria-hidden
-                className="absolute right-full mr-1.5 -translate-y-1/2 font-mono text-[10px] leading-none text-zinc-500"
+                className="absolute right-full mr-1.5 -translate-y-1/2 font-mono text-[10px] leading-none text-neutral-500"
                 style={{ top: yOf(y) }}
               >
                 {y}
@@ -191,7 +191,7 @@ export function LevelGraph({
               <span
                 key={level}
                 aria-hidden
-                className="absolute top-full mt-1.5 -translate-x-1/2 font-mono text-[10px] leading-none text-zinc-500"
+                className="absolute top-full mt-1.5 -translate-x-1/2 font-mono text-[10px] leading-none text-neutral-500"
                 style={{ left: xOf(level) }}
               >
                 {formatLevel(level, scale)}
@@ -218,8 +218,8 @@ export function LevelGraph({
                       // On 0–1000, lines at levels 0–100 can also write
                       // (whole numbers there) are a little stronger.
                       scale === 1000 && Number.isInteger(level)
-                        ? "stroke-zinc-400"
-                        : "stroke-zinc-300"
+                        ? "stroke-neutral-400"
+                        : "stroke-neutral-300"
                     }
                     strokeWidth="0.5"
                   />
@@ -227,14 +227,14 @@ export function LevelGraph({
               <path
                 d={curvePath}
                 fill="none"
-                className="stroke-zinc-200"
+                className="stroke-neutral-200"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
               <path
                 d={`M0.5,0V${height - 0.5}H${width}`}
                 fill="none"
-                className="stroke-zinc-400"
+                className="stroke-neutral-400"
               />
               {cursorLine !== undefined && (
                 <path
@@ -245,7 +245,7 @@ export function LevelGraph({
                     iconY: addButtonY(cursorLine),
                     gap: ADD_BUTTON_GAP,
                   })}
-                  className="stroke-zinc-300"
+                  className="stroke-neutral-300"
                 />
               )}
               {levelPositions.map((point, i) => (
@@ -258,7 +258,7 @@ export function LevelGraph({
                   className={
                     selected.has(levels[i])
                       ? "stroke-blue-500"
-                      : "stroke-zinc-900"
+                      : "stroke-neutral-900"
                   }
                 />
               ))}
@@ -267,7 +267,7 @@ export function LevelGraph({
               <button
                 type="button"
                 data-graph-control
-                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
+                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-neutral-600 hover:text-neutral-900"
                 style={{
                   left: xOf(cursorLine),
                   top: addButtonY(cursorLine),
@@ -313,7 +313,7 @@ export function LevelGraph({
             {selectionBox && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute border border-blue-500 bg-blue-500/10"
+                className="pointer-events-none absolute border border-blue-500 bg-blue-50"
                 style={{
                   left: selectionBox.left,
                   top: selectionBox.top,
@@ -372,9 +372,9 @@ function GraphLevel({
                 "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
                 open
                   ? "ring-2 ring-blue-500"
-                  : "hover:ring-2 hover:ring-blue-500/30",
+                  : "hover:ring-2 hover:ring-blue-200",
                 "before:absolute before:left-1/2 before:top-1/2 before:size-[var(--hit)] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
-                selected ? "bg-blue-500" : "bg-zinc-900",
+                selected ? "bg-blue-500" : "bg-neutral-900",
               )}
               style={{ "--hit": `${hitSize}px` } as CSSProperties}
               aria-label={`Level ${levelText}${selected ? ", selected" : ""}`}
@@ -386,7 +386,7 @@ function GraphLevel({
                   // work too.
                   "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
                   labelRaised ? "mb-5" : "mb-1.5",
-                  selected ? "text-blue-600" : "text-zinc-900",
+                  selected ? "text-blue-600" : "text-neutral-900",
                 )}
               >
                 {levelText}
@@ -448,7 +448,7 @@ function LevelForm({
       <LevelStats
         level={level}
         className="gap-y-1"
-        labelClassName="text-zinc-600"
+        labelClassName="text-neutral-600"
       />
       <div className="flex justify-end">
         <button
