@@ -26,19 +26,25 @@ server first, or leave the build to CI.
 
 - Read computed colour data from a scale's swatches; each swatch knows its
   level. Don't re-join colours with levels by index.
-- Any new per-swatch derived value is computed once, where swatches are built.
-- Gamut clamping reduces chroma only and keeps lightness and hue, because the
-  contrast numbers depend on lightness.
+- Values derived from a swatch (such as `swatchGamutShare`) are computed in
+  `computeSwatch` in `src/atoms/userdata.ts` and stored on the `Swatch`
+  interface. Components read them; they don't recompute them during render.
 - `src/utils/` is generic and imports nothing from the app. Domain rules go in
   `src/features/`, which may import utils but not the reverse.
-- Don't order imports by hand; `pnpm format` does it.
 
 ## Notes on Code Quality
 
-When adding new code or refactoring existing code:
+### Set A
 
-- Use descriptive names that are more than just one verb or noun.
-
-When working in the repo:
+These should always be observed when working in the repo:
 
 - Import icons with `import * as icons from "lucide-react"` to avoid long or multi-line import statement.
+- When committing code, check what should be staged and commit in each commit and write sensible commit messages to avoid committing unrelated work.
+
+### Set B
+
+These rules apply when adding new code or refactoring existing code, or when user explicitly ask for code quality improvements.
+
+AI does not have to proactively seek out violations on these rules to fix these. Existing code that is not in scope of change do not have to follow these rules yet
+
+- Use descriptive names that are more than just one verb or noun.
