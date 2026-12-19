@@ -162,6 +162,8 @@ export default function PageLevels() {
           </p>
         )}
         <div className="grow" />
+        <p className="text-sm text-zinc-600">{levels.length} levels</p>
+        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
         <button
           type="button"
           className="btn btn-sm"

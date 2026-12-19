@@ -97,7 +97,7 @@ type RefMap<K, E> = {
  * an unmount of an old element) never removes a newer element under the same
  * key.
  */
-export function createRefMap<K, E>(): RefMap<K, E> {
+function createRefMap<K, E>(): RefMap<K, E> {
   const store = new Map<K, E>();
   const ref = (key: K) => {
     let mounted: E | null = null;

@@ -1,5 +1,4 @@
-"use client";
-
+import { InputProps } from "@headlessui/react";
 import { KeyboardEvent, useRef, useState } from "react";
 
 import {
@@ -8,6 +7,7 @@ import {
   roundLevel,
   type LevelScale,
 } from "@/features/levels";
+import { tryAction } from "@/utils/react";
 
 /**
  * Props for a number input that edits one level: applies on Enter or blur,
@@ -27,7 +27,10 @@ export function useLevelInput({
   onMove: (from: number, to: number) => void;
   /** After the typed level is applied (or unchanged) with Enter or blur. */
   onDone?: () => void;
-}) {
+}): {
+  error: string | undefined;
+  inputProps: InputProps;
+} {
   // Only what's being typed is state, so the shown number follows the level
   // and the scale when nothing is being typed.
   const [draft, setDraft] = useState<string>();
@@ -40,7 +43,7 @@ export function useLevelInput({
     setError(undefined);
   };
 
-  /** Applies the typed level; false (with a message) when it can't be. */
+  /** Applies the typed level; Throw when the value can't be committed. */
   const commit = () => {
     const typedNumber = Number(text);
     if (
@@ -49,34 +52,18 @@ export function useLevelInput({
       typedNumber < 0 ||
       typedNumber > scale
     ) {
-      setError(`Use a whole number from 0 to ${scale}.`);
-      return false;
+      throw new Error(`Use a whole number from 0 to ${scale}.`);
     }
     const newLevel = roundLevel(parseLevel(typedNumber, scale));
     if (newLevel !== level) {
       if (levels.includes(newLevel)) {
-        setError(`Level ${typedNumber} already exists.`);
-        return false;
+        throw new Error(`Level ${typedNumber} already exists.`);
       }
       onMove(level, newLevel);
     }
     setDraft(undefined);
     onDone?.();
     return true;
-  };
-
-  const onKeyDown = (evt: KeyboardEvent<HTMLInputElement>) => {
-    if (evt.key === "Enter") {
-      evt.preventDefault();
-      if (commit()) {
-        skipBlur.current = true;
-        evt.currentTarget.blur();
-      }
-    } else if (evt.key === "Escape") {
-      skipBlur.current = true;
-      revert();
-      evt.currentTarget.blur();
-    }
   };
 
   return {
@@ -93,10 +80,28 @@ export function useLevelInput({
         setDraft(evt.target.value);
         setError(undefined);
       },
-      onKeyDown,
+      onKeyDown: (evt: KeyboardEvent<HTMLInputElement>) => {
+        if (evt.key === "Enter") {
+          evt.preventDefault();
+          tryAction(commit, {
+            whenDone: () => {
+              skipBlur.current = true;
+              evt.currentTarget.blur();
+            },
+            setError,
+          });
+        } else if (evt.key === "Escape") {
+          skipBlur.current = true;
+          revert();
+          evt.currentTarget.blur();
+        }
+      },
       onBlur: () => {
-        if (skipBlur.current) skipBlur.current = false;
-        else if (!commit()) revert();
+        if (skipBlur.current) {
+          skipBlur.current = false;
+        } else {
+          tryAction(commit, { setError });
+        }
       },
     },
   };

@@ -145,7 +145,7 @@ function LevelNumberInput({
     <Input
       {...inputProps}
       aria-label={`Level ${formatLevel(level, scale)}`}
-      className="block w-full appearance-none border-b border-zinc-500/30 bg-transparent text-center text-xl tabular-nums outline-none transition-colors [-moz-appearance:textfield] hover:border-zinc-500/70 focus:border-current data-[invalid]:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="mb-4 mt-2 block w-full appearance-none border-b border-zinc-500/30 bg-transparent text-center text-2xl tabular-nums outline-none transition-colors [-moz-appearance:textfield] hover:border-zinc-500/70 focus:border-current data-[invalid]:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     />
   );
 }
