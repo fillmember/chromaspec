@@ -8,32 +8,23 @@ import {
   Ref,
   useEffect,
   useRef,
-  useState,
 } from "react";
 
 import { addPreviewPath, hitSizes, raisedLabels } from "@/features/levelGraph";
 import {
-  dragBounds,
   formatLevel,
-  levelStep,
   roundLevel,
-  snapTo,
-  snapWithin,
   yForLevel,
   type LevelScale,
 } from "@/features/levels";
-import {
-  useClickAfterDrag,
-  useElementSize,
-  useRefMap,
-  useWindowEvent,
-} from "@/utils/hooks";
+import { useRefMap } from "@/utils/hooks";
 
+import { useDotDrag } from "./levelGraph/useDotDrag";
+import { useEmptySpaceGesture } from "./levelGraph/useEmptySpaceGesture";
+import { useGraphScale } from "./levelGraph/useGraphScale";
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
-/** Room inside the axes, so dots and labels at the ends aren't cut off. */
-const PAD = { left: 16, right: 16, top: 28 };
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const TARGET = 24;
 const DOT = 8;
@@ -44,8 +35,6 @@ const LABEL_H = 16;
 const ADD_ICON = 16;
 /** Half the gap in the add preview's line around the ⊕, px. */
 const ADD_ICON_GAP = 11;
-/** A pointer that moves further than this (px) drags instead of clicking. */
-const CLICK_SLOP = 4;
 
 interface Props {
   levels: number[];
@@ -57,36 +46,6 @@ interface Props {
   onMove: (from: number, to: number) => void;
   onAdd: (level: number) => void;
   onDelete: (level: number) => void;
-}
-
-interface DotDrag {
-  index: number;
-  from: number;
-  to: number;
-  /** Pointer x minus the dot's x when grabbed, so the dot doesn't jump. */
-  offset: number;
-  startX: number;
-  moved: boolean;
-  /** The pointer is past a neighbour, where the level can't go. */
-  blocked: boolean;
-}
-
-interface EmptySpaceGesture {
-  x: number;
-  y: number;
-  pointerType: string;
-  /** The click only closes a popover or clears the selection. */
-  onlyDismisses: boolean;
-  isBoxSelecting: boolean;
-  /** Selection the box adds to (Shift or ⌘ held). */
-  selectionBefore: Set<number>;
-}
-
-interface SelectionBox {
-  x0: number;
-  y0: number;
-  x1: number;
-  y1: number;
 }
 
 /**
@@ -105,14 +64,9 @@ export function LevelGraph({
   onDelete,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const { width: w, height: h } = useElementSize(frameRef);
+  const graph = useGraphScale(frameRef);
+  const { width, height, xOf, yOf } = graph;
 
-  const [dotDrag, setDotDrag] = useState<DotDrag>();
-  const [addPreview, setAddPreview] = useState<number>();
-  const [selectionBox, setSelectionBox] = useState<SelectionBox>();
-  const emptyGesture = useRef<EmptySpaceGesture>();
-  /** The click that ends a drag doesn't open the popover. */
-  const { markDragged, isClickAfterDrag } = useClickAfterDrag();
   /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
   const [dotRef, dotEl] = useRefMap<number, HTMLButtonElement>();
@@ -120,110 +74,56 @@ export function LevelGraph({
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
     openWhenAdded.current = undefined;
-    const timerId = setTimeout(() => {
-      dotEl(level)?.click();
-    });
+    // After the click that added it has finished, or the popover would take
+    // that click as one outside it and close.
+    const timerId = setTimeout(() => dotEl(level)?.click());
     return () => clearTimeout(timerId);
   }, [levels, dotEl]);
-
-  const x0 = PAD.left;
-  const x1 = Math.max(x0 + 1, w - PAD.right);
-  const yTop = PAD.top;
-  const xOf = (level: number) => x0 + (level / 100) * (x1 - x0);
-  const yOf = (y: number) => h - y * (h - yTop);
-  const levelAt = (px: number) => ((px - x0) / (x1 - x0)) * 100;
-
-  const local = (evt: { clientX: number; clientY: number }) => {
-    const r = frameRef.current!.getBoundingClientRect();
-    return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+  const addAndOpen = (level: number) => {
+    openWhenAdded.current = level;
+    onAdd(level);
   };
 
-  const shown = dotDrag
-    ? levels.map((l, i) => (i === dotDrag.index ? dotDrag.to : l))
-    : levels;
-  const points = shown.map((l) => ({ x: xOf(l), y: yOf(yForLevel(l)) }));
+  const { dotDrag, shownLevels, isClickAfterDrag, dotHandlers } = useDotDrag({
+    graph,
+    levels,
+    scale,
+    snap,
+    selected,
+    setSelected,
+    onMove,
+  });
+
+  const points = shownLevels.map((level) => ({
+    x: xOf(level),
+    y: yOf(yForLevel(level)),
+  }));
   const hits = hitSizes(points, { min: DOT, max: TARGET });
   const raised = raisedLabels(
     points,
-    shown.map((l) => String(formatLevel(l, scale)).length * LABEL_CHAR),
+    shownLevels.map(
+      (level) => String(formatLevel(level, scale)).length * LABEL_CHAR,
+    ),
     LABEL_H,
   );
 
-  const isOn = (evt: { target: EventTarget }, selector: string) =>
-    !!(evt.target as Element).closest?.(selector);
-  const popoverOpen = () =>
+  const isPopoverOpen = () =>
     !!frameRef.current?.querySelector("[data-popover-open]");
-  const busy = () => popoverOpen() || selected.size > 0;
-  const freeLevelAt = (px: number) => {
-    const level = snapTo(levelAt(px), scale, snap);
-    return levels.includes(level) ? undefined : level;
-  };
-
-  useWindowEvent(
-    "keydown",
-    (evt) => {
-      if (evt.key !== "Escape") return;
-      if (dotDrag?.moved) {
-        // Cancels the drag only. Listening in the capture phase runs this
-        // before the page's handler, which would clear the selection.
-        evt.stopPropagation();
-        markDragged();
-        setDotDrag(undefined);
-      }
-      setAddPreview(undefined);
-    },
-    { capture: true },
-  );
-
-  /* Dots: drag sideways, click for the popover, Shift/⌘-click to select. */
-
-  const onDotPointerDown = (index: number) => (evt: PointerEvent) => {
-    if (evt.button !== 0) return;
-    const { x } = local(evt);
-    evt.currentTarget.setPointerCapture(evt.pointerId);
-    setDotDrag({
-      index,
-      from: levels[index],
-      to: levels[index],
-      offset: x - xOf(levels[index]),
-      startX: x,
-      moved: false,
-      blocked: false,
+  const { previewLevel, addPreviewLevel, selectionBox, frameHandlers } =
+    useEmptySpaceGesture({
+      graph,
+      levels,
+      points,
+      scale,
+      snap,
+      selected,
+      setSelected,
+      isBusy: () => isPopoverOpen() || selected.size > 0,
+      isDraggingDot: !!dotDrag,
+      onAdd: addAndOpen,
     });
-  };
-  const onDotPointerMove = (evt: PointerEvent) => {
-    if (!dotDrag || !evt.currentTarget.hasPointerCapture(evt.pointerId)) return;
-    const { x } = local(evt);
-    if (!dotDrag.moved) {
-      if (Math.abs(x - dotDrag.startX) <= CLICK_SLOP) return;
-      // Dragging a level outside the selection drops the selection.
-      if (selected.size > 0 && !selected.has(dotDrag.from))
-        setSelected(new Set());
-    }
-    const raw = levelAt(x - dotDrag.offset);
-    // Not kept within 0–100, so going past a neighbour can be told apart.
-    const unit = snap > 0 ? snap : levelStep(scale);
-    const wanted = roundLevel(Math.round(raw / unit) * unit);
-    const bounds = dragBounds(levels, dotDrag.index, scale);
-    const [lo, hi] = bounds;
-    const last = levels.length - 1;
-    setDotDrag({
-      ...dotDrag,
-      moved: true,
-      to: snapWithin(raw, bounds, scale, snap) ?? dotDrag.from,
-      blocked:
-        (dotDrag.index > 0 && wanted < lo) ||
-        (dotDrag.index < last && wanted > hi),
-    });
-  };
-  const onDotPointerUp = () => {
-    if (!dotDrag) return;
-    if (dotDrag.moved) {
-      markDragged();
-      if (dotDrag.to !== dotDrag.from) onMove(dotDrag.from, dotDrag.to);
-    }
-    setDotDrag(undefined);
-  };
+
+  /** Shift/⌘-click toggles a dot's selection instead of opening its popover. */
   const onDotClickCapture = (level: number) => (evt: React.MouseEvent) => {
     if (isClickAfterDrag(evt)) {
       evt.stopPropagation();
@@ -238,106 +138,15 @@ export function LevelGraph({
     }
   };
 
-  /* Empty space: click to add, drag a box to select. */
-
-  // React passes events from portals (a dot's popover) up to the frame too.
-  const fromFrame = (evt: PointerEvent<HTMLDivElement>) =>
-    evt.currentTarget.contains(evt.target as Node);
-
-  const onFramePointerDown = (evt: PointerEvent<HTMLDivElement>) => {
-    if (!fromFrame(evt)) return;
-    if (evt.button !== 0) return;
-    if (isOn(evt, "[data-level-dot],[data-graph-control]")) return;
-    const { x, y } = local(evt);
-    const additive = evt.shiftKey || evt.metaKey || evt.ctrlKey;
-    if (evt.pointerType === "mouse")
-      evt.currentTarget.setPointerCapture(evt.pointerId);
-    emptyGesture.current = {
-      x,
-      y,
-      pointerType: evt.pointerType,
-      onlyDismisses: busy(),
-      isBoxSelecting: false,
-      selectionBefore: additive ? selected : new Set(),
-    };
-  };
-  const onFramePointerMove = (evt: PointerEvent<HTMLDivElement>) => {
-    if (!fromFrame(evt)) return;
-    const gesture = emptyGesture.current;
-    const { x, y } = local(evt);
-    if (gesture) {
-      if (
-        !gesture.isBoxSelecting &&
-        gesture.pointerType === "mouse" &&
-        Math.hypot(x - gesture.x, y - gesture.y) > CLICK_SLOP
-      ) {
-        gesture.isBoxSelecting = true;
-        setAddPreview(undefined);
-      }
-      if (!gesture.isBoxSelecting) return;
-      const b = {
-        x0: Math.min(gesture.x, x),
-        y0: Math.min(gesture.y, y),
-        x1: Math.max(gesture.x, x),
-        y1: Math.max(gesture.y, y),
-      };
-      setSelectionBox(b);
-      const inside = levels.filter((_, i) => {
-        const q = points[i];
-        return q.x >= b.x0 && q.x <= b.x1 && q.y >= b.y0 && q.y <= b.y1;
-      });
-      setSelected(new Set([...Array.from(gesture.selectionBefore), ...inside]));
-      return;
-    }
-    if (evt.pointerType !== "mouse") return;
-    if (dotDrag || isOn(evt, "[data-level-dot]") || busy())
-      setAddPreview(undefined);
-    else setAddPreview(freeLevelAt(x));
-  };
-  const onFramePointerUp = (evt: PointerEvent<HTMLDivElement>) => {
-    if (!fromFrame(evt)) return;
-    const gesture = emptyGesture.current;
-    emptyGesture.current = undefined;
-    if (!gesture) return;
-    if (gesture.isBoxSelecting) {
-      setSelectionBox(undefined);
-      return;
-    }
-    if (gesture.onlyDismisses) {
-      // An open popover closes itself on this click.
-      if (selected.size > 0) setSelected(new Set());
-      return;
-    }
-    const level = freeLevelAt(local(evt).x);
-    if (level === undefined) return;
-    if (gesture.pointerType === "mouse") {
-      openWhenAdded.current = level;
-      onAdd(level);
-      setAddPreview(undefined);
-    } else {
-      // No hover on touch: the first tap shows the add preview, its ⊕ adds.
-      setAddPreview(level);
-    }
-  };
-  const onFramePointerCancel = () => {
-    emptyGesture.current = undefined;
-    setSelectionBox(undefined);
-  };
-
   const curve = Array.from({ length: 201 }, (_, i) => i / 2)
     .map(
-      (l, i) =>
-        `${i === 0 ? "M" : "L"}${xOf(l).toFixed(1)},${yOf(yForLevel(l)).toFixed(1)}`,
+      (level, i) =>
+        `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level)).toFixed(1)}`,
     )
     .join("");
-  const showAddPreview =
-    addPreview !== undefined &&
-    !dotDrag &&
-    !selectionBox &&
-    !levels.includes(addPreview);
   /** The ⊕ sits on the curve, but stays 2px clear of the X axis. */
   const addIconY = (level: number) =>
-    Math.min(yOf(yForLevel(level)), h - ADD_ICON / 2 - 2);
+    Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
 
   return (
     <figure className="pb-6 pt-6" data-keeps-selection>
@@ -347,16 +156,9 @@ export function LevelGraph({
         aria-label="Levels by luminance (Y)"
         className={clsx(
           "relative h-72 touch-pan-y select-none md:h-96",
-          showAddPreview && "cursor-pointer",
+          previewLevel !== undefined && "cursor-pointer",
         )}
-        onPointerDown={onFramePointerDown}
-        onPointerMove={onFramePointerMove}
-        onPointerUp={onFramePointerUp}
-        onPointerCancel={onFramePointerCancel}
-        onPointerLeave={(evt) => {
-          if (evt.pointerType === "mouse" && !emptyGesture.current)
-            setAddPreview(undefined);
-        }}
+        {...frameHandlers}
       >
         {dotDrag?.moved && (
           <style>{`*{cursor:${dotDrag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
@@ -367,7 +169,7 @@ export function LevelGraph({
         <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 text-xs text-zinc-500">
           level
         </span>
-        {w > 0 && (
+        {width > 0 && (
           <>
             {[0, 1].map((y) => (
               <span
@@ -391,8 +193,8 @@ export function LevelGraph({
             ))}
             <svg
               className="pointer-events-none absolute inset-0 overflow-visible"
-              width={w}
-              height={h}
+              width={width}
+              height={height}
               aria-hidden
             >
               {snap > 0 &&
@@ -405,7 +207,7 @@ export function LevelGraph({
                     x1={xOf(level)}
                     x2={xOf(level)}
                     y1={0}
-                    y2={h}
+                    y2={height}
                     className={
                       // On 0–1000, lines at levels 0–100 can also write
                       // (whole numbers there) are a little stronger.
@@ -424,29 +226,29 @@ export function LevelGraph({
                 strokeDasharray="4 4"
               />
               <path
-                d={`M0.5,0V${h - 0.5}H${w}`}
+                d={`M0.5,0V${height - 0.5}H${width}`}
                 fill="none"
                 className="stroke-zinc-400"
               />
-              {showAddPreview && (
+              {previewLevel !== undefined && (
                 <path
                   d={addPreviewPath({
-                    x: xOf(addPreview),
+                    x: xOf(previewLevel),
                     top: yOf(1),
-                    bottom: h,
-                    iconY: addIconY(addPreview),
+                    bottom: height,
+                    iconY: addIconY(previewLevel),
                     gap: ADD_ICON_GAP,
                   })}
                   className="stroke-zinc-300"
                 />
               )}
-              {points.map((p, i) => (
+              {points.map((point, i) => (
                 <line
                   key={i}
-                  x1={p.x}
-                  x2={p.x}
-                  y1={p.y}
-                  y2={h}
+                  x1={point.x}
+                  x2={point.x}
+                  y1={point.y}
+                  y2={height}
                   className={
                     selected.has(levels[i])
                       ? "stroke-blue-500"
@@ -455,28 +257,27 @@ export function LevelGraph({
                 />
               ))}
             </svg>
-            {showAddPreview && (
+            {previewLevel !== undefined && (
               <button
                 type="button"
                 data-graph-control
                 className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
-                style={{ left: xOf(addPreview), top: addIconY(addPreview) }}
-                aria-label={`Add level ${formatLevel(addPreview, scale)}`}
-                title={`Add level ${formatLevel(addPreview, scale)}`}
-                onClick={() => {
-                  openWhenAdded.current = addPreview;
-                  onAdd(addPreview);
-                  setAddPreview(undefined);
+                style={{
+                  left: xOf(previewLevel),
+                  top: addIconY(previewLevel),
                 }}
+                aria-label={`Add level ${formatLevel(previewLevel, scale)}`}
+                title={`Add level ${formatLevel(previewLevel, scale)}`}
+                onClick={addPreviewLevel}
               >
                 <icons.CirclePlus
                   style={{ width: ADD_ICON, height: ADD_ICON }}
                 />
               </button>
             )}
-            {shown.map((level, i) => (
+            {shownLevels.map((level, i) => (
               <LevelDot
-                // Keyed by the stored level (not `shown`, which changes
+                // Keyed by the stored level (not `shownLevels`, which changes
                 // mid-drag), so a button keeps its level: PopoverButton
                 // doesn't call a changed ref again, which leaves `dotRef`
                 // stale if a button is reused for another level.
@@ -498,10 +299,7 @@ export function LevelGraph({
                     close={close}
                   />
                 )}
-                onPointerDown={onDotPointerDown(i)}
-                onPointerMove={onDotPointerMove}
-                onPointerUp={onDotPointerUp}
-                onPointerCancel={() => setDotDrag(undefined)}
+                {...dotHandlers(i)}
                 onClickCapture={onDotClickCapture(levels[i])}
               />
             ))}
@@ -510,10 +308,10 @@ export function LevelGraph({
                 aria-hidden
                 className="pointer-events-none absolute border border-blue-500 bg-blue-500/10"
                 style={{
-                  left: selectionBox.x0,
-                  top: selectionBox.y0,
-                  width: selectionBox.x1 - selectionBox.x0,
-                  height: selectionBox.y1 - selectionBox.y0,
+                  left: selectionBox.left,
+                  top: selectionBox.top,
+                  width: selectionBox.right - selectionBox.left,
+                  height: selectionBox.bottom - selectionBox.top,
                 }}
               />
             )}

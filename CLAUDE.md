@@ -31,14 +31,14 @@ server first, or leave the build to CI.
   contrast numbers depend on lightness.
 - `src/utils/` is generic and imports nothing from the app. Domain rules go in
   `src/features/`, which may import utils but not the reverse.
-- Icons: `import * as icons from "lucide-react"`.
 - Don't order imports by hand; `pnpm format` does it.
 
-## Sharp edges
+## Notes on Code Quality
 
-- URL storage writes with raw `history.replaceState`, bypassing the Next
-  router, so `useSearchParams()` can lag behind the data.
-- Scales are identified by index in some places and by `name` in others, and
-  names are not unique, so lookups by name can collide silently.
-- Prefs kept in localStorage are not part of shareable links.
-- URL length caps palette size; very large palettes can break shared links.
+When adding new code or refactoring existing code:
+
+- Use descriptive names that are more than just one verb or noun.
+
+When working in the repo:
+
+- Import icons with `import * as icons from "lucide-react"` to avoid long or multi-line import statement.
