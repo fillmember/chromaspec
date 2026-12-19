@@ -70,6 +70,8 @@ export function LevelGraph({
   /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
   const [levelButtonRef, levelButton] = useRefMap<number, HTMLButtonElement>();
+
+  /** Click open the popover when a new level is added. */
   useEffect(() => {
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
@@ -79,6 +81,7 @@ export function LevelGraph({
     const timerId = setTimeout(() => levelButton(level)?.click());
     return () => clearTimeout(timerId);
   }, [levels, levelButton]);
+
   const addAndOpen = (level: number) => {
     openWhenAdded.current = level;
     onAdd(level);
@@ -113,7 +116,7 @@ export function LevelGraph({
 
   const isPopoverOpen = () =>
     !!frameRef.current?.querySelector("[data-popover-open]");
-  const { previewLevel, addPreviewLevel, selectionBox, frameHandlers } =
+  const { cursorLine, addLevelAtCursorLine, selectionBox, frameHandlers } =
     useEmptySpaceGesture({
       graph,
       levels,
@@ -162,7 +165,7 @@ export function LevelGraph({
         aria-label="Levels by luminance (Y)"
         className={clsx(
           "relative h-72 touch-pan-y select-none md:h-96",
-          previewLevel !== undefined && "cursor-pointer",
+          cursorLine !== undefined && "cursor-pointer",
         )}
         {...frameHandlers}
       >
@@ -236,13 +239,13 @@ export function LevelGraph({
                 fill="none"
                 className="stroke-zinc-400"
               />
-              {previewLevel !== undefined && (
+              {cursorLine !== undefined && (
                 <path
                   d={addPreviewPath({
-                    x: xOf(previewLevel),
+                    x: xOf(cursorLine),
                     top: yOf(1),
                     bottom: height,
-                    iconY: addButtonY(previewLevel),
+                    iconY: addButtonY(cursorLine),
                     gap: ADD_BUTTON_GAP,
                   })}
                   className="stroke-zinc-300"
@@ -263,18 +266,18 @@ export function LevelGraph({
                 />
               ))}
             </svg>
-            {previewLevel !== undefined && (
+            {cursorLine !== undefined && (
               <button
                 type="button"
                 data-graph-control
                 className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
                 style={{
-                  left: xOf(previewLevel),
-                  top: addButtonY(previewLevel),
+                  left: xOf(cursorLine),
+                  top: addButtonY(cursorLine),
                 }}
-                aria-label={`Add level ${formatLevel(previewLevel, scale)}`}
-                title={`Add level ${formatLevel(previewLevel, scale)}`}
-                onClick={addPreviewLevel}
+                aria-label={`Add level ${formatLevel(cursorLine, scale)}`}
+                title={`Add level ${formatLevel(cursorLine, scale)}`}
+                onClick={addLevelAtCursorLine}
               >
                 <icons.CirclePlus
                   style={{ width: ADD_ICON, height: ADD_ICON }}

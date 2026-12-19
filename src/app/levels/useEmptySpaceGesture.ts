@@ -63,12 +63,12 @@ export function useEmptySpaceGesture({
   isDraggingLevel: boolean;
   onAdd: (level: number) => void;
 }) {
-  const [addPreview, setAddPreview] = useState<number>();
+  const [lastCursorXPos, setLastCursorXPos] = useState<number>();
   const [selectionBox, setSelectionBox] = useState<SelectionBox>();
   const gestureRef = useRef<EmptySpaceGesture>();
 
   useWindowEvent("keydown", (evt) => {
-    if (evt.key === "Escape") setAddPreview(undefined);
+    if (evt.key === "Escape") setLastCursorXPos(undefined);
   });
 
   const freeLevelAt = (x: number) => {
@@ -105,7 +105,7 @@ export function useEmptySpaceGesture({
       if (evt.pointerType !== "mouse") return;
       const hidden =
         isDraggingLevel || isInside(evt, "[data-graph-level]") || isBusy();
-      setAddPreview(hidden ? undefined : freeLevelAt(x));
+      setLastCursorXPos(hidden ? undefined : freeLevelAt(x));
       return;
     }
     if (
@@ -114,7 +114,7 @@ export function useEmptySpaceGesture({
       Math.hypot(x - gesture.x, y - gesture.y) > CLICK_SLOP
     ) {
       gesture.isBoxSelecting = true;
-      setAddPreview(undefined);
+      setLastCursorXPos(undefined);
     }
     if (!gesture.isBoxSelecting) return;
     const box = {
@@ -154,10 +154,9 @@ export function useEmptySpaceGesture({
     if (level === undefined) return;
     if (gesture.pointerType === "mouse") {
       onAdd(level);
-      setAddPreview(undefined);
+      setLastCursorXPos(undefined);
     } else {
-      // No hover on touch: the first tap shows the add preview, its ⊕ adds.
-      setAddPreview(level);
+      setLastCursorXPos(level);
     }
   };
 
@@ -168,25 +167,23 @@ export function useEmptySpaceGesture({
 
   const onPointerLeave = (evt: PointerEvent<HTMLElement>) => {
     if (evt.pointerType === "mouse" && !gestureRef.current)
-      setAddPreview(undefined);
+      setLastCursorXPos(undefined);
   };
 
-  /** The level the add preview shows, while it should show. */
-  const previewLevel =
-    addPreview !== undefined &&
+  const cursorLine =
+    lastCursorXPos !== undefined &&
     !isDraggingLevel &&
     !selectionBox &&
-    !levels.includes(addPreview)
-      ? addPreview
+    !levels.includes(lastCursorXPos)
+      ? lastCursorXPos
       : undefined;
 
   return {
-    previewLevel,
-    /** Adds the level the add preview shows (its ⊕ was pressed). */
-    addPreviewLevel: () => {
-      if (previewLevel === undefined) return;
-      onAdd(previewLevel);
-      setAddPreview(undefined);
+    cursorLine,
+    addLevelAtCursorLine: () => {
+      if (cursorLine === undefined) return;
+      onAdd(cursorLine);
+      setLastCursorXPos(undefined);
     },
     selectionBox,
     frameHandlers: {
