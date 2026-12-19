@@ -44,9 +44,9 @@ export function ActionMenu({
 
 /** Colours of a menu item, at rest and when focused. */
 const menuItemVariantClasses = {
-  default: "data-focus:bg-neutral-950 data-focus:text-white",
+  default: "data-focus:bg-neutral-800 data-focus:text-neutral-50",
   /** Destructive: drawn in red. */
-  danger: "text-red-700 data-focus:bg-red-800 data-focus:text-red-100",
+  danger: "text-red-700 data-focus:bg-red-800 data-focus:text-red-50",
 };
 
 export function ActionMenuItem({
