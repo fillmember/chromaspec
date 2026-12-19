@@ -1,8 +1,10 @@
-import { PointerEvent, useState } from "react";
+import { useSetAtom } from "jotai/react";
+import { PointerEvent, useEffect, useState } from "react";
 
 import { levelStep, roundLevel, type LevelScale } from "@/features/levels";
 import { useClickAfterDrag, useWindowEvent } from "@/utils/hooks";
 
+import { atomDragState } from "./atoms";
 import type { GraphScale } from "./useGraphScale";
 import { dragBounds, snapWithin } from "./utils";
 
@@ -45,6 +47,22 @@ export function useLevelDrag({
   onMove: (from: number, to: number) => void;
 }) {
   const [levelDrag, setLevelDrag] = useState<LevelDrag>();
+
+  const setDragState = useSetAtom(atomDragState);
+  const dragState = levelDrag?.moved
+    ? levelDrag.blocked
+      ? "blocked"
+      : "moving-level"
+    : undefined;
+  /**
+   * Shares the drag's state with the page, which shows its cursor. Cleared on
+   * unmount too, so a drag cut short doesn't leave the cursor behind.
+   */
+  useEffect(() => {
+    setDragState(dragState);
+    return () => setDragState(undefined);
+  }, [dragState, setDragState]);
+
   /** The click that ends a drag doesn't open the popover. */
   const { markDragged, isClickAfterDrag } = useClickAfterDrag();
 

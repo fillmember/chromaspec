@@ -169,9 +169,6 @@ export function LevelGraph({
         )}
         {...frameHandlers}
       >
-        {levelDrag?.moved && (
-          <style>{`*{cursor:${levelDrag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
-        )}
         <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-zinc-500">
           luminance (Y)
         </span>

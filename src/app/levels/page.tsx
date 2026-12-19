@@ -1,9 +1,9 @@
 "use client";
 
-import { useAtom } from "jotai/react";
+import { useAtom, useAtomValue } from "jotai/react";
 import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
@@ -11,6 +11,7 @@ import { parseLevel, scaleNeededFor } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";
 import { validatedJSONStorage } from "@/utils/storage";
 
+import { atomDragCursorClass } from "./atoms";
 import { LevelGraph } from "./LevelGraph";
 import { LevelList } from "./LevelList";
 import { distributeEvenly, snapOptions } from "./utils";
@@ -33,6 +34,17 @@ const atomSnapIndex = atomWithStorage<number>(
 );
 
 export default function PageLevels() {
+  const clsCursor = useAtomValue(atomDragCursorClass);
+  /**
+   * Puts the drag cursor on `<html>`, so it holds over the whole window,
+   * including outside the graph, until the drag ends.
+   */
+  useEffect(() => {
+    if (!clsCursor) return;
+    const classNames = clsCursor.split(" ");
+    document.documentElement.classList.add(...classNames);
+    return () => document.documentElement.classList.remove(...classNames);
+  }, [clsCursor]);
   const [levels, setLevels] = useAtom(atomLevels);
   const [levelScale, setLevelScale] = useAtom(atomLevelScale);
   const needs1000 = scaleNeededFor(levels, 100) === 1000;
