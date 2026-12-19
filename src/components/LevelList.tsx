@@ -1,5 +1,3 @@
-"use client";
-
 import { Input } from "@headlessui/react";
 import clsx from "clsx";
 import { formatCss } from "culori";
@@ -61,7 +59,7 @@ export function LevelList({
             key={level}
             className={clsx(
               cardClassName,
-              "swatch border border-zinc-900/10 px-3 pb-3 pt-6",
+              "swatch border border-zinc-50 px-3 pb-3 pt-6",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
@@ -75,10 +73,10 @@ export function LevelList({
               } as CSSProperties
             }
           >
-            <div className="absolute right-0.5 top-0.5">
+            <div className="absolute right-0 top-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="opacity-70 hover:bg-zinc-500/20 hover:opacity-100 data-[open]:bg-zinc-500/20"
+                buttonClassName="hover:bg-zinc-500/20 hover:opacity-100 data-[open]:bg-zinc-500/20"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -87,8 +85,7 @@ export function LevelList({
                     onAdd(newLevelsBefore[i])
                   }
                 >
-                  <icons.BetweenVerticalStart /> New level newLevelsBefore level{" "}
-                  {levelText}
+                  New level before {levelText}
                 </ActionMenuItem>
                 <ActionMenuItem
                   disabled={newLevelsAfter[i] === undefined}
@@ -96,8 +93,7 @@ export function LevelList({
                     newLevelsAfter[i] !== undefined && onAdd(newLevelsAfter[i])
                   }
                 >
-                  <icons.BetweenVerticalEnd /> New level newLevelsAfter level{" "}
-                  {levelText}
+                  New level after {levelText}
                 </ActionMenuItem>
                 <ActionMenuSeparator />
                 <ActionMenuItem

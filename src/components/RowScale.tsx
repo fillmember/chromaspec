@@ -173,12 +173,8 @@ function ScaleMenu({
   return (
     <>
       <ActionMenu label={`${scale.name} actions`}>
-        <ActionMenuItem onClick={addAbove}>
-          <icons.BetweenHorizontalStart /> Add scale above
-        </ActionMenuItem>
-        <ActionMenuItem onClick={addBelow}>
-          <icons.BetweenHorizontalEnd /> Add scale below
-        </ActionMenuItem>
+        <ActionMenuItem onClick={addAbove}>Add scale above</ActionMenuItem>
+        <ActionMenuItem onClick={addBelow}>Add scale below</ActionMenuItem>
         <ActionMenuItem onClick={duplicateScale}>
           <icons.CopyPlus /> Duplicate
         </ActionMenuItem>
