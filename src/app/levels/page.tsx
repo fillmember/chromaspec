@@ -3,7 +3,7 @@
 import { useAtom } from "jotai/react";
 import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
 import { LevelCards } from "@/components/LevelCards";
@@ -15,6 +15,7 @@ import {
   scaleNeededFor,
   snapOptions,
 } from "@/features/levels";
+import { useWindowEvent } from "@/utils/hooks";
 import { validatedJSONStorage } from "@/utils/storage";
 
 /**
@@ -61,34 +62,29 @@ export default function PageLevels() {
   };
   // Escape clears the selection. Backspace or Delete removes the selected
   // levels, keeping at least one.
-  useEffect(() => {
-    const onKey = (evt: KeyboardEvent) => {
-      if (evt.key === "Escape") {
-        if (selected.size > 0) setSelected(new Set());
-        return;
-      }
-      if (evt.key !== "Backspace" && evt.key !== "Delete") return;
-      const target = evt.target as HTMLElement;
-      if (target.closest("input, textarea, select, [contenteditable]")) return;
-      if (selected.size === 0 || selected.size >= levels.length) return;
-      evt.preventDefault();
-      setLevels(levels.filter((l) => !selected.has(l)));
-      setSelected(new Set());
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+  useWindowEvent("keydown", (evt) => {
+    if (evt.key === "Escape") {
+      if (selected.size > 0) setSelected(new Set());
+      return;
+    }
+    if (evt.key !== "Backspace" && evt.key !== "Delete") return;
+    const target = evt.target as HTMLElement;
+    if (target.closest("input, textarea, select, [contenteditable]")) return;
+    if (selected.size === 0 || selected.size >= levels.length) return;
+    evt.preventDefault();
+    setLevels(levels.filter((l) => !selected.has(l)));
+    setSelected(new Set());
   });
 
   // A click outside the graph (and its popovers) clears the selection.
-  useEffect(() => {
-    if (selected.size === 0) return;
-    const onDown = (evt: PointerEvent) => {
+  useWindowEvent(
+    "pointerdown",
+    (evt) => {
       if (!(evt.target as Element).closest?.("[data-keeps-selection]"))
         setSelected(new Set());
-    };
-    document.addEventListener("pointerdown", onDown, true);
-    return () => document.removeEventListener("pointerdown", onDown, true);
-  }, [selected.size]);
+    },
+    { capture: true, enabled: selected.size > 0 },
+  );
 
   const distribute = () => {
     const [next, moved] = distributeEvenly(

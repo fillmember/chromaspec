@@ -4,7 +4,85 @@
  * Generic React hooks. Keep this a leaf: import React only, nothing from
  * the app (hooks over atoms live next to their atoms).
  */
-import { useEffect, useRef, useState } from "react";
+import { RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+
+/**
+ * Listens for `type` on window while mounted (and `enabled`), always calling
+ * the latest `handler`, so callers need no dependency list. With `capture`
+ * it runs before listeners in the bubble phase, wherever they are.
+ */
+export function useWindowEvent<K extends keyof WindowEventMap>(
+  type: K,
+  handler: (evt: WindowEventMap[K]) => void,
+  { capture = false, enabled = true } = {},
+) {
+  const latest = useRef(handler);
+  useEffect(() => {
+    latest.current = handler;
+  });
+  useEffect(() => {
+    if (!enabled) return;
+    const listener = (evt: WindowEventMap[K]) => latest.current(evt);
+    window.addEventListener(type, listener, capture);
+    return () => window.removeEventListener(type, listener, capture);
+  }, [type, capture, enabled]);
+}
+
+/** An element's inner size in px, kept up to date. 0 × 0 until measured. */
+export function useElementSize(ref: RefObject<HTMLElement>) {
+  const [size, setSize] = useState({ width: 0, height: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () =>
+      setSize({ width: el.clientWidth, height: el.clientHeight });
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return size;
+}
+
+/**
+ * Whether Shift is held anywhere on the page. Pointer events refresh it too,
+ * so a Shift keyup the OS swallows (e.g. a screenshot shortcut) doesn't leave
+ * it stuck.
+ */
+export function useShiftKey() {
+  const [shift, setShift] = useState(false);
+  const sync = (evt: KeyboardEvent | PointerEvent) => setShift(evt.shiftKey);
+  useWindowEvent("keydown", sync);
+  useWindowEvent("keyup", sync);
+  useWindowEvent("pointermove", sync);
+  useWindowEvent("pointerdown", sync);
+  useWindowEvent("blur", () => setShift(false));
+  return shift;
+}
+
+/**
+ * Swallows the click a browser fires when a drag ends, so a drop isn't also
+ * a click. Call `markDragged()` when a drag ends, or is cancelled while the
+ * pointer is still down; in the click handler, `isClickAfterDrag(evt)` says
+ * whether to ignore the click. The mark lasts until that click or the next
+ * press, and keyboard clicks are never swallowed.
+ */
+export function useClickAfterDrag() {
+  const marked = useRef(false);
+  useWindowEvent("pointerdown", () => (marked.current = false), {
+    capture: true,
+  });
+  const markDragged = () => {
+    marked.current = true;
+  };
+  const isClickAfterDrag = (evt: { detail: number }) => {
+    if (evt.detail === 0) return false;
+    const was = marked.current;
+    marked.current = false;
+    return was;
+  };
+  return { markDragged, isClickAfterDrag };
+}
 
 type RefMap<K, E> = {
   ref: (key: K) => (el: E | null) => void;

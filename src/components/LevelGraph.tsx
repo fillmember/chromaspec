@@ -7,7 +7,6 @@ import {
   ReactElement,
   Ref,
   useEffect,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -22,7 +21,12 @@ import {
   yForLevel,
   type LevelScale,
 } from "@/features/levels";
-import { useRefMap } from "@/utils/hooks";
+import {
+  useClickAfterDrag,
+  useElementSize,
+  useRefMap,
+  useWindowEvent,
+} from "@/utils/hooks";
 
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
@@ -100,23 +104,14 @@ export function LevelGraph({
   onDelete,
 }: Props) {
   const frameRef = useRef<HTMLDivElement>(null);
-  const [size, setSize] = useState({ w: 0, h: 0 });
-  useLayoutEffect(() => {
-    const el = frameRef.current;
-    if (!el) return;
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
+  const { width: w, height: h } = useElementSize(frameRef);
 
   const [dotDrag, setDotDrag] = useState<DotDrag>();
   const [addPreview, setAddPreview] = useState<number>();
   const [selectionBox, setSelectionBox] = useState<SelectionBox>();
   const emptyGesture = useRef<EmptySpaceGesture>();
-  /** Swallow the click that ends a drag, so it doesn't open the popover. */
-  const justDragged = useRef(false);
+  /** The click that ends a drag doesn't open the popover. */
+  const { markDragged, isClickAfterDrag } = useClickAfterDrag();
   /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
   const [dotRef, dotEl] = useRefMap<number, HTMLButtonElement>();
@@ -124,14 +119,12 @@ export function LevelGraph({
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
     openWhenAdded.current = undefined;
-    justDragged.current = false;
     const timerId = setTimeout(() => {
       dotEl(level)?.click();
     });
     return () => clearTimeout(timerId);
   }, [levels, dotEl]);
 
-  const { w, h } = size;
   const x0 = PAD.left;
   const x1 = Math.max(x0 + 1, w - PAD.right);
   const yTop = PAD.top;
@@ -187,27 +180,26 @@ export function LevelGraph({
     return levels.includes(level) ? undefined : level;
   };
 
-  useEffect(() => {
-    const onKey = (evt: globalThis.KeyboardEvent) => {
+  useWindowEvent(
+    "keydown",
+    (evt) => {
       if (evt.key !== "Escape") return;
       if (dotDrag?.moved) {
         // Cancels the drag only. Listening in the capture phase runs this
         // before the page's handler, which would clear the selection.
         evt.stopPropagation();
-        justDragged.current = true;
+        markDragged();
         setDotDrag(undefined);
       }
       setAddPreview(undefined);
-    };
-    window.addEventListener("keydown", onKey, true);
-    return () => window.removeEventListener("keydown", onKey, true);
-  }, [dotDrag]);
+    },
+    { capture: true },
+  );
 
   /* Dots: drag sideways, click for the popover, Shift/⌘-click to select. */
 
   const onDotPointerDown = (index: number) => (evt: PointerEvent) => {
     if (evt.button !== 0) return;
-    justDragged.current = false;
     const { x } = local(evt);
     evt.currentTarget.setPointerCapture(evt.pointerId);
     setDotDrag({
@@ -248,14 +240,13 @@ export function LevelGraph({
   const onDotPointerUp = () => {
     if (!dotDrag) return;
     if (dotDrag.moved) {
-      justDragged.current = true;
+      markDragged();
       if (dotDrag.to !== dotDrag.from) onMove(dotDrag.from, dotDrag.to);
     }
     setDotDrag(undefined);
   };
   const onDotClickCapture = (level: number) => (evt: React.MouseEvent) => {
-    if (justDragged.current) {
-      justDragged.current = false;
+    if (isClickAfterDrag(evt)) {
       evt.stopPropagation();
       evt.preventDefault();
     } else if (evt.shiftKey || evt.metaKey || evt.ctrlKey) {

@@ -4,7 +4,6 @@ import {
   KeyboardEvent,
   MouseEvent,
   PointerEvent,
-  useEffect,
   useRef,
   useState,
 } from "react";
@@ -16,7 +15,12 @@ import {
   swatchContrast,
 } from "@/atoms/userdata";
 import { cellName, pickerColumns, swatchAt } from "@/features/pickerColumns";
-import { useCountingNumber, useRefMap } from "@/utils/hooks";
+import {
+  useClickAfterDrag,
+  useCountingNumber,
+  useRefMap,
+  useShiftKey,
+} from "@/utils/hooks";
 
 import { RadioGroup, RadioOption } from "./RadioGroup";
 
@@ -59,33 +63,6 @@ const MODES: RadioOption<Mode>[] = [
   { value: "fg", label: "Text", icon: <IconFG /> },
   { value: "both", label: "Both", icon: <IconBoth /> },
 ];
-
-/**
- * Tracks whether Shift is held anywhere on the page. Pointer events refresh
- * it too, so a Shift keyup the OS swallows (e.g. a screenshot shortcut)
- * doesn't leave it stuck.
- */
-function useShiftKey() {
-  const [shift, setShift] = useState(false);
-  useEffect(() => {
-    const sync = (evt: globalThis.KeyboardEvent | globalThis.PointerEvent) =>
-      setShift(evt.shiftKey);
-    const reset = () => setShift(false);
-    window.addEventListener("keydown", sync);
-    window.addEventListener("keyup", sync);
-    window.addEventListener("pointermove", sync);
-    window.addEventListener("pointerdown", sync);
-    window.addEventListener("blur", reset);
-    return () => {
-      window.removeEventListener("keydown", sync);
-      window.removeEventListener("keyup", sync);
-      window.removeEventListener("pointermove", sync);
-      window.removeEventListener("pointerdown", sync);
-      window.removeEventListener("blur", reset);
-    };
-  }, []);
-  return shift;
-}
 
 /**
  * Pick a background and a text colour from every scale × level (plus white
@@ -163,7 +140,7 @@ export function ContrastPicker({
     moved: boolean;
   } | null>(null);
   const [dragging, setDragging] = useState<Role | null>(null);
-  const suppressClick = useRef(false);
+  const { markDragged, isClickAfterDrag } = useClickAfterDrag();
 
   const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
     const cell = cellOf(evt.currentTarget, evt.clientY);
@@ -216,16 +193,13 @@ export function ContrastPicker({
       setPair(next);
   };
   const onPointerUp = () => {
-    if (drag.current?.moved) {
-      suppressClick.current = true;
-      setTimeout(() => (suppressClick.current = false));
-    }
+    if (drag.current?.moved) markDragged();
     drag.current = null;
     setDragging(null);
   };
 
   const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
-    if (suppressClick.current) return;
+    if (isClickAfterDrag(evt)) return;
     const fromPointer = evt.detail > 0;
     // A shared cell's row is where it was clicked, or the focused row when
     // clicked from the keyboard.
