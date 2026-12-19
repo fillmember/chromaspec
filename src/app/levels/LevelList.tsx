@@ -19,7 +19,8 @@ import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 import { newLevelAfter, newLevelBefore } from "./utils";
 
-const cardClassName = "relative w-32 rounded-lg border border-neutral-10 px-3 pt-6 pb-3 swatch overflow-hidden";
+const cardClassName =
+  "relative w-32 rounded-lg border border-neutral-10 px-3 pt-6 pb-3 swatch overflow-hidden";
 
 /**
  * Every level, each shown as a card filled with its gray, to edit, add next
@@ -99,7 +100,7 @@ export function LevelList({
                 </ActionMenuItem>
                 <ActionMenuSeparator />
                 <ActionMenuItem
-                  danger
+                  variant="danger"
                   disabled={levels.length <= 1}
                   onClick={() => onDelete(level)}
                 >

@@ -192,7 +192,7 @@ function ScaleMenu({
         >
           <icons.Copy /> Copy SVG
         </ActionMenuItem>
-        <ActionMenuItem danger onClick={() => setConfirming(true)}>
+        <ActionMenuItem variant="danger" onClick={() => setConfirming(true)}>
           <icons.Trash2 /> Delete
         </ActionMenuItem>
       </ActionMenu>

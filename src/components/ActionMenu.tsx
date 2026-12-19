@@ -42,24 +42,30 @@ export function ActionMenu({
   );
 }
 
+/** Colours of a menu item, at rest and when focused. */
+const menuItemVariantClasses = {
+  default: "data-focus:bg-neutral-950 data-focus:text-white",
+  /** Destructive: drawn in red. */
+  danger: "text-red-700 data-focus:bg-red-800 data-focus:text-red-100",
+};
+
 export function ActionMenuItem({
   onClick,
   disabled,
-  danger,
+  variant = "default",
   children,
 }: {
   onClick?: () => void;
   disabled?: boolean;
-  /** Destructive: drawn in red. */
-  danger?: boolean;
+  variant?: keyof typeof menuItemVariantClasses;
   children: ReactNode;
 }) {
   return (
     <MenuItem disabled={disabled}>
       <button
         className={clsx(
-          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-disabled:opacity-40 data-focus:bg-neutral-950 data-focus:text-white",
-          danger && "text-red-700",
+          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-disabled:opacity-40",
+          menuItemVariantClasses[variant],
         )}
         onClick={onClick}
       >
