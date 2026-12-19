@@ -25,7 +25,7 @@ import {
 import { constructExtendedSwatches, swatchAt, swatchName } from "./utils";
 
 /**
- * A swatch by position: [scale index, column index] (see `pickerColumns`).
+ * A swatch by position: [scale index, column index] (see `constructExtendedSwatches`).
  * In the white and black columns the scale index only says which row the
  * pointer was on.
  */
