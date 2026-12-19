@@ -32,7 +32,7 @@ const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 /** The site header, with its static parts real. */
 export const HeaderSkeleton = () => (
   <header className="mb-2 flex items-center justify-between border-b border-neutral-100 pb-1">
-    <h1 className="font-mono text-sm font-bold uppercase text-neutral-100">
+    <h1 className="font-mono text-sm font-bold text-neutral-100 uppercase">
       Chromaspec
     </h1>
     <div aria-hidden className="hidden gap-2 md:flex">

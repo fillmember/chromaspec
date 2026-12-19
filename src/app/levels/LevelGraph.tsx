@@ -158,7 +158,7 @@ export function LevelGraph({
     Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
 
   return (
-    <figure className="pb-6 pt-6" data-keeps-selection>
+    <figure className="pt-6 pb-6" data-keeps-selection>
       <div
         ref={frameRef}
         role="group"
@@ -169,10 +169,10 @@ export function LevelGraph({
         )}
         {...frameHandlers}
       >
-        <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-neutral-500">
+        <span className="absolute bottom-full left-0 mb-1 text-xs whitespace-nowrap text-neutral-500">
           luminance (Y)
         </span>
-        <span className="absolute left-1/2 top-full mt-1 -translate-x-1/2 text-xs text-neutral-500">
+        <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 text-xs text-neutral-500">
           level
         </span>
         {width > 0 && (
@@ -369,11 +369,11 @@ function GraphLevel({
             <PopoverButton
               ref={buttonRef}
               className={clsx(
-                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-hidden ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
+                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full ring-offset-2 outline-hidden focus-visible:ring-2 focus-visible:ring-blue-500",
                 open
                   ? "ring-2 ring-blue-500"
                   : "hover:ring-2 hover:ring-blue-200",
-                "before:absolute before:left-1/2 before:top-1/2 before:size-(--hit) before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
+                "before:absolute before:top-1/2 before:left-1/2 before:size-(--hit) before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
                 selected ? "bg-blue-500" : "bg-neutral-900",
               )}
               style={{ "--hit": `${hitSize}px` } as CSSProperties}
@@ -384,7 +384,7 @@ function GraphLevel({
                 className={clsx(
                   // Part of the button: hovering, dragging and clicking it
                   // work too.
-                  "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
+                  "absolute bottom-full left-1/2 -translate-x-1/2 font-mono text-xs whitespace-nowrap tabular-nums",
                   labelRaised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-neutral-900",
                 )}

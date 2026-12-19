@@ -229,7 +229,7 @@ function Swatch({
 }) {
   return (
     <figure
-      className="swatch flex h-16 flex-col justify-end p-2"
+      className="flex h-16 flex-col justify-end p-2 swatch"
       style={{ "--swatch": css } as CSSProperties}
     >
       <figcaption>{label}</figcaption>

@@ -30,10 +30,10 @@ export const SiteHeader = () => {
   });
   return (
     <header className="mb-2 flex items-center justify-between border-b border-neutral-700 pb-1">
-      <h1 className="font-mono text-sm font-bold uppercase text-neutral-700">
+      <h1 className="font-mono text-sm font-bold text-neutral-700 uppercase">
         Chromaspec
       </h1>
-      <nav className="nav-sliding relative col-span-full hidden font-mono md:flex">
+      <nav className="relative col-span-full hidden font-mono nav-sliding md:flex">
         {menuItems.map(({ label, href }) => (
           <Link
             className="nav-link -mx-0.5 rounded-sm px-2"

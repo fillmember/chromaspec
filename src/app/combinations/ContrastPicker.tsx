@@ -262,7 +262,7 @@ export function ContrastPicker({
         role="grid"
         aria-label="Swatches: one row per scale, one column per level"
         className={clsx(
-          "grid select-none gap-px self-start",
+          "grid gap-px self-start select-none",
           draggedRole && "cursor-grabbing",
         )}
         style={{
@@ -347,7 +347,7 @@ export function ContrastPicker({
                     <span className="pointer-events-none absolute inset-1.5 border-[3px] border-white mix-blend-difference" />
                   )}
                   {isFG && (
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white mix-blend-difference" />
+                    <span className="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white mix-blend-difference" />
                   )}
                 </button>
               );
@@ -425,7 +425,7 @@ function Preview({
         {names.fg} on {names.bg}
       </figcaption>
       {/* Rounded down, so a ratio never reads as passing when it doesn't. */}
-      <p className="text-7xl font-semibold tabular-nums tracking-tight">
+      <p className="text-7xl font-semibold tracking-tight tabular-nums">
         <span aria-hidden>{floor(shown, 2).toFixed(2)}:1</span>
         <span className="sr-only" aria-live="polite">
           Contrast {floor(ratio, 2).toFixed(2)} to 1

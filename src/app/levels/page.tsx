@@ -127,7 +127,7 @@ export default function PageLevels() {
           <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
             <button
               type="button"
-              className="btn pointer-events-auto"
+              className="pointer-events-auto btn"
               data-keeps-selection
               onClick={distribute}
             >

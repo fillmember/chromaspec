@@ -199,9 +199,12 @@ export function ColorWheel({
                 y1={y}
                 x2={x2}
                 y2={y2}
-                className={
-                  clsx('transition',taken || i === 0 ? "stroke-neutral-950" : "stroke-neutral-300")
-                }
+                className={clsx(
+                  "transition",
+                  taken || i === 0
+                    ? "stroke-neutral-950"
+                    : "stroke-neutral-300",
+                )}
                 strokeWidth={taken || i === 0 ? 4 : 1.5}
                 strokeLinecap="round"
               />

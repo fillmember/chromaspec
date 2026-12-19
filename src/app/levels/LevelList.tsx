@@ -62,7 +62,7 @@ export function LevelList({
             key={level}
             className={clsx(
               cardClassName,
-              "swatch border border-neutral-50 px-3 pb-3 pt-6",
+              "border border-neutral-50 px-3 pt-6 pb-3 swatch",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
@@ -76,7 +76,7 @@ export function LevelList({
               } as CSSProperties
             }
           >
-            <div className="absolute right-0 top-0">
+            <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
                 buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch)"
@@ -148,7 +148,7 @@ function LevelNumberInput({
     <Input
       {...inputProps}
       aria-label={`Level ${formatLevel(level, scale)}`}
-      className="mb-4 mt-2 block w-full appearance-none border-b border-current bg-transparent text-center text-2xl tabular-nums outline-hidden transition-colors [-moz-appearance:textfield] hover:border-blue-600 focus:border-current data-invalid:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="mt-2 mb-4 block w-full appearance-none border-b border-current bg-transparent text-center text-2xl tabular-nums outline-hidden transition-colors [-moz-appearance:textfield] hover:border-blue-600 focus:border-current data-invalid:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     />
   );
 }

@@ -14,7 +14,7 @@ const c2: Oklch = {
 };
 export default function PageInfo() {
   return (
-    <article className="prose my-4">
+    <article className="my-4 prose">
       <h1>Chromaspec</h1>
       <p className="leading">
         Chromaspec is an opinionated design system palette generator that

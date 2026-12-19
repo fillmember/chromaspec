@@ -1,5 +1,5 @@
-@import 'tailwindcss';
-@plugin '@tailwindcss/typography';
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
 @theme {
   --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
@@ -146,18 +146,18 @@
     background: var(--thumb);
   }
   &:focus-visible {
-    @apply outline-hidden ring-2 ring-blue-500 ring-offset-2;
+    @apply ring-2 ring-blue-500 ring-offset-2 outline-hidden;
   }
 }
 
 @utility nav-link {
   @apply relative z-10 text-black transition-colors duration-200;
-  &[aria-current='page'] {
+  &[aria-current="page"] {
     anchor-name: --nav-current;
     @apply text-white;
   }
   .nav-sliding:not(:has(.nav-link:not([aria-current]):hover))
-    &[aria-current='page'] {
+    &[aria-current="page"] {
     anchor-name: --nav-current, --nav-hover;
   }
   &:not([aria-current]):hover {
@@ -170,7 +170,7 @@
     &:not([aria-current]):hover {
       @apply bg-neutral-50;
     }
-    &[aria-current='page'] {
+    &[aria-current="page"] {
       @apply bg-neutral-900;
     }
   }
@@ -178,7 +178,7 @@
 
 @utility nav-sliding {
   &:not(:has(.nav-link:not([aria-current]):hover))
-    .nav-link[aria-current='page'] {
+    .nav-link[aria-current="page"] {
     anchor-name: --nav-current, --nav-hover;
   }
   &:has(.nav-link:not([aria-current]):hover) .nav-hover {

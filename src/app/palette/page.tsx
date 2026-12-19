@@ -191,13 +191,13 @@ function SelectedScale({
               {format(s.level)}
             </div>
             <div
-              className="swatch relative h-14"
+              className="relative h-14 swatch"
               style={{ "--swatch": s.css } as CSSProperties}
               title={`${s.css}\n${s.hex}`}
             >
               {s.outsideSRGB && (
                 <svg
-                  className="absolute bottom-0 right-0 size-5"
+                  className="absolute right-0 bottom-0 size-5"
                   viewBox="0 0 10 10"
                   aria-hidden
                 >

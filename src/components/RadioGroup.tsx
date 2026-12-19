@@ -72,7 +72,7 @@ export function RadioGroup<T extends string>({
           disabled={o.disabled}
           className={clsx(
             v.option,
-            "cursor-pointer outline-hidden data-disabled:cursor-not-allowed data-disabled:line-through data-disabled:opacity-60 data-focus:ring-2 data-focus:ring-inset data-focus:ring-blue-500",
+            "cursor-pointer outline-hidden data-disabled:cursor-not-allowed data-disabled:line-through data-disabled:opacity-60 data-focus:ring-2 data-focus:ring-blue-500 data-focus:ring-inset",
             highlighted === o.value ? v.on : v.off,
           )}
         >

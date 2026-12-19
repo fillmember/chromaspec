@@ -58,7 +58,7 @@ export function ActionMenuItem({
     <MenuItem disabled={disabled}>
       <button
         className={clsx(
-          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-focus:bg-blue-50 data-disabled:opacity-40",
+          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-disabled:opacity-40 data-focus:bg-blue-50",
           danger && "text-red-700",
         )}
         onClick={onClick}

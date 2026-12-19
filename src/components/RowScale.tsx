@@ -52,12 +52,9 @@ export function RowScale(
 ) {
   const { scale, updateScale, grip, dragging } = props;
   return (
-    <div
-      className={clsx("contents", dragging && "*:opacity-40")}
-      role="row"
-    >
+    <div className={clsx("contents", dragging && "*:opacity-40")} role="row">
       <header
-        className="col-span-full space-y-1 pr-2 pt-2 md:col-span-1"
+        className="col-span-full space-y-1 pt-2 pr-2 md:col-span-1"
         role="rowheader"
       >
         <div className="flex items-center gap-1">
@@ -102,13 +99,13 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
     <div
       role="cell"
       className={clsx(
-        "swatch group relative min-h-16 font-mono text-[11px] leading-tight",
+        "group relative min-h-16 font-mono text-[11px] leading-tight swatch",
       )}
       style={{ "--swatch": css } as CSSProperties}
     >
       {outsideSRGB && (
         <svg
-          className="pointer-events-none absolute bottom-0 right-0 size-6 md:size-8"
+          className="pointer-events-none absolute right-0 bottom-0 size-6 md:size-8"
           viewBox="0 0 10 10"
           aria-hidden
         >
@@ -127,12 +124,12 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       )}
       <button
         type="button"
-        className="absolute inset-0 outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
+        className="absolute inset-0 outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-inset"
         title={`${name} ${label}: ${css}`}
         aria-label={`Copy ${name} ${label} as OKLCH`}
         onClick={() => copy(css, "css")}
       />
-      <span className="pointer-events-none absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-70">
+      <span className="pointer-events-none absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-70">
         {copied === "css" ? <icons.Check /> : <icons.Copy />}
       </span>
       <dl className="pointer-events-none absolute bottom-1.5 left-1.5 grid max-md:hidden">
