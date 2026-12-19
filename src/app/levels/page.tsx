@@ -6,17 +6,14 @@ import * as icons from "lucide-react";
 import { useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
-import { LevelGraph } from "@/components/LevelGraph";
-import { LevelList } from "@/components/LevelList";
 import { RadioGroup } from "@/components/RadioGroup";
-import {
-  distributeEvenly,
-  parseLevel,
-  scaleNeededFor,
-  snapOptions,
-} from "@/features/levels";
+import { parseLevel, scaleNeededFor } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";
 import { validatedJSONStorage } from "@/utils/storage";
+
+import { LevelGraph } from "./LevelGraph";
+import { LevelList } from "./LevelList";
+import { distributeEvenly, snapOptions } from "./utils";
 
 /**
  * Which snapping option the graph uses: its position in `snapOptions`, so

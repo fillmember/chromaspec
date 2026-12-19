@@ -1,15 +1,10 @@
 import { PointerEvent, useState } from "react";
 
-import {
-  dragBounds,
-  levelStep,
-  roundLevel,
-  snapWithin,
-  type LevelScale,
-} from "@/features/levels";
+import { levelStep, roundLevel, type LevelScale } from "@/features/levels";
 import { useClickAfterDrag, useWindowEvent } from "@/utils/hooks";
 
 import type { GraphScale } from "./useGraphScale";
+import { dragBounds, snapWithin } from "./utils";
 
 /** A pointer that moves further than this (px) drags instead of clicking. */
 export const CLICK_SLOP = 4;

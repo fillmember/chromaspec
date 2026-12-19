@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { addPreviewPath, hitSizes, raisedLabels } from "./levelGraph";
+import { addPreviewPath, hitSizes, raisedLabels } from "./graphLayout";
 
 describe("hitSizes", () => {
   const limits = { min: 8, max: 24 };

@@ -10,7 +10,6 @@ import {
   useRef,
 } from "react";
 
-import { addPreviewPath, hitSizes, raisedLabels } from "@/features/levelGraph";
 import {
   formatLevel,
   roundLevel,
@@ -19,10 +18,11 @@ import {
 } from "@/features/levels";
 import { useRefMap } from "@/utils/hooks";
 
-import { useEmptySpaceGesture } from "./levelGraph/useEmptySpaceGesture";
-import { useGraphScale } from "./levelGraph/useGraphScale";
-import { useLevelDrag } from "./levelGraph/useLevelDrag";
+import { addPreviewPath, hitSizes, raisedLabels } from "./graphLayout";
 import { LevelStats } from "./LevelStats";
+import { useEmptySpaceGesture } from "./useEmptySpaceGesture";
+import { useGraphScale } from "./useGraphScale";
+import { useLevelDrag } from "./useLevelDrag";
 import { useLevelInput } from "./useLevelInput";
 
 /** Smallest target size WCAG 2.5.8 asks for, in px. */

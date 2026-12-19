@@ -5,16 +5,19 @@ import * as icons from "lucide-react";
 import { CSSProperties } from "react";
 
 import {
+  ActionMenu,
+  ActionMenuItem,
+  ActionMenuSeparator,
+} from "@/components/ActionMenu";
+import {
   formatLevel,
   lightnessOfLevel,
-  newLevelAfter,
-  newLevelBefore,
   type LevelScale,
 } from "@/features/levels";
 
-import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "./ActionMenu";
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
+import { newLevelAfter, newLevelBefore } from "./utils";
 
 const cardClassName = "relative w-32 rounded-lg";
 

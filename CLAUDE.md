@@ -13,10 +13,10 @@ pnpm format     # prettier -w . (also sorts imports)
 
 `pnpm check` runs, in order and stopping at the first failure: `pnpm lint`
 (oxlint, then `next lint`), `prettier --check`, `pnpm typecheck` (tsc) and
-`pnpm test` (vitest, for pure helpers in `src/features/*.test.ts`). Each also
-runs on its own. Judge it by its exit code, not by counting warnings. After it
-passes, verify by using the affected pages in the browser. CI runs
-`pnpm check`, then `pnpm build`.
+`pnpm test` (vitest, for pure helpers in `*.test.ts` next to the code they
+test). Each also runs on its own. Judge it by its exit code, not by counting
+warnings. After it passes, verify by using the affected pages in the browser.
+CI runs `pnpm check`, then `pnpm build`.
 
 `pnpm build` writes to the same `.next/` as `pnpm dev`, and running it while
 the dev server is up breaks the dev server until it restarts. Stop the dev
@@ -29,8 +29,18 @@ server first, or leave the build to CI.
 - Values derived from a swatch (such as `swatchGamutShare`) are computed in
   `computeSwatch` in `src/atoms/userdata.ts` and stored on the `Swatch`
   interface. Components read them; they don't recompute them during render.
-- `src/utils/` is generic and imports nothing from the app. Domain rules go in
-  `src/features/`, which may import utils but not the reverse.
+- Code lives as close as possible to where it's used:
+  - Components, hooks and helpers used by only one page go in that page's
+    route folder, next to its `page.tsx` (e.g. `src/app/levels/`), with
+    pure helpers in a `utils.ts` there. Next.js only turns special files
+    such as `page.tsx` into routes, so other files there are just modules.
+  - Code shared by several pages goes in `src/components/` (components) or
+    `src/features/` (domain rules, such as `features/levels.ts`).
+  - `src/utils/` is generic and imports nothing from the app.
+  - Imports only point outwards: a route folder may import `components/`,
+    `features/` and `utils/`; `features/` may import `utils/`; never the
+    reverse, and never from another route's folder. When a second page
+    needs something from a route folder, move it out to a shared folder.
 
 ## Notes on Code Quality
 

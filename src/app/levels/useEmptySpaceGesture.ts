@@ -1,11 +1,12 @@
 import { PointerEvent, useRef, useState } from "react";
 
-import type { Point } from "@/features/levelGraph";
-import { snapTo, type LevelScale } from "@/features/levels";
+import type { LevelScale } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";
 
+import type { Point } from "./graphLayout";
 import type { GraphScale } from "./useGraphScale";
 import { CLICK_SLOP } from "./useLevelDrag";
+import { snapTo } from "./utils";
 
 /** A pointer held down on empty graph space: a click or a box-select. */
 interface EmptySpaceGesture {
