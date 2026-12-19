@@ -2,6 +2,72 @@
 @tailwind components;
 @tailwind utilities;
 
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-red-20: oklch(0.97946 0.00517 24);
+  --color-red-50: oklch(0.94949 0.0142 24);
+  --color-red-100: oklch(0.90176 0.03263 24);
+  --color-red-200: oklch(0.81415 0.08249 24);
+  --color-red-300: oklch(0.736 0.14759 24);
+  --color-red-400: oklch(0.66567 0.2218 24);
+  --color-red-500: oklch(0.59113 0.22311 24);
+  --color-red-600: oklch(0.51547 0.19238 24);
+  --color-red-700: oklch(0.43974 0.15342 24);
+  --color-red-800: oklch(0.3608 0.11121 24);
+  --color-red-900: oklch(0.26932 0.06934 24);
+  --color-red-950: oklch(0.20747 0.0478 24);
+  --color-green-20: oklch(0.97528 0.03308 144);
+  --color-green-50: oklch(0.9383 0.09051 144);
+  --color-green-100: oklch(0.87669 0.21323 144);
+  --color-green-200: oklch(0.78093 0.24299 144);
+  --color-green-300: oklch(0.69826 0.20771 144);
+  --color-green-400: oklch(0.62216 0.16726 144);
+  --color-green-500: oklch(0.55094 0.12653 144);
+  --color-green-600: oklch(0.48267 0.08951 144);
+  --color-green-700: oklch(0.4149 0.05875 144);
+  --color-green-800: oklch(0.34366 0.03512 144);
+  --color-green-900: oklch(0.25913 0.01806 144);
+  --color-green-950: oklch(0.20061 0.0113 144);
+  --color-blue-20: oklch(0.97888 0.00331 264);
+  --color-blue-50: oklch(0.94792 0.00912 264);
+  --color-blue-100: oklch(0.89815 0.02116 264);
+  --color-blue-200: oklch(0.80514 0.05438 264);
+  --color-blue-300: oklch(0.72032 0.09881 264);
+  --color-blue-400: oklch(0.64326 0.15029 264);
+  --color-blue-500: oklch(0.57334 0.20205 264);
+  --color-blue-600: oklch(0.50915 0.2464 264);
+  --color-blue-700: oklch(0.44269 0.25119 264);
+  --color-blue-800: oklch(0.36236 0.1911 264);
+  --color-blue-900: oklch(0.26937 0.12481 264);
+  --color-blue-950: oklch(0.20709 0.08807 264);
+  --color-yellow-20: oklch(0.97832 0.03148 94);
+  --color-yellow-50: oklch(0.94694 0.07762 94);
+  --color-yellow-100: oklch(0.89758 0.15189 94);
+  --color-yellow-200: oklch(0.80457 0.15604 94);
+  --color-yellow-300: oklch(0.71856 0.13949 94);
+  --color-yellow-400: oklch(0.63865 0.12288 94);
+  --color-yellow-500: oklch(0.56354 0.10637 94);
+  --color-yellow-600: oklch(0.49167 0.09014 94);
+  --color-yellow-700: oklch(0.42082 0.07421 94);
+  --color-yellow-800: oklch(0.34717 0.05828 94);
+  --color-yellow-900: oklch(0.26088 0.04128 94);
+  --color-yellow-950: oklch(0.20167 0.03088 94);
+  --color-neutral-20: oklch(0.97888 0 0);
+  --color-neutral-50: oklch(0.94791 0 0);
+  --color-neutral-100: oklch(0.8981 0 0);
+  --color-neutral-200: oklch(0.80473 0 0);
+  --color-neutral-300: oklch(0.7187 0 0);
+  --color-neutral-400: oklch(0.6388 0 0);
+  --color-neutral-500: oklch(0.56371 0 0);
+  --color-neutral-600: oklch(0.49185 0 0);
+  --color-neutral-700: oklch(0.42103 0 0);
+  --color-neutral-800: oklch(0.34738 0 0);
+  --color-neutral-900: oklch(0.26107 0 0);
+  --color-neutral-950: oklch(0.20183 0 0);
+}
+
 .lucide {
   width: 1em;
   height: 1em;
@@ -17,7 +83,7 @@
 
 @layer components {
   .btn {
-    @apply flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-2 text-sm text-zinc-800 hover:bg-zinc-200 active:bg-zinc-100;
+    @apply flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-100 p-2 text-sm text-neutral-800 hover:bg-neutral-200 active:bg-neutral-100;
   }
   .btn-sm {
     @apply px-2 py-1;
@@ -33,11 +99,11 @@
     background: var(--track);
   }
   .hue-slider::-webkit-slider-thumb {
-    @apply size-4 appearance-none rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+    @apply size-4 appearance-none rounded-full border-2 border-white shadow ring-1 ring-neutral-900/40;
     background: var(--thumb);
   }
   .hue-slider::-moz-range-thumb {
-    @apply size-4 rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+    @apply size-4 rounded-full border-2 border-white shadow ring-1 ring-neutral-900/40;
     background: var(--thumb);
   }
   .hue-slider:focus-visible {
@@ -69,11 +135,11 @@
     right: anchor(right);
   }
   .nav-current {
-    @apply bg-zinc-900;
+    @apply bg-neutral-900;
     position-anchor: --nav-current;
   }
   .nav-hover {
-    @apply bg-zinc-200 opacity-0;
+    @apply bg-neutral-200 opacity-0;
     position-anchor: --nav-hover;
     transition:
       top 0.2s ease,
@@ -91,10 +157,10 @@
       display: none;
     }
     .nav-link:not([aria-current]):hover {
-      @apply bg-zinc-200;
+      @apply bg-neutral-200;
     }
     .nav-link[aria-current="page"] {
-      @apply bg-zinc-900;
+      @apply bg-neutral-900;
     }
   }
 }
