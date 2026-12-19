@@ -46,4 +46,17 @@ export const scaleNeededFor = (
   levels: number[],
   scale: LevelScale,
 ): LevelScale =>
-  levels.some((l) => Number.isFinite(l) && !Number.isInteger(l)) ? 1000 : scale;
+  levels.some((level) => Number.isFinite(level) && !Number.isInteger(level))
+    ? 1000
+    : scale;
+
+/** Smallest gap between two levels on `scale`, as stored (0–100). */
+export const levelStep = (scale: LevelScale) => (scale === 1000 ? 0.1 : 1);
+
+/** Levels in order, each once, on the stored grid and within 0–100. */
+export const normalizeLevels = (levels: number[]) =>
+  levels
+    .filter(Number.isFinite)
+    .map((level) => roundLevel(Math.min(100, Math.max(0, level))))
+    .sort((a, b) => a - b)
+    .filter((level, i, sorted) => i === 0 || level !== sorted[i - 1]);

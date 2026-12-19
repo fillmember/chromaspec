@@ -15,7 +15,5 @@ jobs:
         with:
           version: 9
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
-      - run: pnpm prettier . --check
-      - run: pnpm typecheck
+      - run: pnpm check
       - run: pnpm build

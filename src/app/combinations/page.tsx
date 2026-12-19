@@ -6,17 +6,20 @@ import { clamp } from "lodash";
 import Link from "next/link";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
-import {
-  Cell,
-  ContrastPicker,
-  isPair,
-  Pair,
-} from "@/components/ContrastPicker";
-import { LevelContrastTable } from "@/components/LevelContrastTable";
 import { validatedJSONStorage } from "@/utils/storage";
 
+import { ContrastPicker, isPair, Pair, SwatchPosition } from "./ContrastPicker";
+import { LevelContrastTable } from "./LevelContrastTable";
+import {
+  columnOfLevel,
+  constructExtendedSwatches,
+  levelIndexOfColumn,
+  swatchAt,
+} from "./utils";
+
+// v2: cells became columns, with white and black columns at the ends.
 const atomPair = atomWithStorage<Pair>(
-  "chromaspec-contrast-pair",
+  "chromaspec-contrast-pair-v2",
   { bg: [0, 1], fg: [0, 10] },
   validatedJSONStorage(isPair),
   { getOnInit: true },
@@ -38,11 +41,18 @@ export default function PageCombinations() {
     );
   }
 
-  const fit = ([s, l]: Cell): Cell => [
-    clamp(s, 0, scales.length - 1),
-    clamp(l, 0, levels.length - 1),
+  const columns = constructExtendedSwatches(levels);
+  const clampToPalette = ([
+    scaleIndex,
+    columnIndex,
+  ]: SwatchPosition): SwatchPosition => [
+    clamp(scaleIndex, 0, scales.length - 1),
+    clamp(columnIndex, 0, columns.length - 1),
   ];
-  const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
+  const pair: Pair = {
+    bg: clampToPalette(stored.bg),
+    fg: clampToPalette(stored.fg),
+  };
 
   return (
     <div className="my-8 space-y-12">
@@ -55,15 +65,18 @@ export default function PageCombinations() {
       <LevelContrastTable
         scales={scales}
         levels={levels}
-        selected={[pair.bg[1], pair.fg[1]]}
+        selected={[
+          levelIndexOfColumn(columns, pair.bg[1]),
+          levelIndexOfColumn(columns, pair.fg[1]),
+        ]}
         selectedColors={{
-          bg: scales[pair.bg[0]].swatches[pair.bg[1]].css,
-          fg: scales[pair.fg[0]].swatches[pair.fg[1]].css,
+          bg: swatchAt(scales, columns, pair.bg).css,
+          fg: swatchAt(scales, columns, pair.fg).css,
         }}
         onSelect={(bgLevel, fgLevel) =>
           setPair({
-            bg: [pair.bg[0], bgLevel],
-            fg: [pair.fg[0], fgLevel],
+            bg: [pair.bg[0], columnOfLevel(columns, bgLevel)],
+            fg: [pair.fg[0], columnOfLevel(columns, fgLevel)],
           })
         }
       />

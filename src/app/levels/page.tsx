@@ -1,145 +1,197 @@
 "use client";
 
-import { Description, Field, Input, Label } from "@headlessui/react";
-import { formatCss } from "culori";
-import { produce } from "immer";
 import { useAtom, useAtomValue } from "jotai/react";
-import round from "lodash/round";
-import sortedUniq from "lodash/sortedUniq";
+import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
-import {
-  formatLevel,
-  lightnessOfLevel,
-  parseLevel,
-  scaleNeededFor,
-  yForLevel,
-} from "@/features/levels";
-import { deleteItemAtIndex } from "@/utils/array";
+import { parseLevel, scaleNeededFor } from "@/features/levels";
+import { useWindowEvent } from "@/utils/hooks";
+import { validatedJSONStorage } from "@/utils/storage";
+
+import { atomDragCursorClass } from "./atoms";
+import { LevelGraph } from "./LevelGraph";
+import { LevelList } from "./LevelList";
+import { distributeEvenly, snapOptions } from "./utils";
+
+/**
+ * Which snapping option the graph uses: its position in `snapOptions`, so
+ * it carries over to the other level scale. 0 is none. A local pref.
+ */
+const atomSnapIndex = atomWithStorage<number>(
+  "chromaspec-levels-snapping",
+  0,
+  validatedJSONStorage(
+    (value): value is number =>
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 0 &&
+      value < snapOptions(100).length,
+  ),
+  { getOnInit: true },
+);
 
 export default function PageLevels() {
+  const clsCursor = useAtomValue(atomDragCursorClass);
+  /**
+   * Puts the drag cursor on `<html>`, so it holds over the whole window,
+   * including outside the graph, until the drag ends.
+   */
+  useEffect(() => {
+    if (!clsCursor) return;
+    const classNames = clsCursor.split(" ");
+    document.documentElement.classList.add(...classNames);
+    return () => document.documentElement.classList.remove(...classNames);
+  }, [clsCursor]);
   const [levels, setLevels] = useAtom(atomLevels);
   const [levelScale, setLevelScale] = useAtom(atomLevelScale);
   const needs1000 = scaleNeededFor(levels, 100) === 1000;
+  const [snapIndex, setSnapIndex] = useAtom(atomSnapIndex);
+  const snapSteps = snapOptions(levelScale);
+  const snapStep = parseLevel(snapSteps[snapIndex] ?? 0, levelScale);
+  // Levels are unique, so a level's value identifies it. Values that are no
+  // longer levels drop out here.
+  const [storedSelection, setSelected] = useState<Set<number>>(new Set());
+  const selected = new Set(
+    Array.from(storedSelection).filter((level) => levels.includes(level)),
+  );
+
+  const moveLevel = (from: number, to: number) => {
+    setLevels(levels.map((level) => (level === from ? to : level)));
+    if (selected.has(from))
+      setSelected(
+        new Set(
+          Array.from(selected).map((level) => (level === from ? to : level)),
+        ),
+      );
+  };
+  const addLevel = (level: number) => setLevels([...levels, level]);
+  const removeLevel = (level: number) => {
+    if (levels.length > 1)
+      setLevels(levels.filter((existing) => existing !== level));
+  };
+  // Escape clears the selection. Backspace or Delete removes the selected
+  // levels, keeping at least one.
+  useWindowEvent("keydown", (evt) => {
+    if (evt.key === "Escape") {
+      if (selected.size > 0) setSelected(new Set());
+      return;
+    }
+    if (evt.key !== "Backspace" && evt.key !== "Delete") return;
+    const target = evt.target as HTMLElement;
+    if (target.closest("input, textarea, select, [contenteditable]")) return;
+    if (selected.size === 0 || selected.size >= levels.length) return;
+    evt.preventDefault();
+    setLevels(levels.filter((level) => !selected.has(level)));
+    setSelected(new Set());
+  });
+
+  // A click outside the graph (and its popovers) clears the selection.
+  useWindowEvent(
+    "pointerdown",
+    (evt) => {
+      if (!(evt.target as Element).closest?.("[data-keeps-selection]"))
+        setSelected(new Set());
+    },
+    { capture: true, enabled: selected.size > 0 },
+  );
+
+  const distribute = () => {
+    const [next, moved] = distributeEvenly(
+      levels,
+      Array.from(selected),
+      levelScale,
+    );
+    setLevels(next);
+    setSelected(new Set(moved));
+  };
+
   return (
-    <section className="my-8 grid grid-cols-2 gap-8 md:grid-cols-8">
-      <table className="col-span-5">
-        <thead className="text-left">
-          <tr>
-            <th>level</th>
-            <th>luminance</th>
-          </tr>
-        </thead>
-        <tbody>
-          {levels.map((level, index) => (
-            <Level key={index} index={index} level={level} />
-          ))}
-        </tbody>
-      </table>
-      <aside className="col-span-3 space-y-1">
-        <Field className="space-y-1">
-          <Label className="font-medium">Level scale</Label>
-          <RadioGroup
-            label="Level scale"
-            variant="bordered"
-            options={[
-              { value: "100", label: "0–100", disabled: needs1000 },
-              { value: "1000", label: "0–1000" },
-            ]}
-            value={`${levelScale}`}
-            onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
-          />
-          <Description className="pb-2 text-right text-sm text-zinc-700">
-            {needs1000
-              ? "Some levels are too granular for 0–100 to express"
-              : "Switch to 0-1000 for granular lightness configuration"}
-          </Description>
-        </Field>
+    <section className="my-8 space-y-6">
+      <div className="relative">
+        <LevelGraph
+          levels={levels}
+          scale={levelScale}
+          snapStep={snapStep}
+          selected={selected}
+          setSelected={setSelected}
+          onMove={moveLevel}
+          onAdd={addLevel}
+          onDelete={removeLevel}
+        />
+        {selected.size >= 3 && (
+          // Over the top of the graph, so showing it moves nothing; only the
+          // button itself takes the pointer.
+          <div className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-center">
+            <button
+              type="button"
+              className="btn pointer-events-auto"
+              data-keeps-selection
+              onClick={distribute}
+            >
+              <icons.AlignHorizontalDistributeCenter /> Distribute levels evenly
+            </button>
+          </div>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-zinc-600" aria-hidden>
+          snapping
+        </span>
+        <RadioGroup
+          label="Snapping"
+          variant="pill"
+          options={snapSteps.map((step, i) => ({
+            value: `${i}`,
+            label: step === 0 ? "none" : `${step}`,
+          }))}
+          value={`${snapIndex}`}
+          onChange={(value) => setSnapIndex(Number(value))}
+        />
+        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
+        <RadioGroup
+          label="Level scale"
+          variant="pill"
+          options={[
+            {
+              value: "100",
+              label: "0–100",
+              disabled: needs1000,
+            },
+            { value: "1000", label: "0–1000" },
+          ]}
+          value={`${levelScale}`}
+          onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
+        />
+        {needs1000 && (
+          <p className="text-sm text-zinc-600">
+            Some levels are too granular for 0–100
+          </p>
+        )}
+        <div className="grow" />
+        <p className="text-sm text-zinc-600">{levels.length} levels</p>
+        <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
         <button
-          className="btn btn-full"
-          onClick={() => setLevels([...levels, 100])}
-        >
-          <icons.PlusCircle /> add level
-        </button>
-        <button
-          className="btn btn-full"
-          onClick={() => {
-            const newLevels = levels.map((x) => x);
-            newLevels.sort((a, b) => a - b);
-            setLevels(sortedUniq(newLevels));
-          }}
-        >
-          <icons.ListOrdered /> sort & dedupe
-        </button>
-        <button
-          className="btn btn-full"
+          type="button"
+          className="btn btn-sm"
           onClick={() => {
             setLevels(defaultLevels);
+            setSelected(new Set());
           }}
         >
-          <icons.RefreshCcw /> reset to default
+          <icons.RefreshCcw /> Reset to default
         </button>
-      </aside>
+      </div>
+      <LevelList
+        levels={levels}
+        scale={levelScale}
+        selected={selected}
+        onAdd={addLevel}
+        onMove={moveLevel}
+        onDelete={removeLevel}
+      />
     </section>
   );
 }
-
-const Level = (props: { index: number; level: number }) => {
-  const { index, level } = props;
-  const [levels, setLevels] = useAtom(atomLevels);
-  const levelScale = useAtomValue(atomLevelScale);
-  const lightness = lightnessOfLevel(level);
-  const y = yForLevel(level);
-  const luminance = round(y * 100, 2);
-  return (
-    <tr>
-      <td>
-        <Input
-          type="number"
-          min={0}
-          max={levelScale}
-          step={1}
-          value={formatLevel(level, levelScale)}
-          className="w-20 border p-2"
-          onChange={(evt) => {
-            const newLevelValue = parseLevel(
-              parseInt(evt.target.value),
-              levelScale,
-            );
-            setLevels(
-              produce<number[]>(levels, (draftState) => {
-                draftState[index] = newLevelValue;
-              }),
-            );
-          }}
-        />
-      </td>
-      <td>
-        <output className="flex items-center gap-1">
-          <div
-            className="size-6 rounded-full"
-            style={{
-              background: formatCss({
-                mode: "oklch",
-                l: lightness,
-                c: 0,
-                h: 0,
-              }),
-            }}
-          />
-          <span>{luminance}%</span>
-        </output>
-      </td>
-      <td>
-        <button
-          className="btn btn-sm"
-          onClick={() => setLevels(deleteItemAtIndex(levels, index))}
-        >
-          <icons.Trash /> delete
-        </button>
-      </td>
-    </tr>
-  );
-};

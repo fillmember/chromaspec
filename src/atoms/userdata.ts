@@ -13,6 +13,7 @@ import {
 } from "@/atoms/chromaCurve";
 import {
   formatLevel,
+  normalizeLevels,
   parseLevel,
   scaleNeededFor,
   type LevelScale,
@@ -44,9 +45,7 @@ export interface ScaleData {
   };
 }
 
-export const defaultLevels = [
-  0, 2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 100,
-];
+export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95];
 
 const finiteNumber = purify.Codec.custom<number>({
   decode: (input) =>
@@ -112,7 +111,7 @@ const levelsDecode = (raw: string): purify.Either<string, LevelState> => {
     .decode(parts.slice(scale === 1000 ? 1 : 0).map((x) => parseInt(x)))
     .map((values) => ({
       scale,
-      levels: values.map((value) => parseLevel(value, scale)),
+      levels: normalizeLevels(values.map((value) => parseLevel(value, scale))),
     }));
 };
 
@@ -136,7 +135,9 @@ const atomLevelState = atomWithStorage<LevelState>(
 
 export const atomLevels = atom(
   (get) => get(atomLevelState).levels,
-  (get, set, levels: number[]) => {
+  /** Levels are always kept in order, each once. */
+  (get, set, next: number[]) => {
+    const levels = normalizeLevels(next);
     const scale = scaleNeededFor(levels, get(atomLevelState).scale);
     set(atomLevelState, { levels, scale });
   },

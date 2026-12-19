@@ -8,6 +8,10 @@ import { useEffect, useState } from "react";
 export const SharableLink = () => {
   const searchParams = useSearchParams();
   const [shareLink, setShareLink] = useState<string>("");
+  /**
+   * Builds the link on the client, where `window.location` exists, and again
+   * whenever the URL's state changes.
+   */
   useEffect(() => {
     setShareLink(`${window.location.origin}?${searchParams.toString()}`);
   }, [searchParams]);

@@ -5,11 +5,6 @@ import {
   Dialog,
   DialogPanel,
   DialogTitle,
-  Menu,
-  MenuButton,
-  MenuItem,
-  MenuItems,
-  MenuSeparator,
   Popover,
   PopoverButton,
   PopoverPanel,
@@ -23,6 +18,7 @@ import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { atomLevelScale, exportScalesAsSVG, Swatch } from "@/atoms/userdata";
 import { useCopy } from "@/utils/hooks";
 
+import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "./ActionMenu";
 import {
   ChromaCurveEditor,
   clsHeaderField,
@@ -174,72 +170,35 @@ function ScaleMenu({
 }: IRowScale & RowActions) {
   const [confirming, setConfirming] = useState(false);
   const levelScale = useAtomValue(atomLevelScale);
-  const clsItem =
-    "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-[focus]:bg-zinc-100";
-  const clsItemMove = clsx(clsItem, "data-[disabled]:opacity-40");
   return (
     <>
-      <Menu>
-        <MenuButton
-          className="shrink-0 rounded-lg p-2 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900 data-[open]:bg-zinc-100"
-          aria-label={`${scale.name} actions`}
+      <ActionMenu label={`${scale.name} actions`}>
+        <ActionMenuItem onClick={addAbove}>Add scale above</ActionMenuItem>
+        <ActionMenuItem onClick={addBelow}>Add scale below</ActionMenuItem>
+        <ActionMenuItem onClick={duplicateScale}>
+          <icons.CopyPlus /> Duplicate
+        </ActionMenuItem>
+        <ActionMenuSeparator />
+        <ActionMenuItem disabled={!moveUp} onClick={moveUp}>
+          <icons.ArrowUp /> Move up
+        </ActionMenuItem>
+        <ActionMenuItem disabled={!moveDown} onClick={moveDown}>
+          <icons.ArrowDown /> Move down
+        </ActionMenuItem>
+        <ActionMenuSeparator />
+        <ActionMenuItem
+          onClick={() =>
+            navigator.clipboard.writeText(
+              exportScalesAsSVG([scale], levelScale),
+            )
+          }
         >
-          <icons.EllipsisVertical />
-        </MenuButton>
-        <MenuItems
-          anchor="bottom end"
-          transition
-          className="z-20 w-48 rounded-lg border bg-white p-1 text-sm shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-none data-[closed]:scale-95 data-[closed]:opacity-0"
-        >
-          <MenuItem>
-            <button className={clsItem} onClick={addAbove}>
-              <icons.BetweenHorizontalStart /> Add scale above
-            </button>
-          </MenuItem>
-          <MenuItem>
-            <button className={clsItem} onClick={addBelow}>
-              <icons.BetweenHorizontalEnd /> Add scale below
-            </button>
-          </MenuItem>
-          <MenuItem>
-            <button className={clsItem} onClick={duplicateScale}>
-              <icons.CopyPlus /> Duplicate
-            </button>
-          </MenuItem>
-          <MenuSeparator className="my-1 h-px bg-zinc-200" />
-          <MenuItem disabled={!moveUp}>
-            <button className={clsItemMove} onClick={moveUp}>
-              <icons.ArrowUp /> Move up
-            </button>
-          </MenuItem>
-          <MenuItem disabled={!moveDown}>
-            <button className={clsItemMove} onClick={moveDown}>
-              <icons.ArrowDown /> Move down
-            </button>
-          </MenuItem>
-          <MenuSeparator className="my-1 h-px bg-zinc-200" />
-          <MenuItem>
-            <button
-              className={clsItem}
-              onClick={() =>
-                navigator.clipboard.writeText(
-                  exportScalesAsSVG([scale], levelScale),
-                )
-              }
-            >
-              <icons.Copy /> Copy SVG
-            </button>
-          </MenuItem>
-          <MenuItem>
-            <button
-              className={clsx(clsItem, "text-red-700")}
-              onClick={() => setConfirming(true)}
-            >
-              <icons.Trash2 /> Delete
-            </button>
-          </MenuItem>
-        </MenuItems>
-      </Menu>
+          <icons.Copy /> Copy SVG
+        </ActionMenuItem>
+        <ActionMenuItem danger onClick={() => setConfirming(true)}>
+          <icons.Trash2 /> Delete
+        </ActionMenuItem>
+      </ActionMenu>
       <Dialog
         open={confirming}
         onClose={() => setConfirming(false)}
