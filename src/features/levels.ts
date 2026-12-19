@@ -46,7 +46,9 @@ export const scaleNeededFor = (
   levels: number[],
   scale: LevelScale,
 ): LevelScale =>
-  levels.some((l) => Number.isFinite(l) && !Number.isInteger(l)) ? 1000 : scale;
+  levels.some((level) => Number.isFinite(level) && !Number.isInteger(level))
+    ? 1000
+    : scale;
 
 /** Smallest gap between two levels on `scale`, as stored (0–100). */
 export const levelStep = (scale: LevelScale) => (scale === 1000 ? 0.1 : 1);
@@ -63,21 +65,24 @@ export const snapLevel = (value: number, scale: LevelScale) => {
 export const normalizeLevels = (levels: number[]) =>
   levels
     .filter(Number.isFinite)
-    .map((l) => roundLevel(Math.min(100, Math.max(0, l))))
+    .map((level) => roundLevel(Math.min(100, Math.max(0, level))))
     .sort((a, b) => a - b)
-    .filter((l, i, sorted) => i === 0 || l !== sorted[i - 1]);
+    .filter((level, i, sorted) => i === 0 || level !== sorted[i - 1]);
 
 /**
- * The level halfway in luminance (Y) between levels `a` < `b`, on `scale`;
+ * The level halfway in luminance (Y) between levels `lower` < `upper`, on `scale`;
  * undefined when no step is free between them.
  */
-export const midLevel = (a: number, b: number, scale: LevelScale) => {
+export const midLevel = (lower: number, upper: number, scale: LevelScale) => {
   const step = levelStep(scale);
-  const lo = roundLevel(a + step);
-  const hi = roundLevel(b - step);
-  if (lo > hi) return undefined;
-  const mid = snapLevel(levelOfY((yForLevel(a) + yForLevel(b)) / 2), scale);
-  return Math.min(hi, Math.max(lo, mid));
+  const lowestFree = roundLevel(lower + step);
+  const highestFree = roundLevel(upper - step);
+  if (lowestFree > highestFree) return undefined;
+  const midByLuminance = snapLevel(
+    levelOfY((yForLevel(lower) + yForLevel(upper)) / 2),
+    scale,
+  );
+  return Math.min(highestFree, Math.max(lowestFree, midByLuminance));
 };
 
 /**
@@ -130,34 +135,37 @@ export const distributeEvenly = (
   selected: number[],
   scale: LevelScale,
 ): [levels: number[], moved: number[]] => {
-  const sel = normalizeLevels(selected).filter((l) => levels.includes(l));
-  if (sel.length < 3) return [levels, sel];
-  // Work in tenths, so steps compare exactly.
-  const tenths = (l: number) => Math.round(l * 10);
-  const unit = tenths(levelStep(scale));
-  const first = sel[0];
-  const last = sel[sel.length - 1];
-  const taken = new Set(
-    levels.filter((l) => !sel.includes(l)).map((l) => tenths(l)),
+  const chosen = normalizeLevels(selected).filter((level) =>
+    levels.includes(level),
   );
-  const moved = sel.map((_, i) => {
-    const target = first + ((last - first) * i) / (sel.length - 1);
-    const at = tenths(snapLevel(target, scale));
-    const free = (t: number) => t >= 0 && t <= 1000 && !taken.has(t);
-    let t = at;
-    for (let d = unit; !free(t); d += unit) {
+  if (chosen.length < 3) return [levels, chosen];
+  const unchosen = levels.filter((level) => !chosen.includes(level));
+  // Work in tenths, so steps compare exactly.
+  const toTenths = (level: number) => Math.round(level * 10);
+  const step = toTenths(levelStep(scale));
+  const lowest = chosen[0];
+  const highest = chosen[chosen.length - 1];
+  const taken = new Set(unchosen.map(toTenths));
+  const moved = chosen.map((_, i) => {
+    const target = lowest + ((highest - lowest) * i) / (chosen.length - 1);
+    const nearestStep = toTenths(snapLevel(target, scale));
+    const isFree = (tenths: number) =>
+      tenths >= 0 && tenths <= 1000 && !taken.has(tenths);
+    let candidate = nearestStep;
+    for (let distance = step; !isFree(candidate); distance += step) {
       // Try the side the unrounded target is nearer first.
       const [near, far] =
-        target * 10 < at ? [at - d, at + d] : [at + d, at - d];
-      if (free(near)) t = near;
-      else if (free(far)) t = far;
-      else if (d > 1000) break;
+        target * 10 < nearestStep
+          ? [nearestStep - distance, nearestStep + distance]
+          : [nearestStep + distance, nearestStep - distance];
+      if (isFree(near)) candidate = near;
+      else if (isFree(far)) candidate = far;
+      else if (distance > 1000) break;
     }
-    taken.add(t);
-    return t / 10;
+    taken.add(candidate);
+    return candidate / 10;
   });
-  const rest = levels.filter((l) => !sel.includes(l));
-  return [normalizeLevels([...rest, ...moved]), moved];
+  return [normalizeLevels([...unchosen, ...moved]), moved];
 };
 
 /** Snapping steps the graph offers, as written on `scale`; 0 is none. */
@@ -165,11 +173,14 @@ export const snapOptions = (scale: LevelScale) =>
   scale === 1000 ? [0, 10, 25, 50, 100] : [0, 2, 5, 10, 25];
 
 /**
- * `value` on the nearest multiple of `snap` (stored units, 0 for none), and
+ * `value` on the nearest multiple of `snapStep` (stored units, 0 for none), and
  * on `scale`'s step.
  */
-export const snapTo = (value: number, scale: LevelScale, snap: number) =>
-  snapLevel(snap > 0 ? Math.round(value / snap) * snap : value, scale);
+export const snapTo = (value: number, scale: LevelScale, snapStep: number) =>
+  snapLevel(
+    snapStep > 0 ? Math.round(value / snapStep) * snapStep : value,
+    scale,
+  );
 
 /**
  * The snapped level nearest `value` within `min`–`max`; undefined when
@@ -179,14 +190,14 @@ export const snapWithin = (
   value: number,
   [min, max]: [number, number],
   scale: LevelScale,
-  snap: number,
+  snapStep: number,
 ) => {
-  const level = snapTo(value, scale, snap);
+  const level = snapTo(value, scale, snapStep);
   if (level >= min && level <= max) return level;
-  if (snap <= 0) return Math.min(max, Math.max(min, level));
+  if (snapStep <= 0) return Math.min(max, Math.max(min, level));
   const edge =
     level < min
-      ? roundLevel(Math.ceil(min / snap - 1e-9) * snap)
-      : roundLevel(Math.floor(max / snap + 1e-9) * snap);
+      ? roundLevel(Math.ceil(min / snapStep - 1e-9) * snapStep)
+      : roundLevel(Math.floor(max / snapStep + 1e-9) * snapStep);
   return edge >= min && edge <= max ? edge : undefined;
 };

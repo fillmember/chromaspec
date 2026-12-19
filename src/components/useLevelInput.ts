@@ -42,23 +42,23 @@ export function useLevelInput({
 
   /** Applies the typed level; false (with a message) when it can't be. */
   const commit = () => {
-    const value = Number(text);
+    const typedNumber = Number(text);
     if (
       text.trim() === "" ||
-      !Number.isInteger(value) ||
-      value < 0 ||
-      value > scale
+      !Number.isInteger(typedNumber) ||
+      typedNumber < 0 ||
+      typedNumber > scale
     ) {
       setError(`Use a whole number from 0 to ${scale}.`);
       return false;
     }
-    const next = roundLevel(parseLevel(value, scale));
-    if (next !== level) {
-      if (levels.includes(next)) {
-        setError(`Level ${value} already exists.`);
+    const newLevel = roundLevel(parseLevel(typedNumber, scale));
+    if (newLevel !== level) {
+      if (levels.includes(newLevel)) {
+        setError(`Level ${typedNumber} already exists.`);
         return false;
       }
-      onMove(level, next);
+      onMove(level, newLevel);
     }
     setDraft(undefined);
     onDone?.();

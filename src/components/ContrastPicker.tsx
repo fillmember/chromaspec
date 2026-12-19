@@ -37,19 +37,20 @@ export interface Pair {
 type Role = keyof Pair;
 type Mode = Role | "both";
 
-const isCell = (x: unknown): x is Cell =>
-  Array.isArray(x) &&
-  x.length === 2 &&
-  x.every((n) => Number.isInteger(n) && n >= 0);
+const isCell = (value: unknown): value is Cell =>
+  Array.isArray(value) &&
+  value.length === 2 &&
+  value.every((index) => Number.isInteger(index) && index >= 0);
 
-export const isPair = (x: unknown): x is Pair =>
-  typeof x === "object" &&
-  x !== null &&
-  isCell((x as Pair).bg) &&
-  isCell((x as Pair).fg);
+export const isPair = (value: unknown): value is Pair =>
+  typeof value === "object" &&
+  value !== null &&
+  isCell((value as Pair).bg) &&
+  isCell((value as Pair).fg);
 
-const other = (role: Role): Role => (role === "bg" ? "fg" : "bg");
-const cellKey = ([s, l]: Cell) => `${s},${l}`;
+const otherRole = (role: Role): Role => (role === "bg" ? "fg" : "bg");
+const cellKey = ([scaleIndex, columnIndex]: Cell) =>
+  `${scaleIndex},${columnIndex}`;
 
 /** WCAG thresholds, checked against the true ratio (shown rounded down). */
 const CHECKS = [
@@ -87,71 +88,77 @@ export function ContrastPicker({
   const shift = useShiftKey();
   const columns = pickerColumns(levels);
   /** White and black: one cell for every scale. */
-  const shared = (c: number) => columns[c]?.kind !== "level";
+  const isSharedColumn = (columnIndex: number) =>
+    columns[columnIndex]?.kind !== "level";
   const sameCell = (a: Cell, b: Cell) =>
-    a[1] === b[1] && (shared(a[1]) || a[0] === b[0]);
-  /** The cell under a pointer on `el`: a shared cell's row is where it is. */
-  const cellOf = (el: HTMLElement, clientY: number): Cell | undefined => {
-    const key = el.dataset.cell;
+    a[1] === b[1] && (isSharedColumn(a[1]) || a[0] === b[0]);
+  /** The cell under a pointer on `button`: a shared cell's row is where it is. */
+  const cellAtPointer = (
+    button: HTMLElement,
+    clientY: number,
+  ): Cell | undefined => {
+    const key = button.dataset.cell;
     if (!key) return undefined;
-    const [s, c] = key.split(",").map(Number);
-    if (!shared(c)) return [s, c];
-    const r = el.getBoundingClientRect();
-    const row = Math.floor(((clientY - r.top) / r.height) * scales.length);
-    return [clamp(row, 0, scales.length - 1), c];
+    const [scaleIndex, columnIndex] = key.split(",").map(Number);
+    if (!isSharedColumn(columnIndex)) return [scaleIndex, columnIndex];
+    const rect = button.getBoundingClientRect();
+    const row = Math.floor(
+      ((clientY - rect.top) / rect.height) * scales.length,
+    );
+    return [clamp(row, 0, scales.length - 1), columnIndex];
   };
-  const effective = (shiftKey: boolean): Mode =>
-    mode === "both" || !shiftKey ? mode : other(mode);
-  const shownMode = effective(shift);
+  const modeFor = (shiftKey: boolean): Mode =>
+    mode === "both" || !shiftKey ? mode : otherRole(mode);
+  const shownMode = modeFor(shift);
 
   // The roving tab stop. Until the user moves it, it follows the background
   // marker (the stored pair only arrives after hydration); it is clamped in
   // case the grid shrinks.
-  const [focusState, setFocus] = useState<Cell | null>(null);
-  const focus: Cell = focusState
+  const [tabStopState, setTabStop] = useState<Cell | null>(null);
+  const tabStop: Cell = tabStopState
     ? [
-        Math.min(focusState[0], scales.length - 1),
-        Math.min(focusState[1], columns.length - 1),
+        Math.min(tabStopState[0], scales.length - 1),
+        Math.min(tabStopState[1], columns.length - 1),
       ]
     : pair.bg;
   const [cellRef, cellEl] = useRefMap<string, HTMLButtonElement>();
   const focusCell = (cell: Cell) => {
-    setFocus(cell);
-    cellEl(cellKey(shared(cell[1]) ? [0, cell[1]] : cell))?.focus();
+    setTabStop(cell);
+    cellEl(cellKey(isSharedColumn(cell[1]) ? [0, cell[1]] : cell))?.focus();
   };
 
   const pick = (cell: Cell, shiftKey: boolean) => {
-    const m = effective(shiftKey);
-    if (m === "both") {
+    const pickedMode = modeFor(shiftKey);
+    if (pickedMode === "both") {
       setPair({ bg: [cell[0], pair.bg[1]], fg: [cell[0], pair.fg[1]] });
     } else {
-      setPair({ ...pair, [m]: cell });
+      setPair({ ...pair, [pickedMode]: cell });
     }
-    setFocus(cell);
+    setTabStop(cell);
   };
 
   // Dragging a marker moves that role. In Both mode it moves both markers
   // by the same offset, stopping where either would leave the grid.
-  const drag = useRef<{
+  const markerDrag = useRef<{
     role: Role;
     both: boolean;
     from: Cell;
     start: Pair;
     moved: boolean;
   } | null>(null);
-  const [dragging, setDragging] = useState<Role | null>(null);
+  const [draggedRole, setDraggedRole] = useState<Role | null>(null);
   const { markDragged, isClickAfterDrag } = useClickAfterDrag();
 
   const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
-    const cell = cellOf(evt.currentTarget, evt.clientY);
+    const cell = cellAtPointer(evt.currentTarget, evt.clientY);
     if (!cell) return;
     const isBG = sameCell(pair.bg, cell);
     const isFG = sameCell(pair.fg, cell);
     if (evt.button !== 0 || (!isBG && !isFG)) return;
-    const preferred = effective(evt.shiftKey);
+    const preferred = modeFor(evt.shiftKey);
     const role: Role =
       isBG && isFG ? (preferred === "fg" ? "fg" : "bg") : isBG ? "bg" : "fg";
-    drag.current = {
+    markerDrag.current = {
       role,
       both: mode === "both",
       from: cell,
@@ -161,41 +168,42 @@ export function ContrastPicker({
     evt.currentTarget.setPointerCapture(evt.pointerId);
   };
   const onPointerMove = (evt: PointerEvent<HTMLElement>) => {
-    const d = drag.current;
-    if (!d) return;
+    const drag = markerDrag.current;
+    if (!drag) return;
     const target = document
       .elementFromPoint(evt.clientX, evt.clientY)
       ?.closest<HTMLElement>("[data-cell]");
-    const cell = target && cellOf(target, evt.clientY);
-    if (!cell || (cellKey(cell) === cellKey(d.from) && !d.moved)) return;
-    d.moved = true;
-    setDragging(d.role);
-    if (!d.both) {
-      if (!sameCell(pair[d.role], cell)) setPair({ ...pair, [d.role]: cell });
+    const cell = target && cellAtPointer(target, evt.clientY);
+    if (!cell || (cellKey(cell) === cellKey(drag.from) && !drag.moved)) return;
+    drag.moved = true;
+    setDraggedRole(drag.role);
+    if (!drag.both) {
+      if (!sameCell(pair[drag.role], cell))
+        setPair({ ...pair, [drag.role]: cell });
       return;
     }
-    const { bg, fg } = d.start;
-    const ds = clamp(
-      cell[0] - d.from[0],
+    const { bg, fg } = drag.start;
+    const rowOffset = clamp(
+      cell[0] - drag.from[0],
       -Math.min(bg[0], fg[0]),
       scales.length - 1 - Math.max(bg[0], fg[0]),
     );
-    const dl = clamp(
-      cell[1] - d.from[1],
+    const columnOffset = clamp(
+      cell[1] - drag.from[1],
       -Math.min(bg[1], fg[1]),
       columns.length - 1 - Math.max(bg[1], fg[1]),
     );
     const next: Pair = {
-      bg: [bg[0] + ds, bg[1] + dl],
-      fg: [fg[0] + ds, fg[1] + dl],
+      bg: [bg[0] + rowOffset, bg[1] + columnOffset],
+      fg: [fg[0] + rowOffset, fg[1] + columnOffset],
     };
     if (!sameCell(next.bg, pair.bg) || !sameCell(next.fg, pair.fg))
       setPair(next);
   };
   const onPointerUp = () => {
-    if (drag.current?.moved) markDragged();
-    drag.current = null;
-    setDragging(null);
+    if (markerDrag.current?.moved) markDragged();
+    markerDrag.current = null;
+    setDraggedRole(null);
   };
 
   const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
@@ -203,20 +211,20 @@ export function ContrastPicker({
     const fromPointer = evt.detail > 0;
     // A shared cell's row is where it was clicked, or the focused row when
     // clicked from the keyboard.
-    const picked: Cell = !shared(cell[1])
+    const picked: Cell = !isSharedColumn(cell[1])
       ? cell
       : fromPointer
-        ? (cellOf(evt.currentTarget, evt.clientY) ?? cell)
-        : [focus[0], cell[1]];
+        ? (cellAtPointer(evt.currentTarget, evt.clientY) ?? cell)
+        : [tabStop[0], cell[1]];
     // A pointer click carries its own modifier state; only a click from the
     // keyboard (detail 0: Enter/Space) relies on the tracked Shift.
     pick(picked, fromPointer ? evt.shiftKey : evt.shiftKey || shift);
   };
 
-  /** Arrow keys move the focus, from the focused cell. */
+  /** Arrow keys move focus from the tab stop to a neighbouring cell. */
   const onKeyDown = (evt: KeyboardEvent<HTMLElement>) => {
-    const [s, l] = focus;
-    const move = (
+    const [scaleIndex, columnIndex] = tabStop;
+    const offset = (
       {
         ArrowUp: [-1, 0],
         ArrowDown: [1, 0],
@@ -224,11 +232,11 @@ export function ContrastPicker({
         ArrowRight: [0, 1],
       } as Record<string, [number, number]>
     )[evt.key];
-    if (!move) return;
+    if (!offset) return;
     evt.preventDefault();
     focusCell([
-      clamp(s + move[0], 0, scales.length - 1),
-      clamp(l + move[1], 0, columns.length - 1),
+      clamp(scaleIndex + offset[0], 0, scales.length - 1),
+      clamp(columnIndex + offset[1], 0, columns.length - 1),
     ]);
   };
 
@@ -243,7 +251,7 @@ export function ContrastPicker({
         aria-label="Swatches: one row per scale, one column per level"
         className={clsx(
           "grid select-none gap-px self-start",
-          dragging && "cursor-grabbing",
+          draggedRole && "cursor-grabbing",
         )}
         style={{
           gridTemplateColumns: `max-content repeat(${columns.length}, minmax(0, 1fr))`,
@@ -251,9 +259,9 @@ export function ContrastPicker({
       >
         <div role="row" className="contents">
           <div role="columnheader" />
-          {columns.map((column, c) => (
+          {columns.map((column, columnIndex) => (
             <div
-              key={c}
+              key={columnIndex}
               role="columnheader"
               className="pb-1 text-center font-mono text-xs text-zinc-500"
             >
@@ -265,24 +273,24 @@ export function ContrastPicker({
             </div>
           ))}
         </div>
-        {scales.map((scale, s) => (
-          <div key={s} role="row" className="contents">
+        {scales.map((scale, scaleIndex) => (
+          <div key={scaleIndex} role="row" className="contents">
             <div
               role="rowheader"
               className="self-center pr-3 font-mono text-sm text-zinc-600"
             >
               {scale.name}
             </div>
-            {columns.map((column, c) => {
+            {columns.map((column, columnIndex) => {
               // White and black: drawn once, in the first row, spanning all.
-              if (column.kind !== "level" && s > 0) return null;
-              const cell: Cell = [s, c];
+              if (column.kind !== "level" && scaleIndex > 0) return null;
+              const cell: Cell = [scaleIndex, columnIndex];
               const isBG = sameCell(pair.bg, cell);
               const isFG = sameCell(pair.fg, cell);
               const swatch = swatchAt(scales, columns, cell);
               return (
                 <button
-                  key={c}
+                  key={columnIndex}
                   type="button"
                   role="gridcell"
                   ref={cellRef(cellKey(cell))}
@@ -290,7 +298,7 @@ export function ContrastPicker({
                   aria-rowspan={
                     column.kind === "level" ? undefined : scales.length
                   }
-                  tabIndex={sameCell(focus, cell) ? 0 : -1}
+                  tabIndex={sameCell(tabStop, cell) ? 0 : -1}
                   aria-selected={isBG || isFG}
                   aria-label={
                     cellName(scales, columns, cell, format) +
@@ -303,20 +311,20 @@ export function ContrastPicker({
                     column.kind === "white" &&
                       "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",
                     isBG || isFG
-                      ? clsx("touch-none", !dragging && "cursor-grab")
-                      : !dragging && "cursor-pointer",
+                      ? clsx("touch-none", !draggedRole && "cursor-grab")
+                      : !draggedRole && "cursor-pointer",
                   )}
                   style={{
                     background: swatch.css,
                     ...(column.kind !== "level" && {
-                      gridColumn: c + 2,
+                      gridColumn: columnIndex + 2,
                       gridRow: `2 / span ${scales.length}`,
                     }),
                   }}
                   onClick={(evt) => onClick(evt, cell)}
                   onKeyDown={onKeyDown}
                   onFocus={() => {
-                    if (!sameCell(focus, cell)) setFocus(cell);
+                    if (!sameCell(tabStop, cell)) setTabStop(cell);
                   }}
                   onPointerDown={onPointerDown}
                   onPointerMove={onPointerMove}

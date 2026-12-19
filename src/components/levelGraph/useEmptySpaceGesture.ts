@@ -27,7 +27,7 @@ export interface SelectionBox {
   bottom: number;
 }
 
-const isOn = (evt: { target: EventTarget }, selector: string) =>
+const isInside = (evt: { target: EventTarget }, selector: string) =>
   !!(evt.target as Element).closest?.(selector);
 
 /**
@@ -41,7 +41,7 @@ export function useEmptySpaceGesture({
   levels,
   points,
   scale,
-  snap,
+  snapStep,
   selected,
   setSelected,
   isBusy,
@@ -54,7 +54,7 @@ export function useEmptySpaceGesture({
   points: Point[];
   scale: LevelScale;
   /** Snapping step in stored units (0–100); 0 for none. */
-  snap: number;
+  snapStep: number;
   selected: Set<number>;
   setSelected: (selected: Set<number>) => void;
   /** A popover is open or levels are selected: a click only dismisses. */
@@ -71,7 +71,7 @@ export function useEmptySpaceGesture({
   });
 
   const freeLevelAt = (x: number) => {
-    const level = snapTo(graph.levelAt(x), scale, snap);
+    const level = snapTo(graph.levelAt(x), scale, snapStep);
     return levels.includes(level) ? undefined : level;
   };
 
@@ -81,7 +81,7 @@ export function useEmptySpaceGesture({
 
   const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
     if (!fromFrame(evt) || evt.button !== 0) return;
-    if (isOn(evt, "[data-level-dot],[data-graph-control]")) return;
+    if (isInside(evt, "[data-level-dot],[data-graph-control]")) return;
     const { x, y } = graph.toLocal(evt);
     const additive = evt.shiftKey || evt.metaKey || evt.ctrlKey;
     if (evt.pointerType === "mouse")
@@ -102,7 +102,8 @@ export function useEmptySpaceGesture({
     const { x, y } = graph.toLocal(evt);
     if (!gesture) {
       if (evt.pointerType !== "mouse") return;
-      const hidden = isDraggingDot || isOn(evt, "[data-level-dot]") || isBusy();
+      const hidden =
+        isDraggingDot || isInside(evt, "[data-level-dot]") || isBusy();
       setAddPreview(hidden ? undefined : freeLevelAt(x));
       return;
     }

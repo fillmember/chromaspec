@@ -11,21 +11,21 @@ export type PickerColumn =
   | { kind: "white" | "black" };
 
 /** Written out by hand: add any new `Swatch` field here too. */
-const pure = (l: 0 | 1): Swatch => {
-  const oklch = { mode: "oklch" as const, l, c: 0, h: 0 };
+const graySwatch = (lightness: 0 | 1): Swatch => {
+  const oklch = { mode: "oklch" as const, l: lightness, c: 0, h: 0 };
   return {
-    level: l === 1 ? 0 : 100,
+    level: lightness === 1 ? 0 : 100,
     oklch,
     srgb: oklch,
     outsideSRGB: false,
     requestedChroma: 0,
-    hex: l === 1 ? "#ffffff" : "#000000",
-    css: `oklch(${l} 0 0)`,
+    hex: lightness === 1 ? "#ffffff" : "#000000",
+    css: `oklch(${lightness} 0 0)`,
   };
 };
 
-export const WHITE = pure(1);
-export const BLACK = pure(0);
+export const WHITE = graySwatch(1);
+export const BLACK = graySwatch(0);
 
 /** `levels` is sorted (levels always are). */
 export const pickerColumns = (levels: number[]): PickerColumn[] => [
@@ -34,14 +34,14 @@ export const pickerColumns = (levels: number[]): PickerColumn[] => [
   ...(levels[levels.length - 1] === 100 ? [] : [{ kind: "black" as const }]),
 ];
 
-/** The swatch at scale `s`, column `c`. */
+/** The swatch at row `scaleIndex`, column `columnIndex`. */
 export const swatchAt = (
   scales: ScaleDataWithComputedData[],
   columns: PickerColumn[],
-  [s, c]: [number, number],
+  [scaleIndex, columnIndex]: [number, number],
 ): Swatch => {
-  const column = columns[c];
-  if (column.kind === "level") return scales[s].swatches[column.index];
+  const column = columns[columnIndex];
+  if (column.kind === "level") return scales[scaleIndex].swatches[column.index];
   return column.kind === "white" ? WHITE : BLACK;
 };
 
@@ -49,21 +49,26 @@ export const swatchAt = (
 export const cellName = (
   scales: ScaleDataWithComputedData[],
   columns: PickerColumn[],
-  [s, c]: [number, number],
+  [scaleIndex, columnIndex]: [number, number],
   format: (level: number) => number,
 ) => {
-  const column = columns[c];
+  const column = columns[columnIndex];
   return column.kind === "level"
-    ? `${scales[s].name} ${format(column.level)}`
+    ? `${scales[scaleIndex].name} ${format(column.level)}`
     : column.kind;
 };
 
-/** The level index of column `c`; -1 for white and black. */
-export const levelIndexOfColumn = (columns: PickerColumn[], c: number) => {
-  const column = columns[c];
+/** The level index of column `columnIndex`; -1 for white and black. */
+export const levelIndexOfColumn = (
+  columns: PickerColumn[],
+  columnIndex: number,
+) => {
+  const column = columns[columnIndex];
   return column.kind === "level" ? column.index : -1;
 };
 
-/** The column of `levels[index]`. */
-export const columnOfLevel = (columns: PickerColumn[], index: number) =>
-  columns.findIndex((col) => col.kind === "level" && col.index === index);
+/** The column of `levels[levelIndex]`. */
+export const columnOfLevel = (columns: PickerColumn[], levelIndex: number) =>
+  columns.findIndex(
+    (column) => column.kind === "level" && column.index === levelIndex,
+  );

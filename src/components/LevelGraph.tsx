@@ -26,11 +26,11 @@ import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
-const TARGET = 24;
-const DOT = 8;
+const MIN_TARGET = 24;
+const DOT_SIZE = 8;
 /** Level labels: text-xs monospace, so ~0.6em a character and 16px tall. */
-const LABEL_CHAR = 7.2;
-const LABEL_H = 16;
+const LABEL_CHAR_WIDTH = 7.2;
+const LABEL_HEIGHT = 16;
 /** Size of the ⊕ in the add preview, px. */
 const ADD_ICON = 16;
 /** Half the gap in the add preview's line around the ⊕, px. */
@@ -40,7 +40,7 @@ interface Props {
   levels: number[];
   scale: LevelScale;
   /** Snapping step in stored units (0–100); 0 for none. */
-  snap: number;
+  snapStep: number;
   selected: Set<number>;
   setSelected: (selected: Set<number>) => void;
   onMove: (from: number, to: number) => void;
@@ -56,7 +56,7 @@ interface Props {
 export function LevelGraph({
   levels,
   scale,
-  snap,
+  snapStep,
   selected,
   setSelected,
   onMove,
@@ -88,7 +88,7 @@ export function LevelGraph({
     graph,
     levels,
     scale,
-    snap,
+    snapStep,
     selected,
     setSelected,
     onMove,
@@ -98,13 +98,13 @@ export function LevelGraph({
     x: xOf(level),
     y: yOf(yForLevel(level)),
   }));
-  const hits = hitSizes(points, { min: DOT, max: TARGET });
-  const raised = raisedLabels(
+  const hitAreaSizes = hitSizes(points, { min: DOT_SIZE, max: MIN_TARGET });
+  const isLabelRaised = raisedLabels(
     points,
     shownLevels.map(
-      (level) => String(formatLevel(level, scale)).length * LABEL_CHAR,
+      (level) => String(formatLevel(level, scale)).length * LABEL_CHAR_WIDTH,
     ),
-    LABEL_H,
+    LABEL_HEIGHT,
   );
 
   const isPopoverOpen = () =>
@@ -115,7 +115,7 @@ export function LevelGraph({
       levels,
       points,
       scale,
-      snap,
+      snapStep,
       selected,
       setSelected,
       isBusy: () => isPopoverOpen() || selected.size > 0,
@@ -138,13 +138,13 @@ export function LevelGraph({
     }
   };
 
-  const curve = Array.from({ length: 201 }, (_, i) => i / 2)
+  const curvePath = Array.from({ length: 201 }, (_, i) => i / 2)
     .map(
       (level, i) =>
         `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level)).toFixed(1)}`,
     )
     .join("");
-  /** The ⊕ sits on the curve, but stays 2px clear of the X axis. */
+  /** The ⊕ sits on the curvePath, but stays 2px clear of the X axis. */
   const addIconY = (level: number) =>
     Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
 
@@ -197,10 +197,10 @@ export function LevelGraph({
               height={height}
               aria-hidden
             >
-              {snap > 0 &&
+              {snapStep > 0 &&
                 Array.from(
-                  { length: Math.floor(100 / snap + 1e-9) + 1 },
-                  (_, i) => roundLevel(i * snap),
+                  { length: Math.floor(100 / snapStep + 1e-9) + 1 },
+                  (_, i) => roundLevel(i * snapStep),
                 ).map((level) => (
                   <line
                     key={level}
@@ -219,7 +219,7 @@ export function LevelGraph({
                   />
                 ))}
               <path
-                d={curve}
+                d={curvePath}
                 fill="none"
                 className="stroke-zinc-200"
                 strokeWidth="1.5"
@@ -283,13 +283,13 @@ export function LevelGraph({
                 // stale if a button is reused for another level.
                 key={levels[i]}
                 buttonRef={dotRef(levels[i])}
-                label={formatLevel(level, scale)}
+                levelText={formatLevel(level, scale)}
                 x={points[i].x}
                 y={points[i].y}
-                hit={hits[i]}
-                raised={raised[i]}
+                hitSize={hitAreaSizes[i]}
+                labelRaised={isLabelRaised[i]}
                 selected={selected.has(levels[i])}
-                form={(close) => (
+                renderPopover={(close) => (
                   <LevelForm
                     level={level}
                     levels={levels}
@@ -324,27 +324,27 @@ export function LevelGraph({
 
 function LevelDot({
   buttonRef,
-  label,
+  levelText,
   x,
   y,
-  hit,
-  raised,
+  hitSize,
+  labelRaised,
   selected,
-  form,
+  renderPopover,
   onClickCapture,
   ...pointer
 }: {
   buttonRef: Ref<HTMLButtonElement>;
-  label: number;
+  levelText: number;
   x: number;
   y: number;
   /** Side of the square hit area, px. */
-  hit: number;
+  hitSize: number;
   /** Draw the label higher, clear of a neighbour's. */
-  raised: boolean;
+  labelRaised: boolean;
   selected: boolean;
   /** The popover's content. */
-  form: (close: () => void) => ReactElement;
+  renderPopover: (close: () => void) => ReactElement;
   onPointerDown: (evt: PointerEvent) => void;
   onPointerMove: (evt: PointerEvent) => void;
   onPointerUp: () => void;
@@ -369,19 +369,19 @@ function LevelDot({
                 "before:absolute before:left-1/2 before:top-1/2 before:size-[var(--hit)] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
                 selected ? "bg-blue-500" : "bg-zinc-900",
               )}
-              style={{ "--hit": `${hit}px` } as CSSProperties}
-              aria-label={`Level ${label}${selected ? ", selected" : ""}`}
+              style={{ "--hit": `${hitSize}px` } as CSSProperties}
+              aria-label={`Level ${levelText}${selected ? ", selected" : ""}`}
               {...pointer}
             >
               <span
                 className={clsx(
                   // Part of the dot: hovering, dragging and clicking it work too.
                   "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
-                  raised ? "mb-5" : "mb-1.5",
+                  labelRaised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-zinc-900",
                 )}
               >
-                {label}
+                {levelText}
               </span>
             </PopoverButton>
           </span>
@@ -391,7 +391,7 @@ function LevelDot({
             transition
             className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-[closed]:scale-95 data-[closed]:opacity-0"
           >
-            {({ close }) => form(close)}
+            {({ close }) => renderPopover(close)}
           </PopoverPanel>
         </>
       )}

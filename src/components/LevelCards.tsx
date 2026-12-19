@@ -18,7 +18,7 @@ import { ActionMenu, ActionMenuItem, ActionMenuSeparator } from "./ActionMenu";
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
-const clsCard = "relative w-32 rounded-lg";
+const cardClassName = "relative w-32 rounded-lg";
 
 /**
  * One card per level, filled with its gray. Plus cards at either end add a
@@ -39,50 +39,64 @@ export function LevelCards({
   onMove: (from: number, to: number) => void;
   onDelete: (level: number) => void;
 }) {
-  const before = levels.map((_, i) => newLevelBefore(levels, i, scale));
-  const after = levels.map((_, i) => newLevelAfter(levels, i, scale));
-  const first = before[0];
-  const last = after[levels.length - 1];
+  const newLevelsBefore = levels.map((_, i) =>
+    newLevelBefore(levels, i, scale),
+  );
+  const newLevelsAfter = levels.map((_, i) => newLevelAfter(levels, i, scale));
+  const levelBeforeFirst = newLevelsBefore[0];
+  const levelAfterLast = newLevelsAfter[levels.length - 1];
   return (
     <ul className="flex flex-wrap gap-2">
-      {first !== undefined && (
+      {levelBeforeFirst !== undefined && (
         <li>
-          <PlusCard level={first} scale={scale} onAdd={onAdd} />
+          <AddLevelCard level={levelBeforeFirst} scale={scale} onAdd={onAdd} />
         </li>
       )}
       {levels.map((level, i) => {
-        const label = formatLevel(level, scale);
-        const l = lightnessOfLevel(level);
+        const levelText = formatLevel(level, scale);
+        const grayLightness = lightnessOfLevel(level);
         return (
           <li
             key={level}
             className={clsx(
-              clsCard,
+              cardClassName,
               "swatch border border-zinc-900/10 px-3 pb-3 pt-6",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
               {
-                "--swatch": formatCss({ mode: "oklch", l, c: 0, h: 0 }),
+                "--swatch": formatCss({
+                  mode: "oklch",
+                  l: grayLightness,
+                  c: 0,
+                  h: 0,
+                }),
               } as CSSProperties
             }
           >
             <div className="absolute right-0.5 top-0.5">
               <ActionMenu
-                label={`Level ${label} actions`}
+                label={`Level ${levelText} actions`}
                 buttonClassName="opacity-70 hover:bg-zinc-500/20 hover:opacity-100 data-[open]:bg-zinc-500/20"
               >
                 <ActionMenuItem
-                  disabled={before[i] === undefined}
-                  onClick={() => before[i] !== undefined && onAdd(before[i])}
+                  disabled={newLevelsBefore[i] === undefined}
+                  onClick={() =>
+                    newLevelsBefore[i] !== undefined &&
+                    onAdd(newLevelsBefore[i])
+                  }
                 >
-                  <icons.BetweenVerticalStart /> New level before level {label}
+                  <icons.BetweenVerticalStart /> New level newLevelsBefore level{" "}
+                  {levelText}
                 </ActionMenuItem>
                 <ActionMenuItem
-                  disabled={after[i] === undefined}
-                  onClick={() => after[i] !== undefined && onAdd(after[i])}
+                  disabled={newLevelsAfter[i] === undefined}
+                  onClick={() =>
+                    newLevelsAfter[i] !== undefined && onAdd(newLevelsAfter[i])
+                  }
                 >
-                  <icons.BetweenVerticalEnd /> New level after level {label}
+                  <icons.BetweenVerticalEnd /> New level newLevelsAfter level{" "}
+                  {levelText}
                 </ActionMenuItem>
                 <ActionMenuSeparator />
                 <ActionMenuItem
@@ -90,7 +104,7 @@ export function LevelCards({
                   disabled={levels.length <= 1}
                   onClick={() => onDelete(level)}
                 >
-                  <icons.Trash2 /> Delete level {label}
+                  <icons.Trash2 /> Delete level {levelText}
                 </ActionMenuItem>
               </ActionMenu>
             </div>
@@ -108,9 +122,9 @@ export function LevelCards({
           </li>
         );
       })}
-      {last !== undefined && (
+      {levelAfterLast !== undefined && (
         <li>
-          <PlusCard level={last} scale={scale} onAdd={onAdd} />
+          <AddLevelCard level={levelAfterLast} scale={scale} onAdd={onAdd} />
         </li>
       )}
     </ul>
@@ -139,7 +153,7 @@ function CardLevelInput({
   );
 }
 
-function PlusCard({
+function AddLevelCard({
   level,
   scale,
   onAdd,
@@ -148,16 +162,16 @@ function PlusCard({
   scale: LevelScale;
   onAdd: (level: number) => void;
 }) {
-  const label = formatLevel(level, scale);
+  const levelText = formatLevel(level, scale);
   return (
     <button
       type="button"
       className={clsx(
-        clsCard,
+        cardClassName,
         "flex h-full min-h-28 items-center justify-center border border-dashed border-zinc-300 text-2xl text-zinc-400 hover:border-zinc-500 hover:text-zinc-900",
       )}
-      aria-label={`Add level ${label}`}
-      title={`Add level ${label}`}
+      aria-label={`Add level ${levelText}`}
+      title={`Add level ${levelText}`}
       onClick={() => onAdd(level)}
     >
       <icons.CirclePlus />

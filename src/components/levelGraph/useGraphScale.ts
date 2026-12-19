@@ -3,7 +3,7 @@ import { RefObject } from "react";
 import { useElementSize } from "@/utils/hooks";
 
 /** Room inside the axes, so dots and labels at the ends aren't cut off. */
-export const PAD = { left: 16, right: 16, top: 28 };
+export const GRAPH_PADDING = { left: 16, right: 16, top: 28 };
 
 /** Converts between levels / luminance and px inside the graph's frame. */
 export interface GraphScale {
@@ -24,13 +24,13 @@ export interface GraphScale {
 
 export function useGraphScale(frameRef: RefObject<HTMLElement>): GraphScale {
   const { width, height } = useElementSize(frameRef);
-  const left = PAD.left;
-  const right = Math.max(left + 1, width - PAD.right);
+  const left = GRAPH_PADDING.left;
+  const right = Math.max(left + 1, width - GRAPH_PADDING.right);
   return {
     width,
     height,
     xOf: (level) => left + (level / 100) * (right - left),
-    yOf: (luminance) => height - luminance * (height - PAD.top),
+    yOf: (luminance) => height - luminance * (height - GRAPH_PADDING.top),
     levelAt: (x) => ((x - left) / (right - left)) * 100,
     toLocal: (evt) => {
       const rect = frameRef.current!.getBoundingClientRect();

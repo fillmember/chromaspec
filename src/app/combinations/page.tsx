@@ -46,11 +46,11 @@ export default function PageCombinations() {
   }
 
   const columns = pickerColumns(levels);
-  const fit = ([s, c]: Cell): Cell => [
-    clamp(s, 0, scales.length - 1),
-    clamp(c, 0, columns.length - 1),
+  const clampToGrid = ([scaleIndex, columnIndex]: Cell): Cell => [
+    clamp(scaleIndex, 0, scales.length - 1),
+    clamp(columnIndex, 0, columns.length - 1),
   ];
-  const pair: Pair = { bg: fit(stored.bg), fg: fit(stored.fg) };
+  const pair: Pair = { bg: clampToGrid(stored.bg), fg: clampToGrid(stored.fg) };
 
   return (
     <div className="my-8 space-y-12">

@@ -22,15 +22,15 @@ import { validatedJSONStorage } from "@/utils/storage";
  * Which snapping option the graph uses: its position in `snapOptions`, so
  * it carries over to the other level scale. 0 is none. A local pref.
  */
-const atomSnapping = atomWithStorage<number>(
+const atomSnapIndex = atomWithStorage<number>(
   "chromaspec-levels-snapping",
   0,
   validatedJSONStorage(
-    (x): x is number =>
-      typeof x === "number" &&
-      Number.isInteger(x) &&
-      x >= 0 &&
-      x < snapOptions(100).length,
+    (value): value is number =>
+      typeof value === "number" &&
+      Number.isInteger(value) &&
+      value >= 0 &&
+      value < snapOptions(100).length,
   ),
   { getOnInit: true },
 );
@@ -39,26 +39,29 @@ export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);
   const [levelScale, setLevelScale] = useAtom(atomLevelScale);
   const needs1000 = scaleNeededFor(levels, 100) === 1000;
-  const [snapping, setSnapping] = useAtom(atomSnapping);
-  const snapChoices = snapOptions(levelScale);
-  const snap = parseLevel(snapChoices[snapping] ?? 0, levelScale);
+  const [snapIndex, setSnapIndex] = useAtom(atomSnapIndex);
+  const snapSteps = snapOptions(levelScale);
+  const snapStep = parseLevel(snapSteps[snapIndex] ?? 0, levelScale);
   // Levels are unique, so a level's value identifies it. Values that are no
   // longer levels drop out here.
-  const [rawSelected, setSelected] = useState<Set<number>>(new Set());
+  const [storedSelection, setSelected] = useState<Set<number>>(new Set());
   const selected = new Set(
-    Array.from(rawSelected).filter((l) => levels.includes(l)),
+    Array.from(storedSelection).filter((level) => levels.includes(level)),
   );
 
-  const move = (from: number, to: number) => {
-    setLevels(levels.map((l) => (l === from ? to : l)));
+  const moveLevel = (from: number, to: number) => {
+    setLevels(levels.map((level) => (level === from ? to : level)));
     if (selected.has(from))
       setSelected(
-        new Set(Array.from(selected).map((l) => (l === from ? to : l))),
+        new Set(
+          Array.from(selected).map((level) => (level === from ? to : level)),
+        ),
       );
   };
-  const add = (level: number) => setLevels([...levels, level]);
-  const remove = (level: number) => {
-    if (levels.length > 1) setLevels(levels.filter((l) => l !== level));
+  const addLevel = (level: number) => setLevels([...levels, level]);
+  const removeLevel = (level: number) => {
+    if (levels.length > 1)
+      setLevels(levels.filter((existing) => existing !== level));
   };
   // Escape clears the selection. Backspace or Delete removes the selected
   // levels, keeping at least one.
@@ -72,7 +75,7 @@ export default function PageLevels() {
     if (target.closest("input, textarea, select, [contenteditable]")) return;
     if (selected.size === 0 || selected.size >= levels.length) return;
     evt.preventDefault();
-    setLevels(levels.filter((l) => !selected.has(l)));
+    setLevels(levels.filter((level) => !selected.has(level)));
     setSelected(new Set());
   });
 
@@ -102,12 +105,12 @@ export default function PageLevels() {
         <LevelGraph
           levels={levels}
           scale={levelScale}
-          snap={snap}
+          snapStep={snapStep}
           selected={selected}
           setSelected={setSelected}
-          onMove={move}
-          onAdd={add}
-          onDelete={remove}
+          onMove={moveLevel}
+          onAdd={addLevel}
+          onDelete={removeLevel}
         />
         {selected.size >= 3 && (
           // Over the top of the graph, so showing it moves nothing; only the
@@ -131,12 +134,12 @@ export default function PageLevels() {
         <RadioGroup
           label="Snapping"
           variant="pill"
-          options={snapChoices.map((step, i) => ({
+          options={snapSteps.map((step, i) => ({
             value: `${i}`,
             label: step === 0 ? "none" : `${step}`,
           }))}
-          value={`${snapping}`}
-          onChange={(value) => setSnapping(Number(value))}
+          value={`${snapIndex}`}
+          onChange={(value) => setSnapIndex(Number(value))}
         />
         <div className="mx-2 h-6 w-px bg-zinc-300" aria-hidden />
         <RadioGroup
@@ -174,9 +177,9 @@ export default function PageLevels() {
         levels={levels}
         scale={levelScale}
         selected={selected}
-        onAdd={add}
-        onMove={move}
-        onDelete={remove}
+        onAdd={addLevel}
+        onMove={moveLevel}
+        onDelete={removeLevel}
       />
     </section>
   );

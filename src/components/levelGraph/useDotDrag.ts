@@ -15,11 +15,11 @@ import type { GraphScale } from "./useGraphScale";
 export const CLICK_SLOP = 4;
 
 export interface DotDrag {
-  index: number;
-  from: number;
-  to: number;
+  levelIndex: number;
+  fromLevel: number;
+  toLevel: number;
   /** Pointer x minus the dot's x when grabbed, so the dot doesn't jump. */
-  offset: number;
+  grabOffset: number;
   startX: number;
   moved: boolean;
   /** The pointer is past a neighbour, where the level can't go. */
@@ -35,7 +35,7 @@ export function useDotDrag({
   graph,
   levels,
   scale,
-  snap,
+  snapStep,
   selected,
   setSelected,
   onMove,
@@ -44,7 +44,7 @@ export function useDotDrag({
   levels: number[];
   scale: LevelScale;
   /** Snapping step in stored units (0–100); 0 for none. */
-  snap: number;
+  snapStep: number;
   selected: Set<number>;
   setSelected: (selected: Set<number>) => void;
   onMove: (from: number, to: number) => void;
@@ -71,10 +71,10 @@ export function useDotDrag({
     const { x } = graph.toLocal(evt);
     evt.currentTarget.setPointerCapture(evt.pointerId);
     setDotDrag({
-      index,
-      from: levels[index],
-      to: levels[index],
-      offset: x - graph.xOf(levels[index]),
+      levelIndex: index,
+      fromLevel: levels[index],
+      toLevel: levels[index],
+      grabOffset: x - graph.xOf(levels[index]),
       startX: x,
       moved: false,
       blocked: false,
@@ -86,37 +86,41 @@ export function useDotDrag({
     if (!dotDrag.moved) {
       if (Math.abs(x - dotDrag.startX) <= CLICK_SLOP) return;
       // Dragging a level outside the selection drops the selection.
-      if (selected.size > 0 && !selected.has(dotDrag.from))
+      if (selected.size > 0 && !selected.has(dotDrag.fromLevel))
         setSelected(new Set());
     }
-    const pointerLevel = graph.levelAt(x - dotDrag.offset);
+    const pointerLevel = graph.levelAt(x - dotDrag.grabOffset);
     // Not kept within 0–100, so going past a neighbour can be told apart.
-    const step = snap > 0 ? snap : levelStep(scale);
+    const step = snapStep > 0 ? snapStep : levelStep(scale);
     const wanted = roundLevel(Math.round(pointerLevel / step) * step);
-    const bounds = dragBounds(levels, dotDrag.index, scale);
+    const bounds = dragBounds(levels, dotDrag.levelIndex, scale);
     const [lowest, highest] = bounds;
     const lastIndex = levels.length - 1;
     setDotDrag({
       ...dotDrag,
       moved: true,
-      to: snapWithin(pointerLevel, bounds, scale, snap) ?? dotDrag.from,
+      toLevel:
+        snapWithin(pointerLevel, bounds, scale, snapStep) ?? dotDrag.fromLevel,
       blocked:
-        (dotDrag.index > 0 && wanted < lowest) ||
-        (dotDrag.index < lastIndex && wanted > highest),
+        (dotDrag.levelIndex > 0 && wanted < lowest) ||
+        (dotDrag.levelIndex < lastIndex && wanted > highest),
     });
   };
   const onPointerUp = () => {
     if (!dotDrag) return;
     if (dotDrag.moved) {
       markDragged();
-      if (dotDrag.to !== dotDrag.from) onMove(dotDrag.from, dotDrag.to);
+      if (dotDrag.toLevel !== dotDrag.fromLevel)
+        onMove(dotDrag.fromLevel, dotDrag.toLevel);
     }
     setDotDrag(undefined);
   };
 
   /** Levels as drawn: the dragged one where it is being dragged to. */
   const shownLevels = dotDrag
-    ? levels.map((level, i) => (i === dotDrag.index ? dotDrag.to : level))
+    ? levels.map((level, i) =>
+        i === dotDrag.levelIndex ? dotDrag.toLevel : level,
+      )
     : levels;
 
   return {
