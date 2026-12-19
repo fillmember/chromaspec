@@ -492,8 +492,12 @@ export function LevelGraph({
             )}
             {shown.map((level, i) => (
               <LevelDot
-                key={i}
-                buttonRef={dotRef(level)}
+                // Keyed by the stored level (not `shown`, which changes
+                // mid-drag), so a button keeps its level: PopoverButton
+                // doesn't call a changed ref again, which leaves `dotRef`
+                // stale if a button is reused for another level.
+                key={levels[i]}
+                buttonRef={dotRef(levels[i])}
                 label={formatLevel(level, scale)}
                 x={points[i].x}
                 y={points[i].y}
