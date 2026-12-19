@@ -23,7 +23,7 @@ export const SharableLink = () => {
         value={shareLink}
         readOnly
         onClick={(evt) => evt.currentTarget.select()}
-        className="border-b border-neutral-700 p-1"
+        className="border-b border-neutral-800 p-1"
       />
       <Button
         className="btn btn-sm"

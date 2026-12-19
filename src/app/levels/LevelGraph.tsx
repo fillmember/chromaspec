@@ -258,7 +258,7 @@ export function LevelGraph({
                   className={
                     selected.has(levels[i])
                       ? "stroke-blue-500"
-                      : "stroke-neutral-900"
+                      : "stroke-neutral-950"
                   }
                 />
               ))}
@@ -267,7 +267,7 @@ export function LevelGraph({
               <button
                 type="button"
                 data-graph-control
-                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-neutral-600 hover:text-neutral-900"
+                className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-neutral-700 hover:text-neutral-950"
                 style={{
                   left: xOf(cursorLine),
                   top: addButtonY(cursorLine),
@@ -374,7 +374,7 @@ function GraphLevel({
                   ? "ring-2 ring-blue-500"
                   : "hover:ring-2 hover:ring-blue-200",
                 "before:absolute before:top-1/2 before:left-1/2 before:size-(--hit) before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
-                selected ? "bg-blue-500" : "bg-neutral-900",
+                selected ? "bg-blue-500" : "bg-neutral-950",
               )}
               style={{ "--hit": `${hitSize}px` } as CSSProperties}
               aria-label={`Level ${levelText}${selected ? ", selected" : ""}`}
@@ -386,7 +386,7 @@ function GraphLevel({
                   // work too.
                   "absolute bottom-full left-1/2 -translate-x-1/2 font-mono text-xs whitespace-nowrap tabular-nums",
                   labelRaised ? "mb-5" : "mb-1.5",
-                  selected ? "text-blue-600" : "text-neutral-900",
+                  selected ? "text-blue-600" : "text-neutral-950",
                 )}
               >
                 {levelText}
@@ -448,7 +448,7 @@ function LevelForm({
       <LevelStats
         level={level}
         className="gap-y-1"
-        labelClassName="text-neutral-600"
+        labelClassName="text-neutral-700"
       />
       <div className="flex justify-end">
         <button

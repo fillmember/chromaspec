@@ -9,7 +9,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 const clsLink = (active: boolean) =>
   clsx(
     "rounded-sm px-2 -mx-0.5",
-    active ? "bg-neutral-900 text-white" : "text-black hover:bg-neutral-100",
+    active ? "bg-neutral-950 text-white" : "text-black hover:bg-neutral-100",
   );
 
 const menuItems = [
@@ -29,8 +29,8 @@ export const SiteHeader = () => {
     query: searchParams.toString(),
   });
   return (
-    <header className="mb-2 flex items-center justify-between border-b border-neutral-700 pb-1">
-      <h1 className="font-mono text-sm font-bold text-neutral-700 uppercase">
+    <header className="mb-2 flex items-center justify-between border-b border-neutral-800 pb-1">
+      <h1 className="font-mono text-sm font-bold text-neutral-800 uppercase">
         Chromaspec
       </h1>
       <nav className="relative col-span-full hidden font-mono nav-sliding md:flex">

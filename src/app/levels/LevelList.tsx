@@ -19,7 +19,7 @@ import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 import { newLevelAfter, newLevelBefore } from "./utils";
 
-const cardClassName = "relative w-32 rounded-lg";
+const cardClassName = "relative w-32 rounded-lg border border-neutral-10 px-3 pt-6 pb-3 swatch overflow-hidden";
 
 /**
  * Every level, each shown as a card filled with its gray, to edit, add next
@@ -62,7 +62,6 @@ export function LevelList({
             key={level}
             className={clsx(
               cardClassName,
-              "border border-neutral-20 px-3 pt-6 pb-3 swatch",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
@@ -79,7 +78,7 @@ export function LevelList({
             <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch)"
+                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch) rounded-tr-none!"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -169,7 +168,7 @@ function AddLevelAtEnd({
       type="button"
       className={clsx(
         cardClassName,
-        "flex h-full min-h-28 items-center justify-center border border-dashed border-neutral-100 text-2xl text-neutral-300 hover:border-neutral-500 hover:text-neutral-900",
+        "flex h-full min-h-28 items-center justify-center border border-dashed border-neutral-100 text-2xl text-neutral-300 hover:border-neutral-500 hover:text-neutral-950",
       )}
       aria-label={`Add level ${levelText}`}
       title={`Add level ${levelText}`}

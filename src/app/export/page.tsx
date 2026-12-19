@@ -15,7 +15,7 @@ import { MiniColorScales } from "@/components/MiniColorScales";
 import { SharableLink } from "@/components/SharableLink";
 
 const clsTabButton =
-  "px-2 py-1 hover:bg-neutral-100 data-selected:bg-neutral-900 data-selected:text-neutral-50";
+  "px-2 py-1 hover:bg-neutral-100 data-selected:bg-neutral-950 data-selected:text-neutral-10";
 
 export default function PageInfo() {
   const [svg] = useAtom(atomSVGAllScales);
@@ -62,12 +62,12 @@ export default function PageInfo() {
 
 const CodeArea = ({ title, code }: { title?: ReactNode; code: string }) => {
   return (
-    <section className="relative bg-neutral-700 text-neutral-20">
-      <div className="flex items-center bg-neutral-800 text-neutral-20">
+    <section className="relative bg-neutral-800 text-neutral-50">
+      <div className="flex items-center bg-neutral-900 text-neutral-50">
         {title && <h3 className="px-4">{title}</h3>}
         <div className="grow"></div>
         <button
-          className="flex items-center gap-2 px-4 py-2 hover:bg-neutral-700"
+          className="flex items-center gap-2 px-4 py-2 hover:bg-neutral-800"
           onClick={() => {
             navigator.clipboard.writeText(code);
           }}

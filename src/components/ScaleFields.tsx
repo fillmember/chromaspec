@@ -57,7 +57,7 @@ export function FieldName(
       {peakSwatch && (
         <button
           type="button"
-          className="shrink-0 self-center p-1 text-neutral-300 hover:text-neutral-900"
+          className="shrink-0 self-center p-1 text-neutral-300 hover:text-neutral-950"
           title="Name this scale from its hue and chroma"
           aria-label="Auto-name scale"
           onClick={() =>

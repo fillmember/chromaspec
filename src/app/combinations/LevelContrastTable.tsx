@@ -7,11 +7,11 @@ import { ScaleDataWithComputedData, swatchContrast } from "@/atoms/userdata";
 
 const tier = (ratio: number) =>
   ratio >= 7
-    ? "bg-neutral-900 text-white"
+    ? "bg-neutral-950 text-white"
     : ratio >= 4.5
-      ? "bg-neutral-600 text-white"
+      ? "bg-neutral-700 text-white"
       : ratio >= 3
-        ? "bg-neutral-100 text-neutral-900"
+        ? "bg-neutral-100 text-neutral-950"
         : "text-neutral-300";
 
 /**
@@ -66,7 +66,7 @@ export function LevelContrastTable({
                   className={clsx(
                     "p-1",
                     j === selected[1]
-                      ? "bg-neutral-900 font-bold text-white"
+                      ? "bg-neutral-950 font-bold text-white"
                       : "font-normal text-neutral-500",
                   )}
                 >
@@ -83,7 +83,7 @@ export function LevelContrastTable({
                   className={clsx(
                     "p-1 text-left",
                     i === selected[0]
-                      ? "bg-neutral-900 font-bold text-white"
+                      ? "bg-neutral-950 font-bold text-white"
                       : "font-normal text-neutral-500",
                   )}
                 >
@@ -105,7 +105,7 @@ export function LevelContrastTable({
                         className={clsx(
                           "block w-full px-1 py-2 text-center",
                           isSelected
-                            ? "font-bold outline-[3px] outline-offset-[-3px] outline-neutral-900 outline-solid"
+                            ? "font-bold outline-[3px] outline-offset-[-3px] outline-neutral-950 outline-solid"
                             : tier(r),
                         )}
                         style={
@@ -141,9 +141,9 @@ export function LevelContrastTable({
           </tbody>
         </table>
       </div>
-      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
-        <Key className="bg-neutral-900" label="≥ 7 AAA" />
-        <Key className="bg-neutral-600" label="≥ 4.5 AA" />
+      <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-700">
+        <Key className="bg-neutral-950" label="≥ 7 AAA" />
+        <Key className="bg-neutral-700" label="≥ 4.5 AA" />
         <Key className="bg-neutral-100" label="≥ 3 large text" />
         <Key className="border border-neutral-100" label="< 3" />
         <span className="grow" />

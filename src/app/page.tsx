@@ -63,7 +63,7 @@ export default function Page() {
   const dropLine = (slot: number) =>
     showDropAt(slot) && (
       <div className="relative col-span-full h-0" aria-hidden>
-        <div className="absolute inset-x-0 -top-px h-0.5 rounded-full bg-neutral-900" />
+        <div className="absolute inset-x-0 -top-px h-0.5 rounded-full bg-neutral-950" />
       </div>
     );
 

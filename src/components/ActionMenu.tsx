@@ -14,7 +14,7 @@ import { ReactNode } from "react";
 /** A "⋮" button that opens a menu of actions. */
 export function ActionMenu({
   label,
-  buttonClassName = "text-neutral-500 hover:bg-neutral-50 hover:text-neutral-900 data-open:bg-blue-50",
+  buttonClassName = "text-neutral-500 hover:bg-neutral-20 hover:text-neutral-950 data-open:bg-neutral-950 data-open:text-white",
   children,
 }: {
   /** Accessible name of the button. */
@@ -34,7 +34,7 @@ export function ActionMenu({
       <MenuItems
         anchor="bottom end"
         transition
-        className="z-20 w-48 rounded-lg border bg-white p-1 text-sm text-neutral-900 shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-hidden data-closed:scale-95 data-closed:opacity-0"
+        className="z-20 w-48 rounded-lg border bg-white p-1 text-sm text-neutral-950 shadow-lg transition duration-100 [--anchor-gap:4px] focus:outline-hidden data-closed:scale-95 data-closed:opacity-0"
       >
         {children}
       </MenuItems>
@@ -58,7 +58,7 @@ export function ActionMenuItem({
     <MenuItem disabled={disabled}>
       <button
         className={clsx(
-          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-disabled:opacity-40 data-focus:bg-blue-50",
+          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left data-disabled:opacity-40 data-focus:bg-neutral-950 data-focus:text-white",
           danger && "text-red-700",
         )}
         onClick={onClick}

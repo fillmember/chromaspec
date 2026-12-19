@@ -289,7 +289,7 @@ export function ContrastPicker({
           <div key={scaleIndex} role="row" className="contents">
             <div
               role="rowheader"
-              className="self-center pr-3 font-mono text-sm text-neutral-600"
+              className="self-center pr-3 font-mono text-sm text-neutral-700"
             >
               {scale.name}
             </div>
@@ -318,7 +318,7 @@ export function ContrastPicker({
                     (isFG ? ", text" : "")
                   }
                   className={clsx(
-                    "relative outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
+                    "relative outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
                     column.kind === "level" && "h-12",
                     column.kind === "white" &&
                       "shadow-[inset_0_0_0_1px_var(--color-neutral-100)]",
@@ -379,7 +379,7 @@ export function ContrastPicker({
           }}
         />
 
-        <dl className="grid grid-cols-3 border border-neutral-900 text-sm">
+        <dl className="grid grid-cols-3 border border-neutral-950 text-sm">
           {CHECKS.map((c, i) => {
             const pass = ratio >= c.min;
             return (
@@ -387,7 +387,7 @@ export function ContrastPicker({
                 key={i}
                 className={clsx(
                   "px-3 py-2",
-                  i > 0 && "border-l border-neutral-900",
+                  i > 0 && "border-l border-neutral-950",
                   !pass && "text-neutral-300",
                 )}
               >

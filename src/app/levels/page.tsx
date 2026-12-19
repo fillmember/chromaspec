@@ -137,7 +137,7 @@ export default function PageLevels() {
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-neutral-600" aria-hidden>
+        <span className="text-sm text-neutral-700" aria-hidden>
           snapping
         </span>
         <RadioGroup
@@ -166,12 +166,12 @@ export default function PageLevels() {
           onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
         />
         {needs1000 && (
-          <p className="text-sm text-neutral-600">
+          <p className="text-sm text-neutral-700">
             Some levels are too granular for 0–100
           </p>
         )}
         <div className="grow" />
-        <p className="text-sm text-neutral-600">{levels.length} levels</p>
+        <p className="text-sm text-neutral-700">{levels.length} levels</p>
         <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
         <button
           type="button"

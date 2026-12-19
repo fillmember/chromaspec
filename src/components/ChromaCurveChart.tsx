@@ -31,12 +31,12 @@ const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
 const COLORS = {
-  curve: { stroke: "stroke-neutral-900", fill: "fill-neutral-900" },
+  curve: { stroke: "stroke-neutral-950", fill: "fill-neutral-950" },
   p3: { stroke: "stroke-red-500", fill: "fill-red-500" },
   srgb: { stroke: "stroke-orange-400", fill: "fill-orange-400" },
   grid: { stroke: "stroke-neutral-100", fill: "fill-neutral-100" },
   axis: { stroke: "stroke-neutral-500", fill: "fill-neutral-500" },
-  hatch: { stroke: "stroke-neutral-50", fill: "fill-neutral-20" },
+  hatch: { stroke: "stroke-neutral-100", fill: "fill-neutral-10" },
   p3Only: { fill: "fill-yellow-20" },
   marker: { fill: "fill-white" },
 };
@@ -478,7 +478,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         </g>
       </svg>
 
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-700">
         <LegendLine
           strokeColor={COLORS.curve.stroke}
           width={1.25}

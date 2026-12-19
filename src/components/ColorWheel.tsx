@@ -303,9 +303,9 @@ export function ColorWheel({
                   className={clsx(
                     "handle-ring",
                     isSelected
-                      ? "stroke-neutral-900"
+                      ? "stroke-neutral-950"
                       : dragging === index
-                        ? "stroke-neutral-300"
+                        ? "stroke-neutral-500"
                         : "stroke-transparent",
                   )}
                   cx={hx}
