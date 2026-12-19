@@ -52,25 +52,22 @@ export function RowScale(
 ) {
   const { scale, updateScale, grip, dragging } = props;
   return (
-    <div
-      className={clsx("contents", dragging && "[&>*]:opacity-40")}
-      role="row"
-    >
+    <div className={clsx("contents", dragging && "*:opacity-40")} role="row">
       <header
-        className="col-span-full space-y-1 pr-2 pt-2 md:col-span-1"
+        className="col-span-full space-y-1 pt-2 pr-2 md:col-span-1"
         role="rowheader"
       >
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="-ml-1 shrink-0 cursor-grab touch-none rounded p-0.5 text-zinc-500 hover:text-zinc-700 active:cursor-grabbing"
+            className="-ml-1 shrink-0 cursor-grab touch-none rounded-sm p-0.5 text-neutral-500 hover:text-neutral-800 active:cursor-grabbing"
             aria-label={`Drag to reorder ${scale.name}`}
             {...grip}
           >
             <icons.GripVertical />
           </button>
           <FieldName
-            className={clsx(clsHeaderField, "min-w-0 flex-grow")}
+            className={clsx(clsHeaderField, "min-w-0 grow")}
             labelClassName="sr-only"
             scale={scale}
             updateScale={updateScale}
@@ -102,13 +99,13 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
     <div
       role="cell"
       className={clsx(
-        "swatch group relative min-h-16 font-mono text-[11px] leading-tight",
+        "group relative min-h-16 font-mono text-[11px] leading-tight swatch",
       )}
       style={{ "--swatch": css } as CSSProperties}
     >
       {outsideSRGB && (
         <svg
-          className="pointer-events-none absolute bottom-0 right-0 size-6 md:size-8"
+          className="pointer-events-none absolute right-0 bottom-0 size-6 md:size-8"
           viewBox="0 0 10 10"
           aria-hidden
         >
@@ -127,12 +124,12 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       )}
       <button
         type="button"
-        className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
+        className="absolute inset-0 outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-inset"
         title={`${name} ${label}: ${css}`}
         aria-label={`Copy ${name} ${label} as OKLCH`}
         onClick={() => copy(css, "css")}
       />
-      <span className="pointer-events-none absolute right-1.5 top-1.5 opacity-0 transition-opacity group-hover:opacity-70">
+      <span className="pointer-events-none absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-70">
         {copied === "css" ? <icons.Check /> : <icons.Copy />}
       </span>
       <dl className="pointer-events-none absolute bottom-1.5 left-1.5 grid max-md:hidden">
@@ -142,7 +139,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
         <dd>
           <button
             type="button"
-            className="pointer-events-auto -mx-0.5 rounded-sm px-0.5 uppercase hover:underline"
+            className="pointer-events-auto -mx-0.5 rounded-xs px-0.5 uppercase hover:underline"
             title={outsideSRGB ? "sRGB" : undefined}
             aria-label={`Copy ${name} ${label} as hex`}
             onClick={() => copy(hex, "hex")}
@@ -195,7 +192,7 @@ function ScaleMenu({
         >
           <icons.Copy /> Copy SVG
         </ActionMenuItem>
-        <ActionMenuItem danger onClick={() => setConfirming(true)}>
+        <ActionMenuItem variant="danger" onClick={() => setConfirming(true)}>
           <icons.Trash2 /> Delete
         </ActionMenuItem>
       </ActionMenu>
@@ -277,13 +274,13 @@ function ChromaPopover(props: IRowScale) {
       <PopoverButton
         className={clsx(
           clsHeaderField,
-          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-zinc-100 data-[open]:bg-zinc-200",
+          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-neutral-20 data-open:bg-neutral-100",
         )}
       >
         <span className="w-10 shrink-0 text-left">Chroma</span>
         <ChromaSparkline
           swatches={scale.swatches}
-          className="flex-grow text-zinc-500"
+          className="grow text-neutral-500"
         />
         <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums">
           {peak.toFixed(2).replace(/^0/, "")}
@@ -292,7 +289,7 @@ function ChromaPopover(props: IRowScale) {
       <PopoverPanel
         anchor="bottom start"
         transition
-        className="z-20 w-[32rem] rounded-lg border bg-white p-4 shadow-lg transition duration-150 [--anchor-gap:4px] data-[closed]:scale-90 data-[closed]:opacity-0 max-md:w-[calc(100vw-2rem)]"
+        className="z-20 w-lg rounded-lg border bg-white p-4 shadow-lg transition duration-150 [--anchor-gap:4px] data-closed:scale-90 data-closed:opacity-0 max-md:w-[calc(100vw-2rem)]"
       >
         <ChromaCurveEditor {...props} />
       </PopoverPanel>

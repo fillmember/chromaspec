@@ -187,17 +187,17 @@ function SelectedScale({
       >
         {scale.swatches.map((s) => (
           <li key={s.level} className="space-y-1">
-            <div className="text-center font-mono text-xs text-zinc-500">
+            <div className="text-center font-mono text-xs text-neutral-500">
               {format(s.level)}
             </div>
             <div
-              className="swatch relative h-14"
+              className="relative h-14 swatch"
               style={{ "--swatch": s.css } as CSSProperties}
               title={`${s.css}\n${s.hex}`}
             >
               {s.outsideSRGB && (
                 <svg
-                  className="absolute bottom-0 right-0 size-5"
+                  className="absolute right-0 bottom-0 size-5"
                   viewBox="0 0 10 10"
                   aria-hidden
                 >

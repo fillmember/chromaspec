@@ -14,18 +14,18 @@ export interface RadioOption<T extends string> {
 const VARIANTS = {
   /** Small segmented control, for dense panels like the chroma popover. */
   pill: {
-    group: "flex w-fit rounded-lg bg-zinc-100 p-0.5 text-xs",
+    group: "flex w-fit rounded-lg bg-neutral-50 p-0.5 text-xs",
     option: "flex items-center gap-1.5 rounded-md px-2.5 py-1",
-    on: "bg-white shadow-sm",
-    off: "text-zinc-500 hover:text-zinc-800",
+    on: "bg-white shadow-xs",
+    off: "text-neutral-500 hover:text-neutral-900",
   },
   /** Full-width bordered buttons, in the brutalist style of /combinations. */
   bordered: {
-    group: "grid auto-cols-fr grid-flow-col border border-zinc-900 text-sm",
+    group: "grid auto-cols-fr grid-flow-col border border-neutral-950 text-sm",
     option:
-      "flex items-center justify-center gap-2 px-3 py-2 [&:not(:first-child)]:border-l [&:not(:first-child)]:border-zinc-900",
-    on: "bg-zinc-900 text-white",
-    off: "not-disabled:hover:bg-zinc-100",
+      "flex items-center justify-center gap-2 px-3 py-2 not-first:border-l not-first:border-neutral-950",
+    on: "bg-neutral-950 text-white",
+    off: "not-disabled:hover:bg-neutral-20",
   },
 };
 
@@ -72,7 +72,7 @@ export function RadioGroup<T extends string>({
           disabled={o.disabled}
           className={clsx(
             v.option,
-            "cursor-pointer outline-none data-[disabled]:cursor-not-allowed data-[disabled]:line-through data-[disabled]:opacity-60 data-[focus]:ring-2 data-[focus]:ring-inset data-[focus]:ring-blue-500",
+            "cursor-pointer outline-hidden data-disabled:cursor-not-allowed data-disabled:line-through data-disabled:opacity-60 data-focus:ring-2 data-focus:ring-blue-500 data-focus:ring-inset",
             highlighted === o.value ? v.on : v.off,
           )}
         >

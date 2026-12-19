@@ -11,5 +11,6 @@
     "",
     "^[.]"
   ],
-  "importOrderTypeScriptVersion": "5.0.0"
+  "importOrderTypeScriptVersion": "5.0.0",
+  "tailwindStylesheet": "./src/app/globals.css"
 }

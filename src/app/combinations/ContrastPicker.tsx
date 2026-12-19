@@ -262,7 +262,7 @@ export function ContrastPicker({
         role="grid"
         aria-label="Swatches: one row per scale, one column per level"
         className={clsx(
-          "grid select-none gap-px self-start",
+          "grid gap-px self-start select-none",
           draggedRole && "cursor-grabbing",
         )}
         style={{
@@ -275,7 +275,7 @@ export function ContrastPicker({
             <div
               key={columnIndex}
               role="columnheader"
-              className="pb-1 text-center font-mono text-xs text-zinc-500"
+              className="pb-1 text-center font-mono text-xs text-neutral-500"
             >
               {column.kind === "level" ? (
                 format(column.level)
@@ -289,7 +289,7 @@ export function ContrastPicker({
           <div key={scaleIndex} role="row" className="contents">
             <div
               role="rowheader"
-              className="self-center pr-3 font-mono text-sm text-zinc-600"
+              className="self-center pr-3 font-mono text-sm text-neutral-700"
             >
               {scale.name}
             </div>
@@ -318,10 +318,10 @@ export function ContrastPicker({
                     (isFG ? ", text" : "")
                   }
                   className={clsx(
-                    "relative outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-zinc-900",
+                    "relative outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950",
                     column.kind === "level" && "h-12",
                     column.kind === "white" &&
-                      "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",
+                      "shadow-[inset_0_0_0_1px_var(--color-neutral-100)]",
                     isBG || isFG
                       ? clsx("touch-none", !draggedRole && "cursor-grab")
                       : !draggedRole && "cursor-pointer",
@@ -347,7 +347,7 @@ export function ContrastPicker({
                     <span className="pointer-events-none absolute inset-1.5 border-[3px] border-white mix-blend-difference" />
                   )}
                   {isFG && (
-                    <span className="pointer-events-none absolute left-1/2 top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white mix-blend-difference" />
+                    <span className="pointer-events-none absolute top-1/2 left-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white mix-blend-difference" />
                   )}
                 </button>
               );
@@ -365,7 +365,7 @@ export function ContrastPicker({
           highlighted={shownMode}
           onChange={setMode}
         />
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-neutral-500">
           Hold shift to swap between background and text.
         </p>
 
@@ -379,7 +379,7 @@ export function ContrastPicker({
           }}
         />
 
-        <dl className="grid grid-cols-3 border border-zinc-900 text-sm">
+        <dl className="grid grid-cols-3 border border-neutral-950 text-sm">
           {CHECKS.map((c, i) => {
             const pass = ratio >= c.min;
             return (
@@ -387,8 +387,8 @@ export function ContrastPicker({
                 key={i}
                 className={clsx(
                   "px-3 py-2",
-                  i > 0 && "border-l border-zinc-900",
-                  !pass && "text-zinc-400",
+                  i > 0 && "border-l border-neutral-950",
+                  !pass && "text-neutral-300",
                 )}
               >
                 <dt className="text-xs">{c.label}</dt>
@@ -425,7 +425,7 @@ function Preview({
         {names.fg} on {names.bg}
       </figcaption>
       {/* Rounded down, so a ratio never reads as passing when it doesn't. */}
-      <p className="text-7xl font-semibold tabular-nums tracking-tight">
+      <p className="text-7xl font-semibold tracking-tight tabular-nums">
         <span aria-hidden>{floor(shown, 2).toFixed(2)}:1</span>
         <span className="sr-only" aria-live="polite">
           Contrast {floor(ratio, 2).toFixed(2)} to 1

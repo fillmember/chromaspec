@@ -1,115 +1,241 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
 
-.lucide {
-  width: 1em;
-  height: 1em;
+@theme {
+  --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
+  --background-image-gradient-conic: conic-gradient(
+    from 180deg at 50% 50%,
+    var(--tw-gradient-stops)
+  );
 }
 
-@layer components {
-  .slider-vertical {
-    writing-mode: vertical-lr;
-    direction: rtl;
-    vertical-align: middle;
+@theme {
+  --color-*: initial;
+  --color-white: #fff;
+  --color-black: #000;
+  /*
+    https://chromaspec.fillmember.net?l=k_10_20_50_100_200_300_400_500_600_700_800_900_950&s=%255BDredC30-83B54AF78*orangeC52-78B38AF91*yellowC90-79B38GgreenC167-67B24GblueC270-9B58GneutralC285-01B5AF59EabsolutH%255D*ErelativH%252CD-%7Echroma%21%28%27multiplier%21FA%7Esteepness%21B%7Epeak%21FC%27%7Ehue%21D%28%27name%21%27E%7Emode%21%27F0.GA1*He%27%29%29%2501HGFEDCBA-*_
+  */
+  --color-red-10: oklch(0.98969 0.00283 30);
+  --color-red-20: oklch(0.97949 0.00582 30);
+  --color-red-50: oklch(0.94956 0.01572 30);
+  --color-red-100: oklch(0.90183 0.03539 30);
+  --color-red-200: oklch(0.81405 0.08634 30);
+  --color-red-300: oklch(0.73557 0.15066 30);
+  --color-red-400: oklch(0.66487 0.22313 30);
+  --color-red-500: oklch(0.58963 0.21852 30);
+  --color-red-600: oklch(0.51435 0.18976 30);
+  --color-red-700: oklch(0.43918 0.15408 30);
+  --color-red-800: oklch(0.36078 0.11498 30);
+  --color-red-900: oklch(0.26963 0.07458 30);
+  --color-red-950: oklch(0.20782 0.05264 30);
+  --color-orange-10: oklch(0.98974 0.00498 52);
+  --color-orange-20: oklch(0.97958 0.01007 52);
+  --color-orange-50: oklch(0.94973 0.02587 52);
+  --color-orange-100: oklch(0.90202 0.05372 52);
+  --color-orange-200: oklch(0.81375 0.11415 52);
+  --color-orange-300: oklch(0.73291 0.16638 52);
+  --color-orange-400: oklch(0.65151 0.14873 52);
+  --color-orange-500: oklch(0.57475 0.1295 52);
+  --color-orange-600: oklch(0.50113 0.10939 52);
+  --color-orange-700: oklch(0.4285 0.08895 52);
+  --color-orange-800: oklch(0.35306 0.06841 52);
+  --color-orange-900: oklch(0.26492 0.04702 52);
+  --color-orange-950: oklch(0.20463 0.03452 52);
+  --color-yellow-10: oklch(0.98925 0.01217 90);
+  --color-yellow-20: oklch(0.97864 0.02433 90);
+  --color-yellow-50: oklch(0.94758 0.06074 90);
+  --color-yellow-100: oklch(0.89835 0.12116 90);
+  --color-yellow-200: oklch(0.80576 0.14775 90);
+  --color-yellow-300: oklch(0.71966 0.13368 90);
+  --color-yellow-400: oklch(0.63966 0.11918 90);
+  --color-yellow-500: oklch(0.56445 0.10442 90);
+  --color-yellow-600: oklch(0.49246 0.08958 90);
+  --color-yellow-700: oklch(0.4215 0.07462 90);
+  --color-yellow-800: oklch(0.34772 0.05933 90);
+  --color-yellow-900: oklch(0.26128 0.04253 90);
+  --color-yellow-950: oklch(0.20197 0.03198 90);
+  --color-green-10: oklch(0.98782 0.01246 167);
+  --color-green-20: oklch(0.97568 0.02534 167);
+  --color-green-50: oklch(0.93951 0.0668 167);
+  --color-green-100: oklch(0.87977 0.14739 167);
+  --color-green-200: oklch(0.78641 0.1476 167);
+  --color-green-300: oklch(0.70236 0.13169 167);
+  --color-green-400: oklch(0.62442 0.1158 167);
+  --color-green-500: oklch(0.55127 0.10012 167);
+  --color-green-600: oklch(0.48132 0.08473 167);
+  --color-green-700: oklch(0.41236 0.06967 167);
+  --color-green-800: oklch(0.34058 0.05468 167);
+  --color-green-900: oklch(0.25625 0.0387 167);
+  --color-green-950: oklch(0.19822 0.02893 167);
+  --color-blue-10: oklch(0.98945 0.00413 270);
+  --color-blue-20: oklch(0.979 0.0083 270);
+  --color-blue-50: oklch(0.94824 0.02104 270);
+  --color-blue-100: oklch(0.8989 0.04287 270);
+  --color-blue-200: oklch(0.80705 0.0881 270);
+  --color-blue-300: oklch(0.72359 0.13407 270);
+  --color-blue-400: oklch(0.64771 0.17914 270);
+  --color-blue-500: oklch(0.57854 0.22181 270);
+  --color-blue-600: oklch(0.5151 0.26083 270);
+  --color-blue-700: oklch(0.44896 0.26409 270);
+  --color-blue-800: oklch(0.36954 0.21371 270);
+  --color-blue-900: oklch(0.27671 0.15575 270);
+  --color-blue-950: oklch(0.21345 0.11808 270);
+  --color-neutral-10: oklch(0.98945 0.0013 285);
+  --color-neutral-20: oklch(0.97895 0.00141 285);
+  --color-neutral-50: oklch(0.94799 0.00179 285);
+  --color-neutral-100: oklch(0.89822 0.00257 285);
+  --color-neutral-200: oklch(0.80495 0.00465 285);
+  --color-neutral-300: oklch(0.71903 0.00712 285);
+  --color-neutral-400: oklch(0.63923 0.00918 285);
+  --color-neutral-500: oklch(0.56418 0.01 285);
+  --color-neutral-600: oklch(0.49229 0.00918 285);
+  --color-neutral-700: oklch(0.42136 0.00712 285);
+  --color-neutral-800: oklch(0.3476 0.00465 285);
+  --color-neutral-900: oklch(0.26119 0.00257 285);
+  --color-neutral-950: oklch(0.20191 0.00179 285);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-neutral-100, currentcolor);
   }
 }
 
-@layer components {
-  .btn {
-    @apply flex items-center gap-1 rounded-lg border border-zinc-200 bg-zinc-100 p-2 text-sm text-zinc-800 hover:bg-zinc-200 active:bg-zinc-100;
-  }
-  .btn-sm {
-    @apply px-2 py-1;
-  }
-  .btn-full {
-    @apply w-full justify-between;
-  }
+@utility slider-vertical {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  vertical-align: middle;
 }
 
-@layer components {
-  .hue-slider {
-    @apply h-2 cursor-pointer appearance-none rounded-full;
-    background: var(--track);
-  }
-  .hue-slider::-webkit-slider-thumb {
-    @apply size-4 appearance-none rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+@utility btn {
+  @apply flex items-center gap-1 rounded-lg;
+  @apply border border-neutral-100 bg-neutral-20 p-2 text-sm text-neutral-900 hover:bg-neutral-100 active:bg-neutral-20;
+  @apply transition;
+}
+
+@utility btn-sm {
+  @apply px-2 py-1;
+}
+
+@utility btn-full {
+  @apply w-full justify-between;
+}
+
+@utility hue-slider {
+  @apply h-2 cursor-pointer appearance-none rounded-full;
+  background: var(--track);
+  &::-webkit-slider-thumb {
+    @apply size-4 appearance-none rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-300;
     background: var(--thumb);
   }
-  .hue-slider::-moz-range-thumb {
-    @apply size-4 rounded-full border-2 border-white shadow ring-1 ring-zinc-900/40;
+  &::-moz-range-thumb {
+    @apply size-4 rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-300;
     background: var(--thumb);
   }
-  .hue-slider:focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+  &:focus-visible {
+    @apply ring-2 ring-blue-500 ring-offset-2 outline-hidden;
   }
 }
 
-@layer components {
-  .nav-link {
-    @apply relative z-10 text-black transition-colors duration-200;
-  }
-  .nav-link[aria-current="page"] {
+@utility nav-link {
+  @apply relative z-10 text-black transition-colors duration-200;
+  &[aria-current="page"] {
     anchor-name: --nav-current;
     @apply text-white;
   }
   .nav-sliding:not(:has(.nav-link:not([aria-current]):hover))
-    .nav-link[aria-current="page"] {
+    &[aria-current="page"] {
     anchor-name: --nav-current, --nav-hover;
   }
-  .nav-link:not([aria-current]):hover {
+  &:not([aria-current]):hover {
     anchor-name: --nav-hover;
   }
-  .nav-current,
-  .nav-hover {
-    @apply absolute rounded;
-    top: anchor(top);
-    bottom: anchor(bottom);
-    left: anchor(left);
-    right: anchor(right);
-  }
-  .nav-current {
-    @apply bg-zinc-900;
-    position-anchor: --nav-current;
-  }
-  .nav-hover {
-    @apply bg-zinc-200 opacity-0;
-    position-anchor: --nav-hover;
-    transition:
-      top 0.2s ease,
-      bottom 0.2s ease,
-      left 0.2s ease,
-      right 0.2s ease,
-      opacity 0.2s ease;
-  }
-  .nav-sliding:has(.nav-link:not([aria-current]):hover) .nav-hover {
+  .nav-sliding:has(&:not([aria-current]):hover) .nav-hover {
     @apply opacity-100;
   }
   @supports not (anchor-name: --a) {
-    .nav-current,
-    .nav-hover {
-      display: none;
+    &:not([aria-current]):hover {
+      @apply bg-neutral-100;
     }
-    .nav-link:not([aria-current]):hover {
-      @apply bg-zinc-200;
-    }
-    .nav-link[aria-current="page"] {
-      @apply bg-zinc-900;
+    &[aria-current="page"] {
+      @apply bg-neutral-950;
     }
   }
 }
 
-@layer components {
-  /* A colour swatch: background is set with `--swatch` */
-  .swatch {
-    background: var(--swatch);
-    /* Fallback color picking: white below OKLCH lightness 0.6, else black.
-       An approximation of contrast-color()'s WCAG choice. */
-    color: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
+@utility nav-sliding {
+  &:not(:has(.nav-link:not([aria-current]):hover))
+    .nav-link[aria-current="page"] {
+    anchor-name: --nav-current, --nav-hover;
   }
+  &:has(.nav-link:not([aria-current]):hover) .nav-hover {
+    @apply opacity-100;
+  }
+}
+
+@utility nav-current {
+  @apply absolute rounded-sm;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  @apply bg-neutral-950;
+  position-anchor: --nav-current;
+  @supports not (anchor-name: --a) {
+    display: none;
+  }
+}
+
+@utility nav-hover {
+  @apply absolute rounded-sm;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  @apply bg-neutral-100 opacity-0;
+  position-anchor: --nav-hover;
+  transition:
+    top 0.2s ease,
+    bottom 0.2s ease,
+    left 0.2s ease,
+    right 0.2s ease,
+    opacity 0.2s ease;
+  .nav-sliding:has(.nav-link:not([aria-current]):hover) & {
+    @apply opacity-100;
+  }
+  @supports not (anchor-name: --a) {
+    display: none;
+  }
+}
+
+@utility swatch {
+  /* A colour swatch: background is set with `--swatch` */
+  background: var(--swatch);
+  /* Fallback color picking: white below OKLCH lightness 0.6, else black.
+       An approximation of contrast-color()'s WCAG choice. */
+  --swatch-fg: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
   @supports (color: contrast-color(red)) {
-    .swatch {
-      color: contrast-color(var(--swatch));
-    }
+    --swatch-fg: contrast-color(var(--swatch));
+  }
+  color: var(--swatch-fg);
+}
+
+@layer utilities {
+  .lucide {
+    width: 1em;
+    height: 1em;
   }
 }

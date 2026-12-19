@@ -31,13 +31,13 @@ const PLOT_W = W - M.left - M.right;
 const PLOT_H = H - M.top - M.bottom;
 
 const COLORS = {
-  curve: { stroke: "stroke-zinc-900", fill: "fill-zinc-900" },
-  p3: { stroke: "stroke-rose-600", fill: "fill-rose-600" },
-  srgb: { stroke: "stroke-amber-600", fill: "fill-amber-600" },
-  grid: { stroke: "stroke-zinc-200", fill: "fill-zinc-200" },
-  axis: { stroke: "stroke-zinc-500", fill: "fill-zinc-500" },
-  hatch: { stroke: "stroke-zinc-200", fill: "fill-zinc-50" },
-  p3Only: { fill: "fill-amber-50" },
+  curve: { stroke: "stroke-neutral-950", fill: "fill-neutral-950" },
+  p3: { stroke: "stroke-red-500", fill: "fill-red-500" },
+  srgb: { stroke: "stroke-orange-400", fill: "fill-orange-400" },
+  grid: { stroke: "stroke-neutral-100", fill: "fill-neutral-100" },
+  axis: { stroke: "stroke-neutral-500", fill: "fill-neutral-500" },
+  hatch: { stroke: "stroke-neutral-100", fill: "fill-neutral-10" },
+  p3Only: { fill: "fill-yellow-20" },
   marker: { fill: "fill-white" },
 };
 
@@ -259,7 +259,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
 
   if (levels.length === 0)
     return (
-      <p className="text-sm text-zinc-500">
+      <p className="text-sm text-neutral-500">
         Add a level to see the chroma curve.
       </p>
     );
@@ -459,7 +459,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           aria-valuemax={1}
           aria-valuenow={chroma.peak}
           aria-valuetext={`peak ${chroma.peak}, multiplier ${chroma.multiplier}`}
-          className="cursor-grab outline-none active:cursor-grabbing focus-visible:[&>circle:last-child]:stroke-blue-500"
+          className="cursor-grab outline-hidden active:cursor-grabbing [&>circle:last-child]:focus-visible:stroke-blue-500"
           onKeyDown={onKeyDown}
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}
@@ -478,7 +478,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
         </g>
       </svg>
 
-      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-600">
+      <figcaption className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-700">
         <LegendLine
           strokeColor={COLORS.curve.stroke}
           width={1.25}

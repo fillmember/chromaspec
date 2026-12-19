@@ -26,7 +26,7 @@ import { parseHexColor } from "@/utils/color";
 import { match } from "@/utils/expr";
 
 const clsPrimary =
-  "btn justify-center border-zinc-900 bg-zinc-900 text-white hover:bg-zinc-700 disabled:opacity-40";
+  "btn justify-center border-neutral-950 bg-neutral-950 text-white hover:bg-neutral-800 disabled:opacity-40";
 
 /** A button that opens a dialog to build a scale from a hex colour. */
 export function NewScaleFromColor() {
@@ -113,7 +113,7 @@ function DialogContent({ close }: { close: () => void }) {
 
     return (
       <div className="space-y-4">
-        <p className="text-sm text-zinc-600">
+        <p className="text-sm text-neutral-700">
           {!fits && (
             <span>
               No existing level has the luminance of{" "}
@@ -178,7 +178,7 @@ function DialogContent({ close }: { close: () => void }) {
         <div className="flex items-center gap-2">
           <Input
             autoFocus
-            className="min-w-0 flex-grow rounded-lg border p-2 font-mono"
+            className="min-w-0 grow rounded-lg border p-2 font-mono"
             placeholder="#3b82f6"
             spellCheck={false}
             autoComplete="off"
@@ -201,7 +201,7 @@ function DialogContent({ close }: { close: () => void }) {
           </div>
         </div>
         {/* Always one line tall, so typing never resizes the dialog. */}
-        <p className="h-5 text-sm text-zinc-600" aria-live="polite">
+        <p className="h-5 text-sm text-neutral-700" aria-live="polite">
           {!color && input.trim() && "Enter 3 or 6 hex digits."}
         </p>
       </Field>
@@ -229,7 +229,7 @@ function Swatch({
 }) {
   return (
     <figure
-      className="swatch flex h-16 flex-col justify-end p-2"
+      className="flex h-16 flex-col justify-end p-2 swatch"
       style={{ "--swatch": css } as CSSProperties}
     >
       <figcaption>{label}</figcaption>

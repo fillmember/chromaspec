@@ -19,7 +19,8 @@ import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 import { newLevelAfter, newLevelBefore } from "./utils";
 
-const cardClassName = "relative w-32 rounded-lg";
+const cardClassName =
+  "relative w-32 rounded-lg border border-neutral-10 px-3 pt-6 pb-3 swatch overflow-hidden";
 
 /**
  * Every level, each shown as a card filled with its gray, to edit, add next
@@ -62,7 +63,6 @@ export function LevelList({
             key={level}
             className={clsx(
               cardClassName,
-              "swatch border border-zinc-50 px-3 pb-3 pt-6",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
@@ -76,10 +76,10 @@ export function LevelList({
               } as CSSProperties
             }
           >
-            <div className="absolute right-0 top-0">
+            <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="hover:bg-zinc-500/20 hover:opacity-100 data-[open]:bg-zinc-500/20"
+                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch) rounded-tr-none!"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -100,7 +100,7 @@ export function LevelList({
                 </ActionMenuItem>
                 <ActionMenuSeparator />
                 <ActionMenuItem
-                  danger
+                  variant="danger"
                   disabled={levels.length <= 1}
                   onClick={() => onDelete(level)}
                 >
@@ -148,7 +148,7 @@ function LevelNumberInput({
     <Input
       {...inputProps}
       aria-label={`Level ${formatLevel(level, scale)}`}
-      className="mb-4 mt-2 block w-full appearance-none border-b border-zinc-500/30 bg-transparent text-center text-2xl tabular-nums outline-none transition-colors [-moz-appearance:textfield] hover:border-zinc-500/70 focus:border-current data-[invalid]:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="mt-2 mb-4 block w-full appearance-none border-b border-dashed border-current bg-transparent text-center text-2xl tabular-nums outline-hidden transition-colors [-moz-appearance:textfield] hover:border-solid focus:border-solid focus:shadow-[0_1px_0_currentColor] data-invalid:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     />
   );
 }
@@ -169,7 +169,7 @@ function AddLevelAtEnd({
       type="button"
       className={clsx(
         cardClassName,
-        "flex h-full min-h-28 items-center justify-center border border-dashed border-zinc-300 text-2xl text-zinc-400 hover:border-zinc-500 hover:text-zinc-900",
+        "flex h-full min-h-28 items-center justify-center border border-dashed border-neutral-100 text-2xl text-neutral-300 hover:border-neutral-500 hover:text-neutral-950",
       )}
       aria-label={`Add level ${levelText}`}
       title={`Add level ${levelText}`}

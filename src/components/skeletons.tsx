@@ -7,7 +7,7 @@
 import clsx from "clsx";
 
 const Bone = ({ className }: { className?: string }) => (
-  <div aria-hidden className={clsx("rounded-sm bg-zinc-100", className)} />
+  <div aria-hidden className={clsx("rounded-xs bg-neutral-20", className)} />
 );
 
 const Skeleton = ({
@@ -31,8 +31,8 @@ const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** The site header, with its static parts real. */
 export const HeaderSkeleton = () => (
-  <header className="mb-2 flex items-center justify-between border-b border-zinc-700 pb-1">
-    <h1 className="font-mono text-sm font-bold uppercase text-zinc-700">
+  <header className="mb-2 flex items-center justify-between border-b border-neutral-800 pb-1">
+    <h1 className="font-mono text-sm font-bold text-neutral-800 uppercase">
       Chromaspec
     </h1>
     <div aria-hidden className="hidden gap-2 md:flex">
@@ -49,9 +49,9 @@ const ScalesSkeleton = () => (
     {rows(7).map((row) => (
       <div
         key={row}
-        className="grid grid-cols-[repeat(12,minmax(0,1fr))] gap-px md:grid-cols-[15rem_repeat(12,minmax(4rem,1fr))]"
+        className="grid grid-cols-12 gap-px md:grid-cols-[15rem_repeat(12,minmax(4rem,1fr))]"
       >
-        <Bone className="h-24 bg-zinc-200 max-md:hidden" />
+        <Bone className="h-24 bg-neutral-100 max-md:hidden" />
         {rows(12).map((col) => (
           <Bone key={col} className="h-24" />
         ))}
@@ -104,7 +104,7 @@ const ExportSkeleton = () => (
     </div>
     <Bone className="h-24" />
     <Bone className="h-8 w-2/3" />
-    <Bone className="h-96 bg-zinc-200" />
+    <Bone className="h-96 bg-neutral-100" />
   </Skeleton>
 );
 
