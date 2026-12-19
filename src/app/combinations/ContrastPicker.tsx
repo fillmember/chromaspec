@@ -14,7 +14,7 @@ import {
   Swatch,
   swatchContrast,
 } from "@/atoms/userdata";
-import { pickerColumns, swatchAt, swatchName } from "@/features/pickerColumns";
+import { RadioGroup, RadioOption } from "@/components/RadioGroup";
 import {
   useClickAfterDrag,
   useCountingNumber,
@@ -22,7 +22,7 @@ import {
   useShiftKey,
 } from "@/utils/hooks";
 
-import { RadioGroup, RadioOption } from "./RadioGroup";
+import { constructExtendedSwatches, swatchAt, swatchName } from "./utils";
 
 /**
  * A swatch by position: [scale index, column index] (see `pickerColumns`).
@@ -86,7 +86,7 @@ export function ContrastPicker({
   const [mode, setMode] = useState<Mode>("bg");
   const format = useFormatLevel();
   const shift = useShiftKey();
-  const columns = pickerColumns(levels);
+  const columns = constructExtendedSwatches(levels);
   /** White and black: one swatch shared by every scale. */
   const isSharedColumn = (columnIndex: number) =>
     columns[columnIndex]?.kind !== "level";

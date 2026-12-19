@@ -24,6 +24,7 @@ export function hitSizes(
           ? closest
           : Math.min(
               closest,
+              // Chebyshev distance
               Math.max(
                 Math.abs(point.x - other.x),
                 Math.abs(point.y - other.y),

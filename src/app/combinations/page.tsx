@@ -6,20 +6,16 @@ import { clamp } from "lodash";
 import Link from "next/link";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
-import {
-  ContrastPicker,
-  isPair,
-  Pair,
-  SwatchPosition,
-} from "@/components/ContrastPicker";
-import { LevelContrastTable } from "@/components/LevelContrastTable";
+import { validatedJSONStorage } from "@/utils/storage";
+
+import { ContrastPicker, isPair, Pair, SwatchPosition } from "./ContrastPicker";
+import { LevelContrastTable } from "./LevelContrastTable";
 import {
   columnOfLevel,
+  constructExtendedSwatches,
   levelIndexOfColumn,
-  pickerColumns,
   swatchAt,
-} from "@/features/pickerColumns";
-import { validatedJSONStorage } from "@/utils/storage";
+} from "./utils";
 
 // v2: cells became columns, with white and black columns at the ends.
 const atomPair = atomWithStorage<Pair>(
@@ -45,7 +41,7 @@ export default function PageCombinations() {
     );
   }
 
-  const columns = pickerColumns(levels);
+  const columns = constructExtendedSwatches(levels);
   const clampToPalette = ([
     scaleIndex,
     columnIndex,
