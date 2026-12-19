@@ -11,6 +11,7 @@ import {
   useState,
 } from "react";
 
+import { addPreviewPath, hitSizes, raisedLabels } from "@/features/levelGraph";
 import {
   dragBounds,
   formatLevel,
@@ -141,33 +142,11 @@ export function LevelGraph({
     ? levels.map((l, i) => (i === dotDrag.index ? dotDrag.to : l))
     : levels;
   const points = shown.map((l) => ({ x: xOf(l), y: yOf(yForLevel(l)) }));
-  // Square hit areas as big as WCAG asks, shrunk so neighbours' don't
-  // overlap: each side is at most the Chebyshev distance to the nearest dot.
-  const hits = points.map((p, i) =>
-    Math.max(
-      DOT,
-      points.reduce(
-        (m, q, j) =>
-          j === i
-            ? m
-            : Math.min(m, Math.max(Math.abs(p.x - q.x), Math.abs(p.y - q.y))),
-        TARGET,
-      ),
-    ),
-  );
-
-  // Labels sit centred above their dots. Where two neighbours' labels would
-  // overlap, every other one (odd from the left) is drawn higher.
-  const labelWidth = (l: number) =>
-    String(formatLevel(l, scale)).length * LABEL_CHAR;
-  const crowded = (i: number, j: number) =>
-    j >= 0 &&
-    j < shown.length &&
-    Math.abs(points[i].x - points[j].x) <
-      (labelWidth(shown[i]) + labelWidth(shown[j])) / 2 + 2 &&
-    Math.abs(points[i].y - points[j].y) < LABEL_H;
-  const raised = shown.map(
-    (_, i) => i % 2 === 1 && (crowded(i, i - 1) || crowded(i, i + 1)),
+  const hits = hitSizes(points, { min: DOT, max: TARGET });
+  const raised = raisedLabels(
+    points,
+    shown.map((l) => String(formatLevel(l, scale)).length * LABEL_CHAR),
+    LABEL_H,
   );
 
   const isOn = (evt: { target: EventTarget }, selector: string) =>
@@ -451,7 +430,13 @@ export function LevelGraph({
               />
               {showAddPreview && (
                 <path
-                  d={`M${xOf(addPreview)},${yOf(1)}V${addIconY(addPreview) - ADD_ICON_GAP}${addIconY(addPreview) + ADD_ICON_GAP < h ? `M${xOf(addPreview)},${addIconY(addPreview) + ADD_ICON_GAP}V${h}` : ""}`}
+                  d={addPreviewPath({
+                    x: xOf(addPreview),
+                    top: yOf(1),
+                    bottom: h,
+                    iconY: addIconY(addPreview),
+                    gap: ADD_ICON_GAP,
+                  })}
                   className="stroke-zinc-300"
                 />
               )}
