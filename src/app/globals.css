@@ -12,6 +12,9 @@
   --color-*: initial;
   --color-white: #fff;
   --color-black: #000;
+  /*
+    https://chromaspec.fillmember.net?l=k_10_20_50_100_200_300_400_500_600_700_800_900_950&s=%255BDredC30G83B54A64*orangeC52G7F*yellowC90G79F*greenC167G38B24A84*blueC270G78B58A65*neutralC285-B5A59EabsolutH%255D*ErelativH%252CD-%7Echroma%21%28%27multiplier%210A%7Esteepness%210.B%7Epeak%210.C%27%7Ehue%21D%28%27name%21%27E%7Emode%21%27FB38A75G-.He%27%29%29%2501HGFEDCBA-*_
+  */
   --color-red-10: oklch(0.9895 0.00101 30);
   --color-red-20: oklch(0.97911 0.00216 30);
   --color-red-50: oklch(0.94859 0.00656 30);
