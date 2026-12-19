@@ -23,8 +23,8 @@ describe("snapLevel", () => {
 
 describe("midLevel", () => {
   it("is halfway in luminance, which leans light", () => {
-    expect(midLevel(0, 100, 100)).toBe(21);
-    expect(midLevel(50, 100, 100)).toBe(66);
+    expect(midLevel(0, 100, 100)).toBe(33);
+    expect(midLevel(50, 100, 100)).toBe(64);
     const m = midLevel(10, 20, 1000)!;
     expect(
       Math.abs(yForLevel(m) - (yForLevel(10) + yForLevel(20)) / 2),

@@ -68,16 +68,13 @@ export default function PageInfo() {
         ranges from 0 to 100, or 0 to 1000 (switch on the Levels page). Every
         color at a level has the same WCAG relative luminance, whatever its hue
         or chroma, so the contrast between two levels is the same for any two
-        scales. Contrast follows the gap between levels:
-      </p>
-      <pre>
-        <code>contrast = 21 ^ (gap / 100)</code>
-      </pre>
-      <p>
-        so levels 50 apart always reach 4.5:1 (AA). Level 0 is white (
-        <code>#FFFFFF</code>), while level 100 is pitch black (
-        <code>#000000</code>). OKLCH lightness therefore differs a little from
-        hue to hue at one level.
+        scales. Luminance follows an eased contrast curve: near white, contrast
+        grows slowly from level to level, so light levels stay distinguishable;
+        towards black it grows at a steady rate, so dark levels are not crushed
+        together. Levels 60 apart always reach 4.5:1 (AA), and levels 70 apart
+        always reach 7:1 (AAA). Level 0 is white (<code>#FFFFFF</code>), while
+        level 100 is pitch black (<code>#000000</code>). OKLCH lightness
+        therefore differs a little from hue to hue at one level.
       </p>
       <h3>Palette</h3>
       <p>
