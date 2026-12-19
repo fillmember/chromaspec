@@ -17,9 +17,11 @@ export function useWindowEvent<K extends keyof WindowEventMap>(
   { capture = false, enabled = true } = {},
 ) {
   const latest = useRef(handler);
+  /** Keeps `latest` on this render's handler, without re-adding the listener. */
   useEffect(() => {
     latest.current = handler;
   });
+  /** Adds the listener while enabled; re-adds it when its options change. */
   useEffect(() => {
     if (!enabled) return;
     const listener = (evt: WindowEventMap[K]) => latest.current(evt);
@@ -129,6 +131,7 @@ export function useCountingNumber(target: number, duration = 450) {
   const [value, setValue] = useState(target);
   const current = useRef(target);
 
+  /** Animates from the shown value to each new `target`. */
   useEffect(() => {
     const set = (v: number) => {
       current.current = v;
@@ -161,6 +164,7 @@ export function useCountingNumber(target: number, duration = 450) {
 export const useCopy = () => {
   const [copied, setCopied] = useState<string>();
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  /** Stops a pending reset on unmount, so it doesn't set state afterwards. */
   useEffect(() => () => clearTimeout(timer.current), []);
   const copy = (text: string, key: string) => {
     navigator.clipboard.writeText(text).then(() => {
