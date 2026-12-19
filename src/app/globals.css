@@ -1,6 +1,12 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+
+@theme {
+  --background-image-gradient-radial: radial-gradient(var(--tw-gradient-stops));
+  --background-image-gradient-conic: conic-gradient(
+    from 180deg at 50% 50%,
+    var(--tw-gradient-stops)
+  );
+}
 
 @theme {
   --color-*: initial;
@@ -68,114 +74,146 @@
   --color-neutral-950: oklch(0.20183 0 0);
 }
 
-.lucide {
-  width: 1em;
-  height: 1em;
-}
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
 
-@layer components {
-  .slider-vertical {
-    writing-mode: vertical-lr;
-    direction: rtl;
-    vertical-align: middle;
-  }
-}
-
-@layer components {
-  .btn {
-    @apply flex items-center gap-1 rounded-lg border border-neutral-200 bg-neutral-100 p-2 text-sm text-neutral-800 hover:bg-neutral-200 active:bg-neutral-100;
-  }
-  .btn-sm {
-    @apply px-2 py-1;
-  }
-  .btn-full {
-    @apply w-full justify-between;
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--color-neutral-100, currentcolor);
   }
 }
 
-@layer components {
-  .hue-slider {
-    @apply h-2 cursor-pointer appearance-none rounded-full;
-    background: var(--track);
-  }
-  .hue-slider::-webkit-slider-thumb {
-    @apply size-4 appearance-none rounded-full border-2 border-white shadow ring-1 ring-neutral-900;
+@utility slider-vertical {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  vertical-align: middle;
+}
+
+@utility btn {
+  @apply flex items-center gap-1 rounded-lg;
+  @apply border border-neutral-100 bg-neutral-50 p-2 text-sm text-neutral-800 hover:bg-neutral-100 active:bg-neutral-100;
+  @apply transition;
+}
+
+@utility btn-sm {
+  @apply px-2 py-1;
+}
+
+@utility btn-full {
+  @apply w-full justify-between;
+}
+
+@utility hue-slider {
+  @apply h-2 cursor-pointer appearance-none rounded-full;
+  background: var(--track);
+  &::-webkit-slider-thumb {
+    @apply size-4 appearance-none rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-900;
     background: var(--thumb);
   }
-  .hue-slider::-moz-range-thumb {
-    @apply size-4 rounded-full border-2 border-white shadow ring-1 ring-neutral-900;
+  &::-moz-range-thumb {
+    @apply size-4 rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-900;
     background: var(--thumb);
   }
-  .hue-slider:focus-visible {
-    @apply outline-none ring-2 ring-blue-500 ring-offset-2;
+  &:focus-visible {
+    @apply outline-hidden ring-2 ring-blue-500 ring-offset-2;
   }
 }
 
-@layer components {
-  .nav-link {
-    @apply relative z-10 text-black transition-colors duration-200;
-  }
-  .nav-link[aria-current="page"] {
+@utility nav-link {
+  @apply relative z-10 text-black transition-colors duration-200;
+  &[aria-current='page'] {
     anchor-name: --nav-current;
     @apply text-white;
   }
   .nav-sliding:not(:has(.nav-link:not([aria-current]):hover))
-    .nav-link[aria-current="page"] {
+    &[aria-current='page'] {
     anchor-name: --nav-current, --nav-hover;
   }
-  .nav-link:not([aria-current]):hover {
+  &:not([aria-current]):hover {
     anchor-name: --nav-hover;
   }
-  .nav-current,
-  .nav-hover {
-    @apply absolute rounded;
-    top: anchor(top);
-    bottom: anchor(bottom);
-    left: anchor(left);
-    right: anchor(right);
-  }
-  .nav-current {
-    @apply bg-neutral-900;
-    position-anchor: --nav-current;
-  }
-  .nav-hover {
-    @apply bg-neutral-200 opacity-0;
-    position-anchor: --nav-hover;
-    transition:
-      top 0.2s ease,
-      bottom 0.2s ease,
-      left 0.2s ease,
-      right 0.2s ease,
-      opacity 0.2s ease;
-  }
-  .nav-sliding:has(.nav-link:not([aria-current]):hover) .nav-hover {
+  .nav-sliding:has(&:not([aria-current]):hover) .nav-hover {
     @apply opacity-100;
   }
   @supports not (anchor-name: --a) {
-    .nav-current,
-    .nav-hover {
-      display: none;
+    &:not([aria-current]):hover {
+      @apply bg-neutral-50;
     }
-    .nav-link:not([aria-current]):hover {
-      @apply bg-neutral-200;
-    }
-    .nav-link[aria-current="page"] {
+    &[aria-current='page'] {
       @apply bg-neutral-900;
     }
   }
 }
 
-@layer components {
-  /* A colour swatch: background is set with `--swatch` */
-  .swatch {
-    background: var(--swatch);
-    /* Fallback color picking: white below OKLCH lightness 0.6, else black.
-       An approximation of contrast-color()'s WCAG choice. */
-    color: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
+@utility nav-sliding {
+  &:not(:has(.nav-link:not([aria-current]):hover))
+    .nav-link[aria-current='page'] {
+    anchor-name: --nav-current, --nav-hover;
   }
+  &:has(.nav-link:not([aria-current]):hover) .nav-hover {
+    @apply opacity-100;
+  }
+}
+
+@utility nav-current {
+  @apply absolute rounded-sm;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  @apply bg-neutral-900;
+  position-anchor: --nav-current;
+  @supports not (anchor-name: --a) {
+    display: none;
+  }
+}
+
+@utility nav-hover {
+  @apply absolute rounded-sm;
+  top: anchor(top);
+  bottom: anchor(bottom);
+  left: anchor(left);
+  right: anchor(right);
+  @apply bg-neutral-50 opacity-0;
+  position-anchor: --nav-hover;
+  transition:
+    top 0.2s ease,
+    bottom 0.2s ease,
+    left 0.2s ease,
+    right 0.2s ease,
+    opacity 0.2s ease;
+  .nav-sliding:has(.nav-link:not([aria-current]):hover) & {
+    @apply opacity-100;
+  }
+  @supports not (anchor-name: --a) {
+    display: none;
+  }
+}
+
+@utility swatch {
+  /* A colour swatch: background is set with `--swatch` */
+  background: var(--swatch);
+  /* Fallback color picking: white below OKLCH lightness 0.6, else black.
+       An approximation of contrast-color()'s WCAG choice. */
+  --swatch-fg: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
   @supports (color: contrast-color(red)) {
-    .swatch {
-      color: contrast-color(var(--swatch));
-    }
+    --swatch-fg: contrast-color(var(--swatch));
+  }
+  color: var(--swatch-fg);
+}
+
+@layer utilities {
+  .lucide {
+    width: 1em;
+    height: 1em;
   }
 }

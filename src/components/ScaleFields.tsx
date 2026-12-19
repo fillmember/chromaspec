@@ -50,7 +50,7 @@ export function FieldName(
     <Field className={props.className}>
       <Label className={props.labelClassName}>Name</Label>
       <Input
-        className="py-.5 w-full min-w-0 border-b border-transparent bg-transparent px-1 font-medium hover:border-neutral-300 focus:border-neutral-500 focus:outline-none"
+        className="py-.5 w-full min-w-0 border-b border-transparent bg-transparent px-1 font-medium hover:border-neutral-300 focus:border-neutral-500 focus:outline-hidden"
         value={name}
         onChange={(evt) => updateScale({ name: evt.target.value })}
       />

@@ -152,7 +152,7 @@ export function ColorWheel({
           cy={O}
           r={R}
           fill="none"
-          className="stroke-neutral-200"
+          className="stroke-neutral-20"
           strokeWidth="0.75"
         >
           <title>P3</title>
@@ -160,7 +160,7 @@ export function ColorWheel({
         <path
           d={srgbPath}
           fill="none"
-          className="stroke-neutral-300"
+          className="stroke-neutral-50"
           strokeWidth="0.75"
           strokeDasharray="3 3"
         >
@@ -172,7 +172,7 @@ export function ColorWheel({
           <polygon
             points={guides.map((g) => polar(g, R).join(",")).join(" ")}
             fill="none"
-            className="stroke-neutral-400"
+            className="stroke-blue-100"
             strokeWidth="0.75"
             strokeDasharray="4 3"
           />
@@ -190,7 +190,7 @@ export function ColorWheel({
                 y1={O}
                 x2={x}
                 y2={y}
-                className="stroke-neutral-400"
+                className="stroke-blue-100"
                 strokeWidth="0.75"
                 strokeDasharray="4 3"
               />
@@ -200,9 +200,9 @@ export function ColorWheel({
                 x2={x2}
                 y2={y2}
                 className={
-                  taken || i === 0 ? "stroke-neutral-900" : "stroke-neutral-400"
+                  clsx('transition',taken || i === 0 ? "stroke-neutral-950" : "stroke-neutral-300")
                 }
-                strokeWidth={taken || i === 0 ? 3 : 1.5}
+                strokeWidth={taken || i === 0 ? 4 : 1.5}
                 strokeLinecap="round"
               />
             </g>
@@ -251,7 +251,7 @@ export function ColorWheel({
                 aria-valuenow={scale.hue}
                 aria-valuetext={`hue ${scale.hue}, saturation ${Math.round(share * 100)}%`}
                 className={clsx(
-                  "outline-none [&:focus-visible>.handle-ring]:stroke-blue-500",
+                  "outline-hidden [&:focus-visible>.handle-ring]:stroke-blue-500",
                   dragging === index ? "cursor-grabbing" : "cursor-grab",
                 )}
                 onKeyDown={(evt) => {
@@ -316,7 +316,7 @@ export function ColorWheel({
                   cy={hy}
                   r={isSelected ? 13 : 11}
                   fill={peakColor(scale.chroma, scale.hue)}
-                  className="stroke-white drop-shadow"
+                  className="stroke-white drop-shadow-sm"
                   strokeWidth="2"
                 />
               </g>

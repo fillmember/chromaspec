@@ -8,7 +8,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 
 const clsLink = (active: boolean) =>
   clsx(
-    "rounded px-2 -mx-0.5",
+    "rounded-sm px-2 -mx-0.5",
     active ? "bg-neutral-900 text-white" : "text-black hover:bg-neutral-200",
   );
 
@@ -36,7 +36,7 @@ export const SiteHeader = () => {
       <nav className="nav-sliding relative col-span-full hidden font-mono md:flex">
         {menuItems.map(({ label, href }) => (
           <Link
-            className="nav-link -mx-0.5 rounded px-2"
+            className="nav-link -mx-0.5 rounded-sm px-2"
             aria-current={pathname === href ? "page" : undefined}
             href={fHRef(href)}
             key={href}

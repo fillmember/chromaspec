@@ -318,7 +318,7 @@ export function ContrastPicker({
                     (isFG ? ", text" : "")
                   }
                   className={clsx(
-                    "relative outline-none focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
+                    "relative outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
                     column.kind === "level" && "h-12",
                     column.kind === "white" &&
                       "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",

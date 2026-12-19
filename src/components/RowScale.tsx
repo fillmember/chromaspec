@@ -53,7 +53,7 @@ export function RowScale(
   const { scale, updateScale, grip, dragging } = props;
   return (
     <div
-      className={clsx("contents", dragging && "[&>*]:opacity-40")}
+      className={clsx("contents", dragging && "*:opacity-40")}
       role="row"
     >
       <header
@@ -63,14 +63,14 @@ export function RowScale(
         <div className="flex items-center gap-1">
           <button
             type="button"
-            className="-ml-1 shrink-0 cursor-grab touch-none rounded p-0.5 text-neutral-500 hover:text-neutral-700 active:cursor-grabbing"
+            className="-ml-1 shrink-0 cursor-grab touch-none rounded-sm p-0.5 text-neutral-500 hover:text-neutral-700 active:cursor-grabbing"
             aria-label={`Drag to reorder ${scale.name}`}
             {...grip}
           >
             <icons.GripVertical />
           </button>
           <FieldName
-            className={clsx(clsHeaderField, "min-w-0 flex-grow")}
+            className={clsx(clsHeaderField, "min-w-0 grow")}
             labelClassName="sr-only"
             scale={scale}
             updateScale={updateScale}
@@ -127,7 +127,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       )}
       <button
         type="button"
-        className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
+        className="absolute inset-0 outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-current"
         title={`${name} ${label}: ${css}`}
         aria-label={`Copy ${name} ${label} as OKLCH`}
         onClick={() => copy(css, "css")}
@@ -142,7 +142,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
         <dd>
           <button
             type="button"
-            className="pointer-events-auto -mx-0.5 rounded-sm px-0.5 uppercase hover:underline"
+            className="pointer-events-auto -mx-0.5 rounded-xs px-0.5 uppercase hover:underline"
             title={outsideSRGB ? "sRGB" : undefined}
             aria-label={`Copy ${name} ${label} as hex`}
             onClick={() => copy(hex, "hex")}
@@ -277,13 +277,13 @@ function ChromaPopover(props: IRowScale) {
       <PopoverButton
         className={clsx(
           clsHeaderField,
-          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-neutral-100 data-[open]:bg-neutral-200",
+          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-neutral-50 data-open:bg-neutral-200",
         )}
       >
         <span className="w-10 shrink-0 text-left">Chroma</span>
         <ChromaSparkline
           swatches={scale.swatches}
-          className="flex-grow text-neutral-500"
+          className="grow text-neutral-500"
         />
         <span className="w-8 shrink-0 text-right font-mono text-sm tabular-nums">
           {peak.toFixed(2).replace(/^0/, "")}
@@ -292,7 +292,7 @@ function ChromaPopover(props: IRowScale) {
       <PopoverPanel
         anchor="bottom start"
         transition
-        className="z-20 w-[32rem] rounded-lg border bg-white p-4 shadow-lg transition duration-150 [--anchor-gap:4px] data-[closed]:scale-90 data-[closed]:opacity-0 max-md:w-[calc(100vw-2rem)]"
+        className="z-20 w-lg rounded-lg border bg-white p-4 shadow-lg transition duration-150 [--anchor-gap:4px] data-closed:scale-90 data-closed:opacity-0 max-md:w-[calc(100vw-2rem)]"
       >
         <ChromaCurveEditor {...props} />
       </PopoverPanel>

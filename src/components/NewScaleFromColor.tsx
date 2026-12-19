@@ -178,7 +178,7 @@ function DialogContent({ close }: { close: () => void }) {
         <div className="flex items-center gap-2">
           <Input
             autoFocus
-            className="min-w-0 flex-grow rounded-lg border p-2 font-mono"
+            className="min-w-0 grow rounded-lg border p-2 font-mono"
             placeholder="#3b82f6"
             spellCheck={false}
             autoComplete="off"

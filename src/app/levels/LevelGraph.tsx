@@ -369,11 +369,11 @@ function GraphLevel({
             <PopoverButton
               ref={buttonRef}
               className={clsx(
-                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
+                "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-hidden ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
                 open
                   ? "ring-2 ring-blue-500"
                   : "hover:ring-2 hover:ring-blue-200",
-                "before:absolute before:left-1/2 before:top-1/2 before:size-[var(--hit)] before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
+                "before:absolute before:left-1/2 before:top-1/2 before:size-(--hit) before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']",
                 selected ? "bg-blue-500" : "bg-neutral-900",
               )}
               style={{ "--hit": `${hitSize}px` } as CSSProperties}
@@ -397,7 +397,7 @@ function GraphLevel({
             data-keeps-selection
             anchor="bottom"
             transition
-            className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-[closed]:scale-95 data-[closed]:opacity-0"
+            className="z-20 w-52 rounded-lg border bg-white p-3 text-sm shadow-lg transition duration-100 [--anchor-gap:12px] data-closed:scale-95 data-closed:opacity-0"
           >
             {({ close }) => renderPopover(close)}
           </PopoverPanel>
@@ -437,7 +437,7 @@ function LevelForm({
         <span className="font-medium">Level</span>
         <Input
           {...inputProps}
-          className="w-24 rounded-md border px-2 py-1 text-right font-mono tabular-nums data-[invalid]:border-red-600"
+          className="w-24 rounded-md border px-2 py-1 text-right font-mono tabular-nums data-invalid:border-red-600"
         />
       </label>
       {error && (

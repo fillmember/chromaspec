@@ -11,8 +11,8 @@ export const atomDragState = atom<DragState | undefined>(undefined);
  * whatever cursor the element under the pointer sets.
  */
 const dragCursorClasses: Record<DragState, string> = {
-  "moving-level": "cursor-ew-resize [&_*]:!cursor-[inherit]",
-  blocked: "cursor-not-allowed [&_*]:!cursor-[inherit]",
+  "moving-level": "cursor-ew-resize **:cursor-[inherit]!",
+  blocked: "cursor-not-allowed **:cursor-[inherit]!",
 };
 
 /** The classes for the current drag; undefined when not dragging. */

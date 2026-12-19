@@ -33,11 +33,11 @@ const PLOT_H = H - M.top - M.bottom;
 const COLORS = {
   curve: { stroke: "stroke-neutral-900", fill: "fill-neutral-900" },
   p3: { stroke: "stroke-red-300", fill: "fill-red-300" },
-  srgb: { stroke: "stroke-yellow-500", fill: "fill-yellow-500" },
-  grid: { stroke: "stroke-neutral-200", fill: "fill-neutral-200" },
-  axis: { stroke: "stroke-neutral-500", fill: "fill-neutral-500" },
-  hatch: { stroke: "stroke-neutral-200", fill: "fill-neutral-50" },
-  p3Only: { fill: "fill-amber-50" },
+  srgb: { stroke: "stroke-yellow-400", fill: "fill-yellow-400" },
+  grid: { stroke: "stroke-neutral-100", fill: "fill-neutral-100" },
+  axis: { stroke: "stroke-neutral-600", fill: "fill-neutral-600" },
+  hatch: { stroke: "stroke-neutral-50", fill: "fill-neutral-20" },
+  p3Only: { fill: "fill-yellow-50" },
   marker: { fill: "fill-white" },
 };
 
@@ -459,7 +459,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
           aria-valuemax={1}
           aria-valuenow={chroma.peak}
           aria-valuetext={`peak ${chroma.peak}, multiplier ${chroma.multiplier}`}
-          className="cursor-grab outline-none active:cursor-grabbing focus-visible:[&>circle:last-child]:stroke-blue-500"
+          className="cursor-grab outline-hidden active:cursor-grabbing [&>circle:last-child]:focus-visible:stroke-blue-500"
           onKeyDown={onKeyDown}
           onPointerDown={onHandlePointerDown}
           onPointerMove={onHandlePointerMove}

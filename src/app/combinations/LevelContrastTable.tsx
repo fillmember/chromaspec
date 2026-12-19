@@ -105,7 +105,7 @@ export function LevelContrastTable({
                         className={clsx(
                           "block w-full px-1 py-2 text-center",
                           isSelected
-                            ? "font-bold outline outline-[3px] -outline-offset-[3px] outline-neutral-900"
+                            ? "font-bold outline-solid outline-[3px] outline-offset-[-3px] outline-neutral-900"
                             : tier(r),
                         )}
                         style={
