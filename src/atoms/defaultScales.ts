@@ -2,43 +2,43 @@ import { ScaleData } from "./userdata";
 
 export const defaultScales: ScaleData[] = [
   {
-    name: "ruby",
-    hue: 14,
-    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.84 },
+    name: "red",
+    hue: 15,
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.75, multiplier: 0.93 },
   },
   {
     name: "orange",
-    hue: 54,
-    chroma: { mode: "relative", peak: 0.4, steepness: 0.75, multiplier: 0.75 },
+    hue: 44,
+    chroma: { mode: "relative", peak: 0.37, steepness: 0.75, multiplier: 0.91 },
   },
   {
-    name: "amber",
-    hue: 94,
-    chroma: { mode: "relative", peak: 0.31, steepness: 0.75, multiplier: 0.94 },
+    name: "yellow",
+    hue: 96,
+    chroma: { mode: "relative", peak: 0.15, steepness: 0.68, multiplier: 0.84 },
   },
   {
-    name: "moss",
-    hue: 134,
-    chroma: { mode: "relative", peak: 0.2, steepness: 0.75, multiplier: 0.59 },
+    name: "green",
+    hue: 157,
+    chroma: { mode: "relative", peak: 0.26, steepness: 0.74, multiplier: 0.76 },
   },
   {
-    name: "spruce",
+    name: "teal",
     hue: 194,
     chroma: { mode: "relative", peak: 0.38, steepness: 0.75, multiplier: 0.44 },
   },
   {
     name: "blue",
-    hue: 254,
+    hue: 247,
     chroma: { mode: "relative", peak: 0.5, steepness: 1, multiplier: 0.9 },
   },
   {
     name: "purple",
-    hue: 314,
-    chroma: { mode: "relative", peak: 0.52, steepness: 0.75, multiplier: 0.6 },
+    hue: 315,
+    chroma: { mode: "relative", peak: 0.52, steepness: 0.75, multiplier: 0.88 },
   },
   {
-    name: "slate",
-    hue: 254,
-    chroma: { mode: "absolute", peak: 0.5, steepness: 0.59, multiplier: 0.03 },
+    name: "neutral",
+    hue: 283,
+    chroma: { mode: "relative", peak: 0.5, steepness: 0.8, multiplier: 0.05 },
   },
 ];
