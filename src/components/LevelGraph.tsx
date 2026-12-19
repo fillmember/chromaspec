@@ -19,9 +19,9 @@ import {
 } from "@/features/levels";
 import { useRefMap } from "@/utils/hooks";
 
-import { useDotDrag } from "./levelGraph/useDotDrag";
 import { useEmptySpaceGesture } from "./levelGraph/useEmptySpaceGesture";
 import { useGraphScale } from "./levelGraph/useGraphScale";
+import { useLevelDrag } from "./levelGraph/useLevelDrag";
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
 
@@ -34,7 +34,7 @@ const LABEL_HEIGHT = 16;
 /** Size of the ⊕ in the add preview, px. */
 const ADD_ICON = 16;
 /** Half the gap in the add preview's line around the ⊕, px. */
-const ADD_ICON_GAP = 11;
+const ADD_BUTTON_GAP = 11;
 
 interface Props {
   levels: number[];
@@ -50,8 +50,8 @@ interface Props {
 
 /**
  * Levels drawn as lollipops at (level, luminance Y). Click empty space to add
- * a level, drag a dot sideways to move it, click a dot to edit it, drag a box
- * (mouse) or Shift/⌘-click dots to select.
+ * a level, drag a level sideways to move it, click it to edit it, drag a box
+ * (mouse) or Shift/⌘-click levels to select.
  */
 export function LevelGraph({
   levels,
@@ -69,38 +69,42 @@ export function LevelGraph({
 
   /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
-  const [dotRef, dotEl] = useRefMap<number, HTMLButtonElement>();
+  const [levelButtonRef, levelButton] = useRefMap<number, HTMLButtonElement>();
   useEffect(() => {
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
     openWhenAdded.current = undefined;
     // After the click that added it has finished, or the popover would take
     // that click as one outside it and close.
-    const timerId = setTimeout(() => dotEl(level)?.click());
+    const timerId = setTimeout(() => levelButton(level)?.click());
     return () => clearTimeout(timerId);
-  }, [levels, dotEl]);
+  }, [levels, levelButton]);
   const addAndOpen = (level: number) => {
     openWhenAdded.current = level;
     onAdd(level);
   };
 
-  const { dotDrag, shownLevels, isClickAfterDrag, dotHandlers } = useDotDrag({
-    graph,
-    levels,
-    scale,
-    snapStep,
-    selected,
-    setSelected,
-    onMove,
-  });
+  const { levelDrag, shownLevels, isClickAfterDrag, levelHandlers } =
+    useLevelDrag({
+      graph,
+      levels,
+      scale,
+      snapStep,
+      selected,
+      setSelected,
+      onMove,
+    });
 
-  const points = shownLevels.map((level) => ({
+  const levelPositions = shownLevels.map((level) => ({
     x: xOf(level),
     y: yOf(yForLevel(level)),
   }));
-  const hitAreaSizes = hitSizes(points, { min: DOT_SIZE, max: MIN_TARGET });
+  const hitAreaSizes = hitSizes(levelPositions, {
+    min: DOT_SIZE,
+    max: MIN_TARGET,
+  });
   const isLabelRaised = raisedLabels(
-    points,
+    levelPositions,
     shownLevels.map(
       (level) => String(formatLevel(level, scale)).length * LABEL_CHAR_WIDTH,
     ),
@@ -113,18 +117,18 @@ export function LevelGraph({
     useEmptySpaceGesture({
       graph,
       levels,
-      points,
+      levelPositions,
       scale,
       snapStep,
       selected,
       setSelected,
       isBusy: () => isPopoverOpen() || selected.size > 0,
-      isDraggingDot: !!dotDrag,
+      isDraggingLevel: !!levelDrag,
       onAdd: addAndOpen,
     });
 
-  /** Shift/⌘-click toggles a dot's selection instead of opening its popover. */
-  const onDotClickCapture = (level: number) => (evt: React.MouseEvent) => {
+  /** Shift/⌘-click toggles a level's selection instead of opening its popover. */
+  const onLevelClickCapture = (level: number) => (evt: React.MouseEvent) => {
     if (isClickAfterDrag(evt)) {
       evt.stopPropagation();
       evt.preventDefault();
@@ -145,7 +149,7 @@ export function LevelGraph({
     )
     .join("");
   /** The ⊕ sits on the curvePath, but stays 2px clear of the X axis. */
-  const addIconY = (level: number) =>
+  const addButtonY = (level: number) =>
     Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
 
   return (
@@ -160,8 +164,8 @@ export function LevelGraph({
         )}
         {...frameHandlers}
       >
-        {dotDrag?.moved && (
-          <style>{`*{cursor:${dotDrag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
+        {levelDrag?.moved && (
+          <style>{`*{cursor:${levelDrag.blocked ? "not-allowed" : "ew-resize"}!important}`}</style>
         )}
         <span className="absolute bottom-full left-0 mb-1 whitespace-nowrap text-xs text-zinc-500">
           luminance (Y)
@@ -236,13 +240,13 @@ export function LevelGraph({
                     x: xOf(previewLevel),
                     top: yOf(1),
                     bottom: height,
-                    iconY: addIconY(previewLevel),
-                    gap: ADD_ICON_GAP,
+                    iconY: addButtonY(previewLevel),
+                    gap: ADD_BUTTON_GAP,
                   })}
                   className="stroke-zinc-300"
                 />
               )}
-              {points.map((point, i) => (
+              {levelPositions.map((point, i) => (
                 <line
                   key={i}
                   x1={point.x}
@@ -264,7 +268,7 @@ export function LevelGraph({
                 className="absolute flex size-6 -translate-x-1/2 -translate-y-1/2 items-center justify-center text-zinc-600 hover:text-zinc-900"
                 style={{
                   left: xOf(previewLevel),
-                  top: addIconY(previewLevel),
+                  top: addButtonY(previewLevel),
                 }}
                 aria-label={`Add level ${formatLevel(previewLevel, scale)}`}
                 title={`Add level ${formatLevel(previewLevel, scale)}`}
@@ -276,16 +280,16 @@ export function LevelGraph({
               </button>
             )}
             {shownLevels.map((level, i) => (
-              <LevelDot
+              <GraphLevel
                 // Keyed by the stored level (not `shownLevels`, which changes
                 // mid-drag), so a button keeps its level: PopoverButton
-                // doesn't call a changed ref again, which leaves `dotRef`
+                // doesn't call a changed ref again, which leaves `levelButtonRef`
                 // stale if a button is reused for another level.
                 key={levels[i]}
-                buttonRef={dotRef(levels[i])}
+                buttonRef={levelButtonRef(levels[i])}
                 levelText={formatLevel(level, scale)}
-                x={points[i].x}
-                y={points[i].y}
+                x={levelPositions[i].x}
+                y={levelPositions[i].y}
                 hitSize={hitAreaSizes[i]}
                 labelRaised={isLabelRaised[i]}
                 selected={selected.has(levels[i])}
@@ -299,8 +303,8 @@ export function LevelGraph({
                     close={close}
                   />
                 )}
-                {...dotHandlers(i)}
-                onClickCapture={onDotClickCapture(levels[i])}
+                {...levelHandlers(i)}
+                onClickCapture={onLevelClickCapture(levels[i])}
               />
             ))}
             {selectionBox && (
@@ -322,7 +326,7 @@ export function LevelGraph({
   );
 }
 
-function LevelDot({
+function GraphLevel({
   buttonRef,
   levelText,
   x,
@@ -352,7 +356,7 @@ function LevelDot({
   onClickCapture: (evt: React.MouseEvent) => void;
 }) {
   return (
-    <Popover data-level-dot className="absolute" style={{ left: x, top: y }}>
+    <Popover data-graph-level className="absolute" style={{ left: x, top: y }}>
       {({ open }) => (
         <>
           <span
@@ -375,7 +379,7 @@ function LevelDot({
             >
               <span
                 className={clsx(
-                  // Part of the dot: hovering, dragging and clicking it work too.
+                  // Part of the button: hovering, dragging and clicking it work too.
                   "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
                   labelRaised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-zinc-900",
@@ -399,7 +403,7 @@ function LevelDot({
   );
 }
 
-/** The popover of a dot: edit the level number, see Y and L, delete it. */
+/** The popover of a level in the graph: edit the level number, see Y and L, delete it. */
 function LevelForm({
   level,
   levels,

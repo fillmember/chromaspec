@@ -14,11 +14,11 @@ import type { GraphScale } from "./useGraphScale";
 /** A pointer that moves further than this (px) drags instead of clicking. */
 export const CLICK_SLOP = 4;
 
-export interface DotDrag {
+export interface LevelDrag {
   levelIndex: number;
   fromLevel: number;
   toLevel: number;
-  /** Pointer x minus the dot's x when grabbed, so the dot doesn't jump. */
+  /** Pointer x minus the level's x when grabbed, so it doesn't jump. */
   grabOffset: number;
   startX: number;
   moved: boolean;
@@ -27,11 +27,11 @@ export interface DotDrag {
 }
 
 /**
- * Dragging a dot sideways. Only the grabbed dot moves; it stops one step
+ * Dragging a level sideways in the graph. Only the grabbed level moves; it stops one step
  * before its neighbours, and the level is written once, on release. Escape
  * cancels.
  */
-export function useDotDrag({
+export function useLevelDrag({
   graph,
   levels,
   scale,
@@ -49,19 +49,19 @@ export function useDotDrag({
   setSelected: (selected: Set<number>) => void;
   onMove: (from: number, to: number) => void;
 }) {
-  const [dotDrag, setDotDrag] = useState<DotDrag>();
+  const [levelDrag, setLevelDrag] = useState<LevelDrag>();
   /** The click that ends a drag doesn't open the popover. */
   const { markDragged, isClickAfterDrag } = useClickAfterDrag();
 
   useWindowEvent(
     "keydown",
     (evt) => {
-      if (evt.key !== "Escape" || !dotDrag?.moved) return;
+      if (evt.key !== "Escape" || !levelDrag?.moved) return;
       // Cancels the drag only. Listening in the capture phase runs this
       // before the page's handler, which would clear the selection.
       evt.stopPropagation();
       markDragged();
-      setDotDrag(undefined);
+      setLevelDrag(undefined);
     },
     { capture: true },
   );
@@ -70,7 +70,7 @@ export function useDotDrag({
     if (evt.button !== 0) return;
     const { x } = graph.toLocal(evt);
     evt.currentTarget.setPointerCapture(evt.pointerId);
-    setDotDrag({
+    setLevelDrag({
       levelIndex: index,
       fromLevel: levels[index],
       toLevel: levels[index],
@@ -81,57 +81,59 @@ export function useDotDrag({
     });
   };
   const onPointerMove = (evt: PointerEvent) => {
-    if (!dotDrag || !evt.currentTarget.hasPointerCapture(evt.pointerId)) return;
+    if (!levelDrag || !evt.currentTarget.hasPointerCapture(evt.pointerId))
+      return;
     const { x } = graph.toLocal(evt);
-    if (!dotDrag.moved) {
-      if (Math.abs(x - dotDrag.startX) <= CLICK_SLOP) return;
+    if (!levelDrag.moved) {
+      if (Math.abs(x - levelDrag.startX) <= CLICK_SLOP) return;
       // Dragging a level outside the selection drops the selection.
-      if (selected.size > 0 && !selected.has(dotDrag.fromLevel))
+      if (selected.size > 0 && !selected.has(levelDrag.fromLevel))
         setSelected(new Set());
     }
-    const pointerLevel = graph.levelAt(x - dotDrag.grabOffset);
+    const pointerLevel = graph.levelAt(x - levelDrag.grabOffset);
     // Not kept within 0–100, so going past a neighbour can be told apart.
     const step = snapStep > 0 ? snapStep : levelStep(scale);
     const wanted = roundLevel(Math.round(pointerLevel / step) * step);
-    const bounds = dragBounds(levels, dotDrag.levelIndex, scale);
+    const bounds = dragBounds(levels, levelDrag.levelIndex, scale);
     const [lowest, highest] = bounds;
     const lastIndex = levels.length - 1;
-    setDotDrag({
-      ...dotDrag,
+    setLevelDrag({
+      ...levelDrag,
       moved: true,
       toLevel:
-        snapWithin(pointerLevel, bounds, scale, snapStep) ?? dotDrag.fromLevel,
+        snapWithin(pointerLevel, bounds, scale, snapStep) ??
+        levelDrag.fromLevel,
       blocked:
-        (dotDrag.levelIndex > 0 && wanted < lowest) ||
-        (dotDrag.levelIndex < lastIndex && wanted > highest),
+        (levelDrag.levelIndex > 0 && wanted < lowest) ||
+        (levelDrag.levelIndex < lastIndex && wanted > highest),
     });
   };
   const onPointerUp = () => {
-    if (!dotDrag) return;
-    if (dotDrag.moved) {
+    if (!levelDrag) return;
+    if (levelDrag.moved) {
       markDragged();
-      if (dotDrag.toLevel !== dotDrag.fromLevel)
-        onMove(dotDrag.fromLevel, dotDrag.toLevel);
+      if (levelDrag.toLevel !== levelDrag.fromLevel)
+        onMove(levelDrag.fromLevel, levelDrag.toLevel);
     }
-    setDotDrag(undefined);
+    setLevelDrag(undefined);
   };
 
   /** Levels as drawn: the dragged one where it is being dragged to. */
-  const shownLevels = dotDrag
+  const shownLevels = levelDrag
     ? levels.map((level, i) =>
-        i === dotDrag.levelIndex ? dotDrag.toLevel : level,
+        i === levelDrag.levelIndex ? levelDrag.toLevel : level,
       )
     : levels;
 
   return {
-    dotDrag,
+    levelDrag,
     shownLevels,
     isClickAfterDrag,
-    dotHandlers: (index: number) => ({
+    levelHandlers: (index: number) => ({
       onPointerDown: onPointerDown(index),
       onPointerMove,
       onPointerUp,
-      onPointerCancel: () => setDotDrag(undefined),
+      onPointerCancel: () => setLevelDrag(undefined),
     }),
   };
 }

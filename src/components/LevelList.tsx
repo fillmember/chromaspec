@@ -21,10 +21,11 @@ import { useLevelInput } from "./useLevelInput";
 const cardClassName = "relative w-32 rounded-lg";
 
 /**
- * One card per level, filled with its gray. Plus cards at either end add a
- * level when the range isn't covered up to 0 or the max.
+ * Every level, each shown as a card filled with its gray, to edit, add next
+ * to or delete. At either end, a button adds a level when the range isn't
+ * covered up to 0 or the max.
  */
-export function LevelCards({
+export function LevelList({
   levels,
   scale,
   selected,
@@ -49,7 +50,7 @@ export function LevelCards({
     <ul className="flex flex-wrap gap-2">
       {levelBeforeFirst !== undefined && (
         <li>
-          <AddLevelCard level={levelBeforeFirst} scale={scale} onAdd={onAdd} />
+          <AddLevelAtEnd level={levelBeforeFirst} scale={scale} onAdd={onAdd} />
         </li>
       )}
       {levels.map((level, i) => {
@@ -108,7 +109,7 @@ export function LevelCards({
                 </ActionMenuItem>
               </ActionMenu>
             </div>
-            <CardLevelInput
+            <LevelNumberInput
               level={level}
               levels={levels}
               scale={scale}
@@ -124,15 +125,15 @@ export function LevelCards({
       })}
       {levelAfterLast !== undefined && (
         <li>
-          <AddLevelCard level={levelAfterLast} scale={scale} onAdd={onAdd} />
+          <AddLevelAtEnd level={levelAfterLast} scale={scale} onAdd={onAdd} />
         </li>
       )}
     </ul>
   );
 }
 
-/** The card's level number, editable in place. */
-function CardLevelInput({
+/** A level's number, editable in place. */
+function LevelNumberInput({
   level,
   levels,
   scale,
@@ -153,7 +154,8 @@ function CardLevelInput({
   );
 }
 
-function AddLevelCard({
+/** Adds a level below the lowest or above the highest. */
+function AddLevelAtEnd({
   level,
   scale,
   onAdd,

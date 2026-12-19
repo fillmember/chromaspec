@@ -2,7 +2,7 @@ import { RefObject } from "react";
 
 import { useElementSize } from "@/utils/hooks";
 
-/** Room inside the axes, so dots and labels at the ends aren't cut off. */
+/** Room inside the axes, so levels and labels at the ends aren't cut off. */
 export const GRAPH_PADDING = { left: 16, right: 16, top: 28 };
 
 /** Converts between levels / luminance and px inside the graph's frame. */

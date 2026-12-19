@@ -14,7 +14,7 @@ import {
   Swatch,
   swatchContrast,
 } from "@/atoms/userdata";
-import { cellName, pickerColumns, swatchAt } from "@/features/pickerColumns";
+import { pickerColumns, swatchAt, swatchName } from "@/features/pickerColumns";
 import {
   useClickAfterDrag,
   useCountingNumber,
@@ -29,15 +29,15 @@ import { RadioGroup, RadioOption } from "./RadioGroup";
  * In the white and black columns the scale index only says which row the
  * pointer was on.
  */
-export type Cell = [scale: number, column: number];
+export type SwatchPosition = [scale: number, column: number];
 export interface Pair {
-  bg: Cell;
-  fg: Cell;
+  bg: SwatchPosition;
+  fg: SwatchPosition;
 }
 type Role = keyof Pair;
 type Mode = Role | "both";
 
-const isCell = (value: unknown): value is Cell =>
+const isSwatchPosition = (value: unknown): value is SwatchPosition =>
   Array.isArray(value) &&
   value.length === 2 &&
   value.every((index) => Number.isInteger(index) && index >= 0);
@@ -45,11 +45,11 @@ const isCell = (value: unknown): value is Cell =>
 export const isPair = (value: unknown): value is Pair =>
   typeof value === "object" &&
   value !== null &&
-  isCell((value as Pair).bg) &&
-  isCell((value as Pair).fg);
+  isSwatchPosition((value as Pair).bg) &&
+  isSwatchPosition((value as Pair).fg);
 
 const otherRole = (role: Role): Role => (role === "bg" ? "fg" : "bg");
-const cellKey = ([scaleIndex, columnIndex]: Cell) =>
+const positionKey = ([scaleIndex, columnIndex]: SwatchPosition) =>
   `${scaleIndex},${columnIndex}`;
 
 /** WCAG thresholds, checked against the true ratio (shown rounded down). */
@@ -87,17 +87,20 @@ export function ContrastPicker({
   const format = useFormatLevel();
   const shift = useShiftKey();
   const columns = pickerColumns(levels);
-  /** White and black: one cell for every scale. */
+  /** White and black: one swatch shared by every scale. */
   const isSharedColumn = (columnIndex: number) =>
     columns[columnIndex]?.kind !== "level";
-  const sameCell = (a: Cell, b: Cell) =>
+  const sameSwatch = (a: SwatchPosition, b: SwatchPosition) =>
     a[1] === b[1] && (isSharedColumn(a[1]) || a[0] === b[0]);
-  /** The cell under a pointer on `button`: a shared cell's row is where it is. */
-  const cellAtPointer = (
+  /**
+   * The swatch position under a pointer on `button`. For white and black,
+   * the row is the one the pointer is on.
+   */
+  const positionAtPointer = (
     button: HTMLElement,
     clientY: number,
-  ): Cell | undefined => {
-    const key = button.dataset.cell;
+  ): SwatchPosition | undefined => {
+    const key = button.dataset.position;
     if (!key) return undefined;
     const [scaleIndex, columnIndex] = key.split(",").map(Number);
     if (!isSharedColumn(columnIndex)) return [scaleIndex, columnIndex];
@@ -114,35 +117,40 @@ export function ContrastPicker({
   // The roving tab stop. Until the user moves it, it follows the background
   // marker (the stored pair only arrives after hydration); it is clamped in
   // case the grid shrinks.
-  const [tabStopState, setTabStop] = useState<Cell | null>(null);
-  const tabStop: Cell = tabStopState
+  const [tabStopState, setTabStop] = useState<SwatchPosition | null>(null);
+  const tabStop: SwatchPosition = tabStopState
     ? [
         Math.min(tabStopState[0], scales.length - 1),
         Math.min(tabStopState[1], columns.length - 1),
       ]
     : pair.bg;
-  const [cellRef, cellEl] = useRefMap<string, HTMLButtonElement>();
-  const focusCell = (cell: Cell) => {
-    setTabStop(cell);
-    cellEl(cellKey(isSharedColumn(cell[1]) ? [0, cell[1]] : cell))?.focus();
+  const [swatchButtonRef, swatchButton] = useRefMap<
+    string,
+    HTMLButtonElement
+  >();
+  const focusSwatch = (position: SwatchPosition) => {
+    setTabStop(position);
+    swatchButton(
+      positionKey(isSharedColumn(position[1]) ? [0, position[1]] : position),
+    )?.focus();
   };
 
-  const pick = (cell: Cell, shiftKey: boolean) => {
+  const pick = (position: SwatchPosition, shiftKey: boolean) => {
     const pickedMode = modeFor(shiftKey);
     if (pickedMode === "both") {
-      setPair({ bg: [cell[0], pair.bg[1]], fg: [cell[0], pair.fg[1]] });
+      setPair({ bg: [position[0], pair.bg[1]], fg: [position[0], pair.fg[1]] });
     } else {
-      setPair({ ...pair, [pickedMode]: cell });
+      setPair({ ...pair, [pickedMode]: position });
     }
-    setTabStop(cell);
+    setTabStop(position);
   };
 
   // Dragging a marker moves that role. In Both mode it moves both markers
   // by the same offset, stopping where either would leave the grid.
-  const markerDrag = useRef<{
+  const roleDrag = useRef<{
     role: Role;
     both: boolean;
-    from: Cell;
+    from: SwatchPosition;
     start: Pair;
     moved: boolean;
   } | null>(null);
@@ -150,46 +158,50 @@ export function ContrastPicker({
   const { markDragged, isClickAfterDrag } = useClickAfterDrag();
 
   const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
-    const cell = cellAtPointer(evt.currentTarget, evt.clientY);
-    if (!cell) return;
-    const isBG = sameCell(pair.bg, cell);
-    const isFG = sameCell(pair.fg, cell);
+    const position = positionAtPointer(evt.currentTarget, evt.clientY);
+    if (!position) return;
+    const isBG = sameSwatch(pair.bg, position);
+    const isFG = sameSwatch(pair.fg, position);
     if (evt.button !== 0 || (!isBG && !isFG)) return;
     const preferred = modeFor(evt.shiftKey);
     const role: Role =
       isBG && isFG ? (preferred === "fg" ? "fg" : "bg") : isBG ? "bg" : "fg";
-    markerDrag.current = {
+    roleDrag.current = {
       role,
       both: mode === "both",
-      from: cell,
+      from: position,
       start: pair,
       moved: false,
     };
     evt.currentTarget.setPointerCapture(evt.pointerId);
   };
   const onPointerMove = (evt: PointerEvent<HTMLElement>) => {
-    const drag = markerDrag.current;
+    const drag = roleDrag.current;
     if (!drag) return;
     const target = document
       .elementFromPoint(evt.clientX, evt.clientY)
-      ?.closest<HTMLElement>("[data-cell]");
-    const cell = target && cellAtPointer(target, evt.clientY);
-    if (!cell || (cellKey(cell) === cellKey(drag.from) && !drag.moved)) return;
+      ?.closest<HTMLElement>("[data-position]");
+    const position = target && positionAtPointer(target, evt.clientY);
+    if (
+      !position ||
+      (positionKey(position) === positionKey(drag.from) && !drag.moved)
+    )
+      return;
     drag.moved = true;
     setDraggedRole(drag.role);
     if (!drag.both) {
-      if (!sameCell(pair[drag.role], cell))
-        setPair({ ...pair, [drag.role]: cell });
+      if (!sameSwatch(pair[drag.role], position))
+        setPair({ ...pair, [drag.role]: position });
       return;
     }
     const { bg, fg } = drag.start;
     const rowOffset = clamp(
-      cell[0] - drag.from[0],
+      position[0] - drag.from[0],
       -Math.min(bg[0], fg[0]),
       scales.length - 1 - Math.max(bg[0], fg[0]),
     );
     const columnOffset = clamp(
-      cell[1] - drag.from[1],
+      position[1] - drag.from[1],
       -Math.min(bg[1], fg[1]),
       columns.length - 1 - Math.max(bg[1], fg[1]),
     );
@@ -197,31 +209,31 @@ export function ContrastPicker({
       bg: [bg[0] + rowOffset, bg[1] + columnOffset],
       fg: [fg[0] + rowOffset, fg[1] + columnOffset],
     };
-    if (!sameCell(next.bg, pair.bg) || !sameCell(next.fg, pair.fg))
+    if (!sameSwatch(next.bg, pair.bg) || !sameSwatch(next.fg, pair.fg))
       setPair(next);
   };
   const onPointerUp = () => {
-    if (markerDrag.current?.moved) markDragged();
-    markerDrag.current = null;
+    if (roleDrag.current?.moved) markDragged();
+    roleDrag.current = null;
     setDraggedRole(null);
   };
 
-  const onClick = (evt: MouseEvent<HTMLElement>, cell: Cell) => {
+  const onClick = (evt: MouseEvent<HTMLElement>, position: SwatchPosition) => {
     if (isClickAfterDrag(evt)) return;
     const fromPointer = evt.detail > 0;
-    // A shared cell's row is where it was clicked, or the focused row when
-    // clicked from the keyboard.
-    const picked: Cell = !isSharedColumn(cell[1])
-      ? cell
+    // For white and black, the row is where it was clicked, or the focused
+    // row when picked from the keyboard.
+    const picked: SwatchPosition = !isSharedColumn(position[1])
+      ? position
       : fromPointer
-        ? (cellAtPointer(evt.currentTarget, evt.clientY) ?? cell)
-        : [tabStop[0], cell[1]];
+        ? (positionAtPointer(evt.currentTarget, evt.clientY) ?? position)
+        : [tabStop[0], position[1]];
     // A pointer click carries its own modifier state; only a click from the
     // keyboard (detail 0: Enter/Space) relies on the tracked Shift.
     pick(picked, fromPointer ? evt.shiftKey : evt.shiftKey || shift);
   };
 
-  /** Arrow keys move focus from the tab stop to a neighbouring cell. */
+  /** Arrow keys move focus from the tab stop to a neighbouring swatch. */
   const onKeyDown = (evt: KeyboardEvent<HTMLElement>) => {
     const [scaleIndex, columnIndex] = tabStop;
     const offset = (
@@ -234,7 +246,7 @@ export function ContrastPicker({
     )[evt.key];
     if (!offset) return;
     evt.preventDefault();
-    focusCell([
+    focusSwatch([
       clamp(scaleIndex + offset[0], 0, scales.length - 1),
       clamp(columnIndex + offset[1], 0, columns.length - 1),
     ]);
@@ -284,24 +296,24 @@ export function ContrastPicker({
             {columns.map((column, columnIndex) => {
               // White and black: drawn once, in the first row, spanning all.
               if (column.kind !== "level" && scaleIndex > 0) return null;
-              const cell: Cell = [scaleIndex, columnIndex];
-              const isBG = sameCell(pair.bg, cell);
-              const isFG = sameCell(pair.fg, cell);
-              const swatch = swatchAt(scales, columns, cell);
+              const position: SwatchPosition = [scaleIndex, columnIndex];
+              const isBG = sameSwatch(pair.bg, position);
+              const isFG = sameSwatch(pair.fg, position);
+              const swatch = swatchAt(scales, columns, position);
               return (
                 <button
                   key={columnIndex}
                   type="button"
                   role="gridcell"
-                  ref={cellRef(cellKey(cell))}
-                  data-cell={cellKey(cell)}
+                  ref={swatchButtonRef(positionKey(position))}
+                  data-position={positionKey(position)}
                   aria-rowspan={
                     column.kind === "level" ? undefined : scales.length
                   }
-                  tabIndex={sameCell(tabStop, cell) ? 0 : -1}
+                  tabIndex={sameSwatch(tabStop, position) ? 0 : -1}
                   aria-selected={isBG || isFG}
                   aria-label={
-                    cellName(scales, columns, cell, format) +
+                    swatchName(scales, columns, position, format) +
                     (isBG ? ", background" : "") +
                     (isFG ? ", text" : "")
                   }
@@ -321,10 +333,10 @@ export function ContrastPicker({
                       gridRow: `2 / span ${scales.length}`,
                     }),
                   }}
-                  onClick={(evt) => onClick(evt, cell)}
+                  onClick={(evt) => onClick(evt, position)}
                   onKeyDown={onKeyDown}
                   onFocus={() => {
-                    if (!sameCell(tabStop, cell)) setTabStop(cell);
+                    if (!sameSwatch(tabStop, position)) setTabStop(position);
                   }}
                   onPointerDown={onPointerDown}
                   onPointerMove={onPointerMove}
@@ -362,8 +374,8 @@ export function ContrastPicker({
           fg={fg}
           ratio={ratio}
           names={{
-            bg: cellName(scales, columns, pair.bg, format),
-            fg: cellName(scales, columns, pair.fg, format),
+            bg: swatchName(scales, columns, pair.bg, format),
+            fg: swatchName(scales, columns, pair.fg, format),
           }}
         />
 

@@ -1,8 +1,8 @@
 /*
  * Columns of the Combinations swatch grid: one per level, plus pure white
  * before them and pure black after them when the levels don't already reach
- * 0 or 100. White and black are the same for every scale, so they are one
- * cell spanning all rows.
+ * 0 or 100. White and black are the same for every scale, so each is one
+ * swatch shared by all rows.
  */
 import type { ScaleDataWithComputedData, Swatch } from "@/atoms/userdata";
 
@@ -46,7 +46,7 @@ export const swatchAt = (
 };
 
 /** "ruby 80", or "white" / "black" for the shared columns. */
-export const cellName = (
+export const swatchName = (
   scales: ScaleDataWithComputedData[],
   columns: PickerColumn[],
   [scaleIndex, columnIndex]: [number, number],

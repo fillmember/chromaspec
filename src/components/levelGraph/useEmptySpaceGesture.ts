@@ -4,8 +4,8 @@ import type { Point } from "@/features/levelGraph";
 import { snapTo, type LevelScale } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";
 
-import { CLICK_SLOP } from "./useDotDrag";
 import type { GraphScale } from "./useGraphScale";
+import { CLICK_SLOP } from "./useLevelDrag";
 
 /** A pointer held down on empty graph space: a click or a box-select. */
 interface EmptySpaceGesture {
@@ -33,25 +33,25 @@ const isInside = (evt: { target: EventTarget }, selector: string) =>
 /**
  * Pointer input on the graph's empty space. With a mouse, hovering shows the
  * add preview (a line and ⊕ where a level would go), a click adds a level
- * and a drag selects the dots in a box. On touch, the first tap shows the
+ * and a drag selects the levels in a box. On touch, the first tap shows the
  * add preview and its ⊕ adds.
  */
 export function useEmptySpaceGesture({
   graph,
   levels,
-  points,
+  levelPositions,
   scale,
   snapStep,
   selected,
   setSelected,
   isBusy,
-  isDraggingDot,
+  isDraggingLevel,
   onAdd,
 }: {
   graph: GraphScale;
   levels: number[];
-  /** Where each level's dot is drawn. */
-  points: Point[];
+  /** Where each level is drawn. */
+  levelPositions: Point[];
   scale: LevelScale;
   /** Snapping step in stored units (0–100); 0 for none. */
   snapStep: number;
@@ -59,7 +59,7 @@ export function useEmptySpaceGesture({
   setSelected: (selected: Set<number>) => void;
   /** A popover is open or levels are selected: a click only dismisses. */
   isBusy: () => boolean;
-  isDraggingDot: boolean;
+  isDraggingLevel: boolean;
   onAdd: (level: number) => void;
 }) {
   const [addPreview, setAddPreview] = useState<number>();
@@ -75,13 +75,13 @@ export function useEmptySpaceGesture({
     return levels.includes(level) ? undefined : level;
   };
 
-  // React passes events from portals (a dot's popover) up to the frame too.
+  // React passes events from portals (a level's popover) up to the frame too.
   const fromFrame = (evt: PointerEvent<HTMLElement>) =>
     evt.currentTarget.contains(evt.target as Node);
 
   const onPointerDown = (evt: PointerEvent<HTMLElement>) => {
     if (!fromFrame(evt) || evt.button !== 0) return;
-    if (isInside(evt, "[data-level-dot],[data-graph-control]")) return;
+    if (isInside(evt, "[data-graph-level],[data-graph-control]")) return;
     const { x, y } = graph.toLocal(evt);
     const additive = evt.shiftKey || evt.metaKey || evt.ctrlKey;
     if (evt.pointerType === "mouse")
@@ -103,7 +103,7 @@ export function useEmptySpaceGesture({
     if (!gesture) {
       if (evt.pointerType !== "mouse") return;
       const hidden =
-        isDraggingDot || isInside(evt, "[data-level-dot]") || isBusy();
+        isDraggingLevel || isInside(evt, "[data-graph-level]") || isBusy();
       setAddPreview(hidden ? undefined : freeLevelAt(x));
       return;
     }
@@ -124,12 +124,12 @@ export function useEmptySpaceGesture({
     };
     setSelectionBox(box);
     const inside = levels.filter((_, i) => {
-      const { x: dotX, y: dotY } = points[i];
+      const { x: levelX, y: levelY } = levelPositions[i];
       return (
-        dotX >= box.left &&
-        dotX <= box.right &&
-        dotY >= box.top &&
-        dotY <= box.bottom
+        levelX >= box.left &&
+        levelX <= box.right &&
+        levelY >= box.top &&
+        levelY <= box.bottom
       );
     });
     setSelected(new Set([...Array.from(gesture.selectionBefore), ...inside]));
@@ -173,7 +173,7 @@ export function useEmptySpaceGesture({
   /** The level the add preview shows, while it should show. */
   const previewLevel =
     addPreview !== undefined &&
-    !isDraggingDot &&
+    !isDraggingLevel &&
     !selectionBox &&
     !levels.includes(addPreview)
       ? addPreview

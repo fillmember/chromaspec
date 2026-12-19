@@ -7,10 +7,10 @@ import Link from "next/link";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
 import {
-  Cell,
   ContrastPicker,
   isPair,
   Pair,
+  SwatchPosition,
 } from "@/components/ContrastPicker";
 import { LevelContrastTable } from "@/components/LevelContrastTable";
 import {
@@ -46,11 +46,17 @@ export default function PageCombinations() {
   }
 
   const columns = pickerColumns(levels);
-  const clampToGrid = ([scaleIndex, columnIndex]: Cell): Cell => [
+  const clampToPalette = ([
+    scaleIndex,
+    columnIndex,
+  ]: SwatchPosition): SwatchPosition => [
     clamp(scaleIndex, 0, scales.length - 1),
     clamp(columnIndex, 0, columns.length - 1),
   ];
-  const pair: Pair = { bg: clampToGrid(stored.bg), fg: clampToGrid(stored.fg) };
+  const pair: Pair = {
+    bg: clampToPalette(stored.bg),
+    fg: clampToPalette(stored.fg),
+  };
 
   return (
     <div className="my-8 space-y-12">

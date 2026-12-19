@@ -6,8 +6,8 @@ import * as icons from "lucide-react";
 import { useState } from "react";
 
 import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
-import { LevelCards } from "@/components/LevelCards";
 import { LevelGraph } from "@/components/LevelGraph";
+import { LevelList } from "@/components/LevelList";
 import { RadioGroup } from "@/components/RadioGroup";
 import {
   distributeEvenly,
@@ -173,7 +173,7 @@ export default function PageLevels() {
           <icons.RefreshCcw /> Reset to default
         </button>
       </div>
-      <LevelCards
+      <LevelList
         levels={levels}
         scale={levelScale}
         selected={selected}
