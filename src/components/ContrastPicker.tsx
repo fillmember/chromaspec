@@ -16,7 +16,7 @@ import {
   swatchContrast,
 } from "@/atoms/userdata";
 import { cellName, pickerColumns, swatchAt } from "@/features/pickerColumns";
-import { useCountingNumber } from "@/utils/hooks";
+import { useCountingNumber, useRefMap } from "@/utils/hooks";
 
 import { RadioGroup, RadioOption } from "./RadioGroup";
 
@@ -137,14 +137,10 @@ export function ContrastPicker({
         Math.min(focusState[1], columns.length - 1),
       ]
     : pair.bg;
-  const gridRef = useRef<HTMLDivElement>(null);
+  const [cellRef, cellEl] = useRefMap<string, HTMLButtonElement>();
   const focusCell = (cell: Cell) => {
     setFocus(cell);
-    gridRef.current
-      ?.querySelector<HTMLElement>(
-        `[data-cell="${cellKey(shared(cell[1]) ? [0, cell[1]] : cell)}"]`,
-      )
-      ?.focus();
+    cellEl(cellKey(shared(cell[1]) ? [0, cell[1]] : cell))?.focus();
   };
 
   const pick = (cell: Cell, shiftKey: boolean) => {
@@ -269,7 +265,6 @@ export function ContrastPicker({
   return (
     <div className="grid gap-8 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
       <div
-        ref={gridRef}
         role="grid"
         aria-label="Swatches: one row per scale, one column per level"
         className={clsx(
@@ -316,6 +311,7 @@ export function ContrastPicker({
                   key={c}
                   type="button"
                   role="gridcell"
+                  ref={cellRef(cellKey(cell))}
                   data-cell={cellKey(cell)}
                   aria-rowspan={
                     column.kind === "level" ? undefined : scales.length

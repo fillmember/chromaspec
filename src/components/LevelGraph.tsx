@@ -1,5 +1,3 @@
-"use client";
-
 import { Input, Popover, PopoverButton, PopoverPanel } from "@headlessui/react";
 import clsx from "clsx";
 import * as icons from "lucide-react";
@@ -7,6 +5,7 @@ import {
   CSSProperties,
   PointerEvent,
   ReactElement,
+  Ref,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -23,6 +22,7 @@ import {
   yForLevel,
   type LevelScale,
 } from "@/features/levels";
+import { useRefMap } from "@/utils/hooks";
 
 import { LevelStats } from "./LevelStats";
 import { useLevelInput } from "./useLevelInput";
@@ -119,20 +119,17 @@ export function LevelGraph({
   const justDragged = useRef(false);
   /** A level just added, whose popover opens once it's drawn. */
   const openWhenAdded = useRef<number>();
+  const [dotRef, dotEl] = useRefMap<number, HTMLButtonElement>();
   useEffect(() => {
     const level = openWhenAdded.current;
     if (level === undefined || !levels.includes(level)) return;
     openWhenAdded.current = undefined;
     justDragged.current = false;
-    // After the click that added it has finished, or the popover would take
-    // that click as one outside it and close.
-    const timer = setTimeout(() =>
-      frameRef.current
-        ?.querySelector<HTMLButtonElement>(`[data-level="${level}"]`)
-        ?.click(),
-    );
-    return () => clearTimeout(timer);
-  }, [levels]);
+    const timerId = setTimeout(() => {
+      dotEl(level)?.click();
+    });
+    return () => clearTimeout(timerId);
+  }, [levels, dotEl]);
 
   const { w, h } = size;
   const x0 = PAD.left;
@@ -496,7 +493,7 @@ export function LevelGraph({
             {shown.map((level, i) => (
               <LevelDot
                 key={i}
-                level={level}
+                buttonRef={dotRef(level)}
                 label={formatLevel(level, scale)}
                 x={points[i].x}
                 y={points[i].y}
@@ -540,7 +537,7 @@ export function LevelGraph({
 }
 
 function LevelDot({
-  level,
+  buttonRef,
   label,
   x,
   y,
@@ -551,7 +548,7 @@ function LevelDot({
   onClickCapture,
   ...pointer
 }: {
-  level: number;
+  buttonRef: Ref<HTMLButtonElement>;
   label: number;
   x: number;
   y: number;
@@ -577,6 +574,7 @@ function LevelDot({
             onClickCapture={onClickCapture}
           >
             <PopoverButton
+              ref={buttonRef}
               className={clsx(
                 "absolute size-2 -translate-x-1/2 -translate-y-1/2 cursor-ew-resize touch-none rounded-full outline-none ring-offset-2 focus-visible:ring-2 focus-visible:ring-blue-500",
                 open
@@ -587,7 +585,6 @@ function LevelDot({
               )}
               style={{ "--hit": `${hit}px` } as CSSProperties}
               aria-label={`Level ${label}${selected ? ", selected" : ""}`}
-              data-level={level}
               {...pointer}
             >
               <span
