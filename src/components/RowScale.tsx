@@ -274,7 +274,7 @@ function ChromaPopover(props: IRowScale) {
       <PopoverButton
         className={clsx(
           clsHeaderField,
-          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-neutral-50 data-open:bg-neutral-200",
+          "-mx-2 w-[calc(100%+1rem)] px-2 hover:bg-neutral-50 data-open:bg-neutral-100",
         )}
       >
         <span className="w-10 shrink-0 text-left">Chroma</span>

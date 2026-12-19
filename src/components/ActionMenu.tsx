@@ -70,5 +70,5 @@ export function ActionMenuItem({
 }
 
 export const ActionMenuSeparator = () => (
-  <MenuSeparator className="my-1 h-px bg-neutral-200" />
+  <MenuSeparator className="my-1 h-px bg-neutral-100" />
 );

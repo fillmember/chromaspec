@@ -218,8 +218,8 @@ export function LevelGraph({
                       // On 0–1000, lines at levels 0–100 can also write
                       // (whole numbers there) are a little stronger.
                       scale === 1000 && Number.isInteger(level)
-                        ? "stroke-neutral-400"
-                        : "stroke-neutral-300"
+                        ? "stroke-neutral-300"
+                        : "stroke-neutral-100"
                     }
                     strokeWidth="0.5"
                   />
@@ -227,14 +227,14 @@ export function LevelGraph({
               <path
                 d={curvePath}
                 fill="none"
-                className="stroke-neutral-200"
+                className="stroke-neutral-100"
                 strokeWidth="1.5"
                 strokeDasharray="4 4"
               />
               <path
                 d={`M0.5,0V${height - 0.5}H${width}`}
                 fill="none"
-                className="stroke-neutral-400"
+                className="stroke-neutral-300"
               />
               {cursorLine !== undefined && (
                 <path
@@ -245,7 +245,7 @@ export function LevelGraph({
                     iconY: addButtonY(cursorLine),
                     gap: ADD_BUTTON_GAP,
                   })}
-                  className="stroke-neutral-300"
+                  className="stroke-neutral-100"
                 />
               )}
               {levelPositions.map((point, i) => (
@@ -313,7 +313,7 @@ export function LevelGraph({
             {selectionBox && (
               <div
                 aria-hidden
-                className="pointer-events-none absolute border border-blue-500 bg-blue-50"
+                className="pointer-events-none absolute border border-blue-500 bg-blue-200 mix-blend-multiply"
                 style={{
                   left: selectionBox.left,
                   top: selectionBox.top,

@@ -150,7 +150,7 @@ export default function PageLevels() {
           value={`${snapIndex}`}
           onChange={(value) => setSnapIndex(Number(value))}
         />
-        <div className="mx-2 h-6 w-px bg-neutral-300" aria-hidden />
+        <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
         <RadioGroup
           label="Level scale"
           variant="pill"
@@ -172,7 +172,7 @@ export default function PageLevels() {
         )}
         <div className="grow" />
         <p className="text-sm text-neutral-600">{levels.length} levels</p>
-        <div className="mx-2 h-6 w-px bg-neutral-300" aria-hidden />
+        <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
         <button
           type="button"
           className="btn btn-sm"

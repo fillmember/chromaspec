@@ -31,8 +31,8 @@ const rows = (n: number) => Array.from({ length: n }, (_, i) => i);
 
 /** The site header, with its static parts real. */
 export const HeaderSkeleton = () => (
-  <header className="mb-2 flex items-center justify-between border-b border-neutral-100 pb-1">
-    <h1 className="font-mono text-sm font-bold text-neutral-100 uppercase">
+  <header className="mb-2 flex items-center justify-between border-b border-neutral-700 pb-1">
+    <h1 className="font-mono text-sm font-bold text-neutral-700 uppercase">
       Chromaspec
     </h1>
     <div aria-hidden className="hidden gap-2 md:flex">
@@ -51,7 +51,7 @@ const ScalesSkeleton = () => (
         key={row}
         className="grid grid-cols-12 gap-px md:grid-cols-[15rem_repeat(12,minmax(4rem,1fr))]"
       >
-        <Bone className="h-24 bg-neutral-20 max-md:hidden" />
+        <Bone className="h-24 bg-neutral-100 max-md:hidden" />
         {rows(12).map((col) => (
           <Bone key={col} className="h-24" />
         ))}
@@ -104,7 +104,7 @@ const ExportSkeleton = () => (
     </div>
     <Bone className="h-24" />
     <Bone className="h-8 w-2/3" />
-    <Bone className="h-96 bg-neutral-200" />
+    <Bone className="h-96 bg-neutral-100" />
   </Skeleton>
 );
 

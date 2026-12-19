@@ -321,7 +321,7 @@ export function ContrastPicker({
                     "relative outline-hidden focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900",
                     column.kind === "level" && "h-12",
                     column.kind === "white" &&
-                      "shadow-[inset_0_0_0_1px_theme(colors.zinc.200)]",
+                      "shadow-[inset_0_0_0_1px_var(--color-neutral-100)]",
                     isBG || isFG
                       ? clsx("touch-none", !draggedRole && "cursor-grab")
                       : !draggedRole && "cursor-pointer",
@@ -388,7 +388,7 @@ export function ContrastPicker({
                 className={clsx(
                   "px-3 py-2",
                   i > 0 && "border-l border-neutral-900",
-                  !pass && "text-neutral-400",
+                  !pass && "text-neutral-300",
                 )}
               >
                 <dt className="text-xs">{c.label}</dt>

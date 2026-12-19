@@ -122,7 +122,7 @@
 
 @utility btn {
   @apply flex items-center gap-1 rounded-lg;
-  @apply border border-neutral-100 bg-neutral-50 p-2 text-sm text-neutral-800 hover:bg-neutral-100 active:bg-neutral-100;
+  @apply border border-neutral-100 bg-neutral-50 p-2 text-sm text-neutral-900 hover:bg-neutral-100 active:bg-neutral-50;
   @apply transition;
 }
 
@@ -138,11 +138,11 @@
   @apply h-2 cursor-pointer appearance-none rounded-full;
   background: var(--track);
   &::-webkit-slider-thumb {
-    @apply size-4 appearance-none rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-900;
+    @apply size-4 appearance-none rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-300;
     background: var(--thumb);
   }
   &::-moz-range-thumb {
-    @apply size-4 rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-900;
+    @apply size-4 rounded-full border-2 border-white shadow-sm ring-1 ring-neutral-300;
     background: var(--thumb);
   }
   &:focus-visible {
@@ -168,7 +168,7 @@
   }
   @supports not (anchor-name: --a) {
     &:not([aria-current]):hover {
-      @apply bg-neutral-50;
+      @apply bg-neutral-100;
     }
     &[aria-current="page"] {
       @apply bg-neutral-900;
@@ -205,7 +205,7 @@
   bottom: anchor(bottom);
   left: anchor(left);
   right: anchor(right);
-  @apply bg-neutral-50 opacity-0;
+  @apply bg-neutral-100 opacity-0;
   position-anchor: --nav-hover;
   transition:
     top 0.2s ease,

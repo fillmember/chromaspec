@@ -11,8 +11,8 @@ const tier = (ratio: number) =>
     : ratio >= 4.5
       ? "bg-neutral-600 text-white"
       : ratio >= 3
-        ? "bg-neutral-300 text-neutral-900"
-        : "text-neutral-400";
+        ? "bg-neutral-100 text-neutral-900"
+        : "text-neutral-300";
 
 /**
  * For every background level × text level, the worst contrast over every
@@ -144,8 +144,8 @@ export function LevelContrastTable({
       <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-neutral-600">
         <Key className="bg-neutral-900" label="≥ 7 AAA" />
         <Key className="bg-neutral-600" label="≥ 4.5 AA" />
-        <Key className="bg-neutral-300" label="≥ 3 large text" />
-        <Key className="border border-neutral-300" label="< 3" />
+        <Key className="bg-neutral-100" label="≥ 3 large text" />
+        <Key className="border border-neutral-100" label="< 3" />
         <span className="grow" />
         <span>
           contrast ratio shown here is the lowest across all scale pairs,

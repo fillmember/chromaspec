@@ -62,7 +62,7 @@ export function LevelList({
             key={level}
             className={clsx(
               cardClassName,
-              "border border-neutral-50 px-3 pt-6 pb-3 swatch",
+              "border border-neutral-20 px-3 pt-6 pb-3 swatch",
               selected.has(level) && "ring-2 ring-blue-500 ring-offset-2",
             )}
             style={
@@ -79,7 +79,7 @@ export function LevelList({
             <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch)"
+                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch)"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -148,7 +148,7 @@ function LevelNumberInput({
     <Input
       {...inputProps}
       aria-label={`Level ${formatLevel(level, scale)}`}
-      className="mt-2 mb-4 block w-full appearance-none border-b border-current bg-transparent text-center text-2xl tabular-nums outline-hidden transition-colors [-moz-appearance:textfield] hover:border-blue-600 focus:border-current data-invalid:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+      className="mt-2 mb-4 block w-full appearance-none border-b border-dashed border-current bg-transparent text-center text-2xl tabular-nums outline-hidden transition-colors [-moz-appearance:textfield] hover:border-solid focus:border-solid focus:shadow-[0_1px_0_currentColor] data-invalid:border-red-600 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
     />
   );
 }
@@ -169,7 +169,7 @@ function AddLevelAtEnd({
       type="button"
       className={clsx(
         cardClassName,
-        "flex h-full min-h-28 items-center justify-center border border-dashed border-neutral-300 text-2xl text-neutral-400 hover:border-neutral-500 hover:text-neutral-900",
+        "flex h-full min-h-28 items-center justify-center border border-dashed border-neutral-100 text-2xl text-neutral-300 hover:border-neutral-500 hover:text-neutral-900",
       )}
       aria-label={`Add level ${levelText}`}
       title={`Add level ${levelText}`}

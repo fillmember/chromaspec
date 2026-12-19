@@ -152,7 +152,7 @@ export function ColorWheel({
           cy={O}
           r={R}
           fill="none"
-          className="stroke-neutral-20"
+          className="stroke-neutral-100"
           strokeWidth="0.75"
         >
           <title>P3</title>
@@ -160,7 +160,7 @@ export function ColorWheel({
         <path
           d={srgbPath}
           fill="none"
-          className="stroke-neutral-50"
+          className="stroke-neutral-100"
           strokeWidth="0.75"
           strokeDasharray="3 3"
         >
@@ -172,7 +172,7 @@ export function ColorWheel({
           <polygon
             points={guides.map((g) => polar(g, R).join(",")).join(" ")}
             fill="none"
-            className="stroke-blue-100"
+            className="stroke-blue-300"
             strokeWidth="0.75"
             strokeDasharray="4 3"
           />
@@ -190,7 +190,7 @@ export function ColorWheel({
                 y1={O}
                 x2={x}
                 y2={y}
-                className="stroke-blue-100"
+                className="stroke-blue-300"
                 strokeWidth="0.75"
                 strokeDasharray="4 3"
               />
@@ -226,7 +226,7 @@ export function ColorWheel({
                 x2={hx}
                 y2={hy}
                 className={
-                  isSelected ? "stroke-neutral-800" : "stroke-neutral-300"
+                  isSelected ? "stroke-neutral-900" : "stroke-neutral-100"
                 }
                 strokeWidth={isSelected ? 1.25 : 0.75}
               />
@@ -305,7 +305,7 @@ export function ColorWheel({
                     isSelected
                       ? "stroke-neutral-900"
                       : dragging === index
-                        ? "stroke-neutral-400"
+                        ? "stroke-neutral-300"
                         : "stroke-transparent",
                   )}
                   cx={hx}

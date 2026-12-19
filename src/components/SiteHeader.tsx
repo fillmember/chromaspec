@@ -9,7 +9,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 const clsLink = (active: boolean) =>
   clsx(
     "rounded-sm px-2 -mx-0.5",
-    active ? "bg-neutral-900 text-white" : "text-black hover:bg-neutral-200",
+    active ? "bg-neutral-900 text-white" : "text-black hover:bg-neutral-100",
   );
 
 const menuItems = [
