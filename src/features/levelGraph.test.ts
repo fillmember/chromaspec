@@ -5,7 +5,7 @@ import { addPreviewPath, hitSizes, raisedLabels } from "./levelGraph";
 describe("hitSizes", () => {
   const limits = { min: 8, max: 24 };
 
-  it("gives the full size when dots are far apart", () => {
+  it("gives the full size when levels are far apart", () => {
     expect(
       hitSizes(
         [
@@ -17,7 +17,7 @@ describe("hitSizes", () => {
     ).toEqual([24, 24]);
   });
 
-  it("shrinks to the Chebyshev distance to the nearest dot", () => {
+  it("shrinks to the Chebyshev distance to the nearest level", () => {
     expect(
       hitSizes(
         [

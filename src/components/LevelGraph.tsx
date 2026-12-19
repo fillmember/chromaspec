@@ -127,7 +127,9 @@ export function LevelGraph({
       onAdd: addAndOpen,
     });
 
-  /** Shift/⌘-click toggles a level's selection instead of opening its popover. */
+  /**
+   * Shift/⌘-click toggles a level's selection instead of opening its popover.
+   */
   const onLevelClickCapture = (level: number) => (evt: React.MouseEvent) => {
     if (isClickAfterDrag(evt)) {
       evt.stopPropagation();
@@ -148,7 +150,7 @@ export function LevelGraph({
         `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level)).toFixed(1)}`,
     )
     .join("");
-  /** The ⊕ sits on the curvePath, but stays 2px clear of the X axis. */
+  /** The ⊕ sits on the curve, but stays 2px clear of the X axis. */
   const addButtonY = (level: number) =>
     Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
 
@@ -283,8 +285,9 @@ export function LevelGraph({
               <GraphLevel
                 // Keyed by the stored level (not `shownLevels`, which changes
                 // mid-drag), so a button keeps its level: PopoverButton
-                // doesn't call a changed ref again, which leaves `levelButtonRef`
-                // stale if a button is reused for another level.
+                // doesn't call a changed ref again, which leaves
+                // `levelButtonRef` stale if a button is reused for another
+                // level.
                 key={levels[i]}
                 buttonRef={levelButtonRef(levels[i])}
                 levelText={formatLevel(level, scale)}
@@ -379,7 +382,8 @@ function GraphLevel({
             >
               <span
                 className={clsx(
-                  // Part of the button: hovering, dragging and clicking it work too.
+                  // Part of the button: hovering, dragging and clicking it
+                  // work too.
                   "absolute bottom-full left-1/2 -translate-x-1/2 whitespace-nowrap font-mono text-xs tabular-nums",
                   labelRaised ? "mb-5" : "mb-1.5",
                   selected ? "text-blue-600" : "text-zinc-900",
@@ -403,7 +407,7 @@ function GraphLevel({
   );
 }
 
-/** The popover of a level in the graph: edit the level number, see Y and L, delete it. */
+/** A graph level's popover: edit its number, see Y and L, delete it. */
 function LevelForm({
   level,
   levels,

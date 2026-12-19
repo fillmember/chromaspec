@@ -70,8 +70,8 @@ export const normalizeLevels = (levels: number[]) =>
     .filter((level, i, sorted) => i === 0 || level !== sorted[i - 1]);
 
 /**
- * The level halfway in luminance (Y) between levels `lower` < `upper`, on `scale`;
- * undefined when no step is free between them.
+ * The level halfway in luminance (Y) between levels `lower` < `upper`, on
+ * `scale`; undefined when no step is free between them.
  */
 export const midLevel = (lower: number, upper: number, scale: LevelScale) => {
   const step = levelStep(scale);

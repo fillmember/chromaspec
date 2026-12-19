@@ -9,9 +9,9 @@ export interface Point {
 }
 
 /**
- * Side of each dot's square hit area: `max` where there is room, shrunk so
+ * Side of each level's square hit area: `max` where there is room, shrunk so
  * neighbours' areas don't overlap (at most the Chebyshev distance to the
- * nearest dot), but never below `min`.
+ * nearest level), but never below `min`.
  */
 export function hitSizes(
   points: Point[],
@@ -36,7 +36,7 @@ export function hitSizes(
 }
 
 /**
- * Which labels to draw higher. Labels sit centred above their dots; where
+ * Which labels to draw higher. Labels sit centred above their levels; where
  * two neighbours' labels would overlap, every other one (odd from the left)
  * goes up.
  */

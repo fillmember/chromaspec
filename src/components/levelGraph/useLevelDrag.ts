@@ -27,9 +27,9 @@ export interface LevelDrag {
 }
 
 /**
- * Dragging a level sideways in the graph. Only the grabbed level moves; it stops one step
- * before its neighbours, and the level is written once, on release. Escape
- * cancels.
+ * Dragging a level sideways in the graph. Only the grabbed level moves; it
+ * stops one step before its neighbours, and the level is written once, on
+ * release. Escape cancels.
  */
 export function useLevelDrag({
   graph,
