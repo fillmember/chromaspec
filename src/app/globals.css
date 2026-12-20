@@ -226,11 +226,15 @@
   background: var(--swatch);
   /* Fallback color picking: white below OKLCH lightness 0.6, else black.
        An approximation of contrast-color()'s WCAG choice. */
-  --swatch-fg: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
+  --swatch-fg-5: oklch(from var(--swatch) clamp(0, (0.6 - l) * 1e6, 1) 0 0);
   @supports (color: contrast-color(red)) {
-    --swatch-fg: contrast-color(var(--swatch));
+    --swatch-fg-5: contrast-color(var(--swatch));
   }
-  color: var(--swatch-fg);
+  color: var(--swatch-fg-5);
+  --swatch-fg-1: color-mix(in oklch, var(--swatch) 90%, var(--swatch-fg-5));
+  --swatch-fg-2: color-mix(in oklch, var(--swatch) 65%, var(--swatch-fg-5));
+  --swatch-fg-3: color-mix(in oklch, var(--swatch) 40%, var(--swatch-fg-5));
+  --swatch-fg-3: color-mix(in oklch, var(--swatch) 20%, var(--swatch-fg-5));
 }
 
 @layer utilities {

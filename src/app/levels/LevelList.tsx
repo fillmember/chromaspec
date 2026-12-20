@@ -83,7 +83,7 @@ export function LevelList({
             <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch) rounded-tr-none!"
+                buttonClassName="hover:bg-(--swatch-fg-5) hover:text-(--swatch) data-open:bg-(--swatch-fg-5) data-open:text-(--swatch) rounded-tr-none!"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -121,7 +121,7 @@ export function LevelList({
             <LevelStats
               level={level}
               className="mt-2"
-              labelClassName="opacity-70"
+              labelClassName="text-(--swatch-fg-2)"
             />
           </li>
         );

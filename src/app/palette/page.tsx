@@ -4,7 +4,7 @@ import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp, round } from "lodash";
-import { CSSProperties, useState } from "react";
+import { useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
 import { useFormatLevel } from "@/atoms/useFormatLevel";
@@ -24,7 +24,7 @@ import {
   FieldName,
 } from "@/components/ScaleFields";
 import { HueSlider } from "@/components/Slider";
-import { SRGBFallbackCorner } from "@/components/SRGBFallbackCorner";
+import { SwatchSurface } from "@/components/SwatchSurface";
 import {
   harmonies,
   harmonyById,
@@ -191,15 +191,11 @@ function SelectedScale({
             <div className="text-center font-mono text-xs text-neutral-500">
               {format(s.level)}
             </div>
-            <div
-              className="relative h-14 swatch"
-              style={{ "--swatch": s.css } as CSSProperties}
+            <SwatchSurface
+              swatch={s}
+              className="h-14"
               title={`${s.css}\n${s.hex}`}
-            >
-              {s.outsideSRGB && (
-                <SRGBFallbackCorner hex={s.hex} className="size-5" />
-              )}
-            </div>
+            />
           </li>
         ))}
       </ol>
