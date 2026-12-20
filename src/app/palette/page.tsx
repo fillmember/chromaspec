@@ -4,7 +4,6 @@ import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp, round } from "lodash";
-import Link from "next/link";
 import { CSSProperties, useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
@@ -17,6 +16,7 @@ import {
 } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
 import { ColorWheel } from "@/components/ColorWheel";
+import { EmptyState } from "@/components/EmptyState";
 import { RadioGroup } from "@/components/RadioGroup";
 import {
   ChromaCurveEditor,
@@ -53,14 +53,7 @@ export default function PagePalette() {
   const [locked, setLocked] = useState<{ key: string; ids: number[] }>();
 
   if (scales.length === 0) {
-    return (
-      <section className="my-8">
-        <h2 className="text-xl">No Scales Available</h2>
-        <Link href="/" className="text-lg text-blue-800 underline">
-          Go to Scales page
-        </Link>
-      </section>
-    );
+    return <EmptyState />;
   }
 
   const selected = clamp(selectedRaw, 0, scales.length - 1);
