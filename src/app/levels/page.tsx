@@ -5,7 +5,8 @@ import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
 import { useEffect, useState } from "react";
 
-import { atomLevels, atomLevelScale, defaultLevels } from "@/atoms/userdata";
+import { defaultLevels } from "@/atoms/defaultLevels";
+import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
 import { parseLevel, scaleNeededFor } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";

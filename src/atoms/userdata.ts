@@ -21,6 +21,7 @@ import {
 import { clampToGamut, isInGamut } from "@/utils/color";
 import { urlStorage } from "@/utils/storage";
 
+import { defaultLevels } from "./defaultLevels";
 import { defaultScales } from "./defaultScales";
 
 export interface ScaleData {
@@ -44,8 +45,6 @@ export interface ScaleData {
     mode?: ChromaMode;
   };
 }
-
-export const defaultLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99];
 
 const finiteNumber = purify.Codec.custom<number>({
   decode: (input) =>
