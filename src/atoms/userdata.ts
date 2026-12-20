@@ -12,11 +12,15 @@ import {
   type ChromaMode,
 } from "@/atoms/chromaCurve";
 import {
+  defaultLevelModel,
   formatLevel,
   normalizeLevels,
   parseLevel,
   scaleNeededFor,
+  type LevelModel,
   type LevelScale,
+  type LuminanceCurve,
+  type StableQuantity,
 } from "@/features/levels";
 import { clampToGamut, isInGamut } from "@/utils/color";
 import { urlStorage } from "@/utils/storage";
@@ -151,6 +155,51 @@ export const atomLevelScale = atom(
   },
 );
 
+/**
+ * A URL param that is only there when it differs from `defaultValue`, so
+ * links without it keep meaning the default. An unknown value reads as the
+ * default.
+ */
+const atomWithOptionalParam = <Value extends string>(
+  key: string,
+  defaultValue: Value,
+  values: readonly Value[],
+) =>
+  atomWithStorage<Value>(
+    key,
+    defaultValue,
+    {
+      getItem(storedKey, initialValue) {
+        const stored = urlStorage.peekRawParam(storedKey);
+        return values.find((value) => value === stored) ?? initialValue;
+      },
+      setItem(storedKey, value) {
+        if (value === defaultValue) urlStorage.remove(storedKey);
+        else urlStorage.setItem(storedKey, value);
+      },
+      removeItem: urlStorage.remove,
+    },
+    { getOnInit: true },
+  );
+
+export const atomLuminanceCurve = atomWithOptionalParam<LuminanceCurve>(
+  "curve",
+  defaultLevelModel.luminanceCurve,
+  ["eased", "log"],
+);
+
+export const atomStableQuantity = atomWithOptionalParam<StableQuantity>(
+  "stable",
+  defaultLevelModel.stableQuantity,
+  ["Y", "L"],
+);
+
+/** What a level means; pass it whole to anything that needs lightness. */
+export const atomLevelModel = atom<LevelModel>((get) => ({
+  luminanceCurve: get(atomLuminanceCurve),
+  stableQuantity: get(atomStableQuantity),
+}));
+
 export const atomUserData = atomWithStorage<ScaleData[]>(
   "s",
   defaultScales,
@@ -179,6 +228,8 @@ export interface Swatch {
   outsideSRGB: boolean;
   /** Chroma the curve asked for, before any gamut clamping. */
   requestedChroma: number;
+  /** WCAG luminance (Y) of `hex`, the colour as shipped. */
+  luminance: number;
   hex: string;
   css: string;
 }
@@ -204,11 +255,12 @@ const computeSwatch = (
   t: number,
   hue: number,
   chroma: ScaleData["chroma"],
+  model: LevelModel,
 ): Swatch => {
-  // Every colour at a level has the same luminance, so find the lightness
-  // that gives this hue and chroma the level's luminance. Measured on the
-  // sRGB colour as shipped in `hex`, after clamping.
-  const l = lightnessAtLevel(chroma, level, hue);
+  // With stable Y, the lightness that gives this hue and chroma the level's
+  // luminance, measured on the sRGB colour as shipped in `hex`, after
+  // clamping. With stable L, the gray's lightness.
+  const l = lightnessAtLevel(chroma, level, hue, model);
   const requestedChroma = chromaAt(chroma, t, l, hue);
   const requested: culori.Oklch = {
     mode: "oklch",
@@ -221,13 +273,15 @@ const computeSwatch = (
   // gamut-mapped by the browser and its contrast is no longer what we report.
   const oklch = clampToGamut(requested, "p3");
   const srgb = clampToGamut(requested, "rgb");
+  const hex = culori.formatHex(srgb);
   return {
     level,
     oklch,
     srgb,
     outsideSRGB: !isInGamut(oklch, "rgb"),
     requestedChroma,
-    hex: culori.formatHex(srgb),
+    luminance: culori.wcagLuminance(hex),
+    hex,
     css: culori.formatCss(oklch),
   };
 };
@@ -236,9 +290,10 @@ const computeSwatch = (
 export const computeScale = (
   { name, hue, chroma }: ScaleData,
   levels: number[],
+  model: LevelModel,
 ): ScaleDataWithComputedData => {
   const swatches = levels.map((level) =>
-    computeSwatch(level, levelPosition(level), hue, chroma),
+    computeSwatch(level, levelPosition(level), hue, chroma, model),
   );
   return {
     name,
@@ -256,20 +311,27 @@ export const computeScale = (
  */
 const computed = new WeakMap<
   ScaleData,
-  { levels: number[]; result: ScaleDataWithComputedData }
+  { levels: number[]; model: LevelModel; result: ScaleDataWithComputedData }
 >();
 
-const computeScaleCached = (scale: ScaleData, levels: number[]) => {
+const computeScaleCached = (
+  scale: ScaleData,
+  levels: number[],
+  model: LevelModel,
+) => {
   const hit = computed.get(scale);
-  if (hit && hit.levels === levels) return hit.result;
-  const result = computeScale(scale, levels);
-  computed.set(scale, { levels, result });
+  if (hit && hit.levels === levels && hit.model === model) return hit.result;
+  const result = computeScale(scale, levels, model);
+  computed.set(scale, { levels, model, result });
   return result;
 };
 
 export const allColors = atom<ScaleDataWithComputedData[]>((get) => {
   const levels = get(atomLevels);
-  return get(atomUserData).map((scale) => computeScaleCached(scale, levels));
+  const model = get(atomLevelModel);
+  return get(atomUserData).map((scale) =>
+    computeScaleCached(scale, levels, model),
+  );
 });
 
 /* - - - - */

@@ -1,11 +1,11 @@
 "use client";
 
+import clsx from "clsx";
 import { useAtom, useAtomValue } from "jotai/react";
 import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
-import { defaultLevels } from "@/atoms/defaultLevels";
 import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
 import { parseLevel, scaleNeededFor } from "@/features/levels";
@@ -15,6 +15,7 @@ import { validatedJSONStorage } from "@/utils/storage";
 import { atomDragCursorClass } from "./atoms";
 import { LevelGraph } from "./LevelGraph";
 import { LevelList } from "./LevelList";
+import { LevelModelOptions } from "./LevelModelOptions";
 import { distributeEvenly, snapOptions } from "./utils";
 
 /**
@@ -55,6 +56,8 @@ export default function PageLevels() {
   // Levels are unique, so a level's value identifies it. Values that are no
   // longer levels drop out here.
   const [storedSelection, setSelected] = useState<Set<number>>(new Set());
+  const [optionsOpen, setOptionsOpen] = useState(false);
+  const optionsId = useId();
   const selected = new Set(
     Array.from(storedSelection).filter((level) => levels.includes(level)),
   );
@@ -137,53 +140,61 @@ export default function PageLevels() {
           </div>
         )}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-neutral-700" aria-hidden>
-          snapping
-        </span>
-        <RadioGroup
-          label="Snapping"
-          variant="pill"
-          options={snapSteps.map((step, i) => ({
-            value: `${i}`,
-            label: step === 0 ? "none" : `${step}`,
-          }))}
-          value={`${snapIndex}`}
-          onChange={(value) => setSnapIndex(Number(value))}
-        />
-        <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
-        <RadioGroup
-          label="Level scale"
-          variant="pill"
-          options={[
-            {
-              value: "100",
-              label: "0–100",
-              disabled: needs1000,
-            },
-            { value: "1000", label: "0–1000" },
-          ]}
-          value={`${levelScale}`}
-          onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
-        />
-        {needs1000 && (
-          <p className="text-sm text-neutral-700">
-            Some levels are too granular for 0–100
-          </p>
-        )}
-        <div className="grow" />
-        <p className="text-sm text-neutral-700">{levels.length} levels</p>
-        <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
-        <button
-          type="button"
-          className="btn btn-sm"
-          onClick={() => {
-            setLevels(defaultLevels);
-            setSelected(new Set());
-          }}
-        >
-          <icons.RefreshCcw /> Reset to default
-        </button>
+      <div>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-neutral-700" aria-hidden>
+            snapping
+          </span>
+          <RadioGroup
+            label="Snapping"
+            variant="pill"
+            options={snapSteps.map((step, i) => ({
+              value: `${i}`,
+              label: step === 0 ? "none" : `${step}`,
+            }))}
+            value={`${snapIndex}`}
+            onChange={(value) => setSnapIndex(Number(value))}
+          />
+          <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
+          <RadioGroup
+            label="Level scale"
+            variant="pill"
+            options={[
+              {
+                value: "100",
+                label: "0–100",
+                disabled: needs1000,
+              },
+              { value: "1000", label: "0–1000" },
+            ]}
+            value={`${levelScale}`}
+            onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
+          />
+          {needs1000 && (
+            <p className="text-sm text-neutral-700">
+              Some levels are too granular for 0–100
+            </p>
+          )}
+          <div className="grow" />
+          <p className="text-sm text-neutral-700">{levels.length} levels</p>
+          <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
+          <button
+            type="button"
+            className="btn btn-sm"
+            aria-expanded={optionsOpen}
+            aria-controls={optionsId}
+            onClick={() => setOptionsOpen(!optionsOpen)}
+          >
+            <icons.SlidersHorizontal /> Advanced options
+            <icons.ChevronDown
+              className={clsx(
+                "transition-transform motion-reduce:transition-none",
+                optionsOpen && "rotate-180",
+              )}
+            />
+          </button>
+        </div>
+        <LevelModelOptions id={optionsId} open={optionsOpen} />
       </div>
       <LevelList
         levels={levels}

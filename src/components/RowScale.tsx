@@ -12,7 +12,7 @@ import {
 import clsx from "clsx";
 import { useAtomValue } from "jotai/react";
 import * as icons from "lucide-react";
-import { CSSProperties, DOMAttributes, useState } from "react";
+import { DOMAttributes, useState } from "react";
 
 import { useFormatLevel } from "@/atoms/useFormatLevel";
 import { atomLevelScale, exportScalesAsSVG, Swatch } from "@/atoms/userdata";
@@ -26,6 +26,7 @@ import {
   IRowScale,
 } from "./ScaleFields";
 import { HueSlider } from "./Slider";
+import { SwatchSurface } from "./SwatchSurface";
 
 /** What a scale's row can do to the list; absent moves are unavailable. */
 export interface RowActions {
@@ -92,36 +93,15 @@ export function RowScale(
 }
 
 function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
-  const { level, oklch, hex, css, outsideSRGB } = swatch;
+  const { level, hex, css, outsideSRGB } = swatch;
   const label = useFormatLevel()(level);
   const [copied, copy] = useCopy();
   return (
-    <div
+    <SwatchSurface
       role="cell"
-      className={clsx(
-        "group relative min-h-16 font-mono text-[11px] leading-tight swatch",
-      )}
-      style={{ "--swatch": css } as CSSProperties}
+      swatch={swatch}
+      className="group min-h-16 font-mono text-xs leading-tight"
     >
-      {outsideSRGB && (
-        <svg
-          className="pointer-events-none absolute right-0 bottom-0 size-6 md:size-8"
-          viewBox="0 0 10 10"
-          aria-hidden
-        >
-          <title>sRGB</title>
-          <polygon points="10,0 10,10 0,10" fill={hex} />
-          <line
-            x1="10"
-            y1="0"
-            x2="0"
-            y2="10"
-            stroke="currentColor"
-            strokeOpacity="0.35"
-            strokeWidth="0.4"
-          />
-        </svg>
-      )}
       <button
         type="button"
         className="absolute inset-0 outline-hidden focus-visible:ring-2 focus-visible:ring-current focus-visible:ring-inset"
@@ -129,17 +109,15 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
         aria-label={`Copy ${name} ${label} as OKLCH`}
         onClick={() => copy(css, "css")}
       />
-      <span className="pointer-events-none absolute top-1.5 right-1.5 opacity-0 transition-opacity group-hover:opacity-70">
+      <span className="pointer-events-none absolute top-1.5 right-1.5 text-(--swatch) transition group-hover:text-(--swatch-fg-4)">
         {copied === "css" ? <icons.Check /> : <icons.Copy />}
       </span>
       <dl className="pointer-events-none absolute bottom-1.5 left-1.5 grid max-md:hidden">
-        <dt className="sr-only">Chroma</dt>
-        <dd className="opacity-70">{oklch.c.toFixed(3)}</dd>
         <dt className="sr-only">Hex</dt>
         <dd>
           <button
             type="button"
-            className="pointer-events-auto -mx-0.5 rounded-xs px-0.5 uppercase hover:underline"
+            className="pointer-events-auto -mx-0.5 cursor-pointer rounded-xs px-0.5 text-(--swatch-fg-3) uppercase transition hover:text-(--swatch-fg-4) hover:underline"
             title={outsideSRGB ? "sRGB" : undefined}
             aria-label={`Copy ${name} ${label} as hex`}
             onClick={() => copy(hex, "hex")}
@@ -152,7 +130,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
           </button>
         </dd>
       </dl>
-    </div>
+    </SwatchSurface>
   );
 }
 

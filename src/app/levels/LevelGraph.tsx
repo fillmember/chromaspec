@@ -10,6 +10,7 @@ import {
   useRef,
 } from "react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   formatLevel,
   roundLevel,
@@ -24,6 +25,7 @@ import { useEmptySpaceGesture } from "./useEmptySpaceGesture";
 import { useGraphScale } from "./useGraphScale";
 import { useLevelDrag } from "./useLevelDrag";
 import { useLevelInput } from "./useLevelInput";
+import { useLevelSpread } from "./useLevelSpread";
 
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const MIN_TARGET = 24;
@@ -63,6 +65,7 @@ export function LevelGraph({
   onAdd,
   onDelete,
 }: Props) {
+  const levelModel = useLevelModel();
   const frameRef = useRef<HTMLDivElement>(null);
   const graph = useGraphScale(frameRef);
   const { width, height, xOf, yOf } = graph;
@@ -98,9 +101,11 @@ export function LevelGraph({
       onMove,
     });
 
+  const spreadAt = useLevelSpread(levelDrag?.toLevel);
+
   const levelPositions = shownLevels.map((level) => ({
     x: xOf(level),
-    y: yOf(yForLevel(level)),
+    y: yOf(yForLevel(level, levelModel)),
   }));
   const hitAreaSizes = hitSizes(levelPositions, {
     min: DOT_SIZE,
@@ -150,12 +155,12 @@ export function LevelGraph({
   const curvePath = Array.from({ length: 201 }, (_, i) => i / 2)
     .map(
       (level, i) =>
-        `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level)).toFixed(1)}`,
+        `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level, levelModel)).toFixed(1)}`,
     )
     .join("");
   /** The ⊕ sits on the curve, but stays 2px clear of the X axis. */
   const addButtonY = (level: number) =>
-    Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
+    Math.min(yOf(yForLevel(level, levelModel)), height - ADD_ICON / 2 - 2);
 
   return (
     <figure className="pt-6 pb-6" data-keeps-selection>
@@ -197,6 +202,33 @@ export function LevelGraph({
                 {formatLevel(level, scale)}
               </span>
             ))}
+            {/* Y of this level's swatches across all scales, when L is the stable quantity. */}
+            {shownLevels.map((level, i) => {
+              const levelSpread = spreadAt(level);
+              const pillTop = levelSpread
+                ? yOf(levelSpread.luminance.max) - DOT_SIZE / 2
+                : levelPositions[i].y - DOT_SIZE / 2 + 1;
+              const pillBottom = levelSpread
+                ? yOf(levelSpread.luminance.min) + DOT_SIZE / 2
+                : levelPositions[i].y + DOT_SIZE / 2 - 1;
+              return (
+                <div
+                  key={`${levelModel.luminanceCurve}-${levels[i]}`}
+                  aria-hidden
+                  className={clsx(
+                    "pointer-events-none absolute -translate-x-1/2 rounded-full bg-yellow-100",
+                    !levelDrag &&
+                      "transition-[top,height] duration-300 motion-reduce:transition-none",
+                  )}
+                  style={{
+                    left: levelPositions[i].x,
+                    top: pillTop,
+                    width: DOT_SIZE,
+                    height: pillBottom - pillTop,
+                  }}
+                />
+              );
+            })}
             <svg
               className="pointer-events-none absolute inset-0 overflow-visible"
               width={width}

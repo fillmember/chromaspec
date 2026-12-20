@@ -4,6 +4,7 @@ import { formatCss } from "culori";
 import * as icons from "lucide-react";
 import { CSSProperties } from "react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   ActionMenu,
   ActionMenuItem,
@@ -42,14 +43,17 @@ export function LevelList({
   onMove: (from: number, to: number) => void;
   onDelete: (level: number) => void;
 }) {
+  const levelModel = useLevelModel();
   const newLevelsBefore = levels.map((_, i) =>
-    newLevelBefore(levels, i, scale),
+    newLevelBefore(levels, i, scale, levelModel),
   );
-  const newLevelsAfter = levels.map((_, i) => newLevelAfter(levels, i, scale));
+  const newLevelsAfter = levels.map((_, i) =>
+    newLevelAfter(levels, i, scale, levelModel),
+  );
   const levelBeforeFirst = newLevelsBefore[0];
   const levelAfterLast = newLevelsAfter[levels.length - 1];
   return (
-    <ul className="flex flex-wrap gap-2">
+    <ul className="flex flex-wrap place-content-center-safe gap-2">
       {levelBeforeFirst !== undefined && (
         <li>
           <AddLevelAtEnd level={levelBeforeFirst} scale={scale} onAdd={onAdd} />
@@ -57,7 +61,7 @@ export function LevelList({
       )}
       {levels.map((level, i) => {
         const levelText = formatLevel(level, scale);
-        const grayLightness = lightnessOfLevel(level);
+        const grayLightness = lightnessOfLevel(level, levelModel);
         return (
           <li
             key={level}
@@ -79,7 +83,7 @@ export function LevelList({
             <div className="absolute top-0 right-0">
               <ActionMenu
                 label={`Level ${levelText} actions`}
-                buttonClassName="hover:bg-(--swatch-fg) hover:text-(--swatch) data-open:bg-(--swatch-fg) data-open:text-(--swatch) rounded-tr-none!"
+                buttonClassName="hover:bg-(--swatch-fg-5) hover:text-(--swatch) data-open:bg-(--swatch-fg-5) data-open:text-(--swatch) rounded-tr-none!"
               >
                 <ActionMenuItem
                   disabled={newLevelsBefore[i] === undefined}
@@ -117,7 +121,7 @@ export function LevelList({
             <LevelStats
               level={level}
               className="mt-2"
-              labelClassName="opacity-70"
+              labelClassName="text-(--swatch-fg-2)"
             />
           </li>
         );

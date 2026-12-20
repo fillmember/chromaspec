@@ -14,6 +14,7 @@ import { useAtom, useAtomValue } from "jotai/react";
 import * as icons from "lucide-react";
 import { CSSProperties, FormEvent, useState } from "react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
 import { formatLevel, LevelScale, scaleNeededFor } from "@/features/levels";
@@ -85,6 +86,7 @@ function DialogContent({ close }: { close: () => void }) {
   const [input, setInput] = useState("");
   const [confirming, setConfirming] = useState(false);
   const [levels, setLevels] = useAtom(atomLevels);
+  const levelModel = useLevelModel();
   const { scales, addScale } = useUserData();
   const currentLevelScale = useAtomValue(atomLevelScale);
 
@@ -108,6 +110,7 @@ function DialogContent({ close }: { close: () => void }) {
       color,
       levels,
       scales.map((s) => s.name),
+      levelModel,
     );
     const fits = options[0]?.kind === "existing";
 

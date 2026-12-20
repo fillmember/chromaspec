@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { yForLevel } from "@/features/levels";
+import { defaultLevelModel as model, yForLevel } from "@/features/levels";
 
 import {
   distributeEvenly,
@@ -23,26 +23,32 @@ describe("snapLevel", () => {
 
 describe("midLevel", () => {
   it("is halfway in luminance", () => {
-    const m = midLevel(10, 20, 1000)!;
+    const m = midLevel(10, 20, 1000, model)!;
     expect(
-      Math.abs(yForLevel(m) - (yForLevel(10) + yForLevel(20)) / 2),
+      Math.abs(
+        yForLevel(m, model) - (yForLevel(10, model) + yForLevel(20, model)) / 2,
+      ),
     ).toBeLessThan(0.002);
   });
   it("stays strictly between, or is undefined when there is no room", () => {
-    expect(midLevel(99, 100, 100)).toBeUndefined();
-    expect(midLevel(98, 100, 100)).toBe(99);
-    expect(midLevel(99, 100, 1000)).toBe(99.5);
+    expect(midLevel(99, 100, 100, model)).toBeUndefined();
+    expect(midLevel(98, 100, 100, model)).toBe(99);
+    expect(midLevel(99, 100, 1000, model)).toBe(99.5);
   });
 });
 
 describe("newLevelBefore / newLevelAfter", () => {
   const levels = [5, 50, 99];
   it("uses the neighbour, or the end of the range", () => {
-    expect(newLevelBefore(levels, 1, 100)).toBe(midLevel(5, 50, 100));
-    expect(newLevelBefore(levels, 0, 100)).toBe(midLevel(0, 5, 100));
-    expect(newLevelAfter(levels, 2, 100)).toBe(100);
-    expect(newLevelBefore([0, 1], 0, 100)).toBeUndefined();
-    expect(newLevelAfter([0, 1], 0, 100)).toBeUndefined();
+    expect(newLevelBefore(levels, 1, 100, model)).toBe(
+      midLevel(5, 50, 100, model),
+    );
+    expect(newLevelBefore(levels, 0, 100, model)).toBe(
+      midLevel(0, 5, 100, model),
+    );
+    expect(newLevelAfter(levels, 2, 100, model)).toBe(100);
+    expect(newLevelBefore([0, 1], 0, 100, model)).toBeUndefined();
+    expect(newLevelAfter([0, 1], 0, 100, model)).toBeUndefined();
   });
 });
 

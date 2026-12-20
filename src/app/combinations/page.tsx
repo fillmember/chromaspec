@@ -3,9 +3,9 @@
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp } from "lodash";
-import Link from "next/link";
 
 import { allColors, atomLevels } from "@/atoms/userdata";
+import { EmptyState } from "@/components/EmptyState";
 import { validatedJSONStorage } from "@/utils/storage";
 
 import { ContrastPicker, isPair, Pair, SwatchPosition } from "./ContrastPicker";
@@ -31,14 +31,7 @@ export default function PageCombinations() {
   const [stored, setPair] = useAtom(atomPair);
 
   if (scales.length === 0 || levels.length === 0) {
-    return (
-      <section className="my-8">
-        <h2 className="text-xl">No Scales Available</h2>
-        <Link href="/" className="text-lg text-blue-800 underline">
-          Go to Scales page
-        </Link>
-      </section>
-    );
+    return <EmptyState />;
   }
 
   const columns = constructExtendedSwatches(levels);

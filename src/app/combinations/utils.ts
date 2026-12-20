@@ -18,6 +18,7 @@ const graySwatch = (lightness: 0 | 1): Swatch => {
     srgb: oklch,
     outsideSRGB: false,
     requestedChroma: 0,
+    luminance: lightness,
     hex: lightness === 1 ? "#ffffff" : "#000000",
     css: `oklch(${lightness} 0 0)`,
   };

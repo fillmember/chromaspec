@@ -1,8 +1,17 @@
 import clsx from "clsx";
+import { useAtomValue } from "jotai/react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
+import { match } from "@/utils/expr";
 
-/** A level's luminance (Y) and its gray's OKLCH L, to 3 decimals. */
+import { atomLevelSpreads } from "./atoms";
+
+/**
+ * A level's stable quantity, which every scale shares at it, then the lowest
+ * and highest of the other quantity across scales, to 3 decimals. With stable
+ * Y: Y, L min, L max. With stable L: L, Y min, Y max.
+ */
 export function LevelStats({
   level,
   className,
@@ -13,6 +22,31 @@ export function LevelStats({
   /** For the `dt`s. */
   labelClassName: string;
 }) {
+  const levelModel = useLevelModel();
+  const levelSpread = useAtomValue(atomLevelSpreads).get(level);
+  const { stableName, stableValue, varyingName, varyingRange } = match(
+    levelModel,
+    "stableQuantity",
+    {
+      Y: () => ({
+        stableName: "Y",
+        stableValue: yForLevel(level, levelModel),
+        varyingName: "L",
+        varyingRange: levelSpread?.lightness,
+      }),
+      L: () => ({
+        stableName: "L",
+        stableValue: lightnessOfLevel(level, levelModel),
+        varyingName: "Y",
+        varyingRange: levelSpread?.luminance,
+      }),
+    },
+  );
+  const statRows: [string, number | undefined][] = [
+    [stableName, stableValue],
+    [`${varyingName} min`, varyingRange?.min],
+    [`${varyingName} max`, varyingRange?.max],
+  ];
   return (
     <dl
       className={clsx(
@@ -20,10 +54,12 @@ export function LevelStats({
         className,
       )}
     >
-      <dt className={clsx("font-sans", labelClassName)}>Y</dt>
-      <dd>{yForLevel(level).toFixed(3)}</dd>
-      <dt className={clsx("font-sans", labelClassName)}>L (gray)</dt>
-      <dd>{lightnessOfLevel(level).toFixed(3)}</dd>
+      {statRows.map(([name, value]) => (
+        <div key={name} className="contents">
+          <dt className={clsx("font-sans", labelClassName)}>{name}</dt>
+          <dd>{value === undefined ? "–" : value.toFixed(3)}</dd>
+        </div>
+      ))}
     </dl>
   );
 }

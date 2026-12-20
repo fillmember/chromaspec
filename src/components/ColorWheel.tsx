@@ -8,6 +8,7 @@ import {
   peakLightness,
   swatchGamutShare,
 } from "@/atoms/chromaCurve";
+import { useLevelModel } from "@/atoms/useLevelModel";
 import { ScaleDataWithComputedData } from "@/atoms/userdata";
 import { Harmony, harmonyHues, ON_GUIDE } from "@/features/harmonies";
 import {
@@ -71,6 +72,7 @@ export function ColorWheel({
   /** Scales locked onto the guides, which turn with the selected one. */
   followers: number[];
 }) {
+  const levelModel = useLevelModel();
   const svgRef = useRef<SVGSVGElement>(null);
   const [dragging, setDragging] = useState<number>();
   const drag = useRef<{
@@ -86,7 +88,10 @@ export function ColorWheel({
 
   const selectedScale = scales[selected];
   const outlineL = selectedScale
-    ? round(peakLightness(selectedScale.chroma, selectedScale.hue), 2)
+    ? round(
+        peakLightness(selectedScale.chroma, selectedScale.hue, levelModel),
+        2,
+      )
     : 0.5;
   const srgbPath = useMemo(() => srgbOutline(outlineL), [outlineL]);
 
@@ -109,7 +114,7 @@ export function ColorWheel({
 
   const onKeyDown = (index: number) => (evt: KeyboardEvent<SVGElement>) => {
     const { hue, chroma } = scales[index];
-    const share = gamutShare(chroma, hue);
+    const share = gamutShare(chroma, hue, levelModel);
     const big = evt.shiftKey;
     const next = {
       ArrowLeft: [hue - (big ? 10 : 1), share],
@@ -216,7 +221,7 @@ export function ColorWheel({
         {order.map((index) => {
           const scale = scales[index];
           const isSelected = index === selected;
-          const share = gamutShare(scale.chroma, scale.hue);
+          const share = gamutShare(scale.chroma, scale.hue, levelModel);
           const [hx, hy] = polar(scale.hue, share * R);
           return (
             <g key={index}>
@@ -318,7 +323,7 @@ export function ColorWheel({
                   cx={hx}
                   cy={hy}
                   r={isSelected ? 13 : 11}
-                  fill={peakColor(scale.chroma, scale.hue)}
+                  fill={peakColor(scale.chroma, scale.hue, levelModel)}
                   className="stroke-white drop-shadow-sm"
                   strokeWidth="2"
                 />

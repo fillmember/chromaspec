@@ -4,11 +4,11 @@ import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp, round } from "lodash";
-import Link from "next/link";
-import { CSSProperties, useState } from "react";
+import { useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
 import { useFormatLevel } from "@/atoms/useFormatLevel";
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   allColors,
   ScaleData,
@@ -16,6 +16,7 @@ import {
 } from "@/atoms/userdata";
 import { useUserData } from "@/atoms/useUserData";
 import { ColorWheel } from "@/components/ColorWheel";
+import { EmptyState } from "@/components/EmptyState";
 import { RadioGroup } from "@/components/RadioGroup";
 import {
   ChromaCurveEditor,
@@ -23,6 +24,7 @@ import {
   FieldName,
 } from "@/components/ScaleFields";
 import { HueSlider } from "@/components/Slider";
+import { SwatchSurface } from "@/components/SwatchSurface";
 import {
   harmonies,
   harmonyById,
@@ -43,6 +45,7 @@ const atomHarmony = atomWithStorage<HarmonyId>(
 export default function PagePalette() {
   const { updateScale, updateScales } = useUserData();
   const [scales] = useAtom(allColors);
+  const levelModel = useLevelModel();
   const [harmonyId, setHarmonyId] = useAtom(atomHarmony);
   const [selectedRaw, setSelected] = useState(0);
   // Which scales turn with the selected one. Kept, not recomputed on every
@@ -50,14 +53,7 @@ export default function PagePalette() {
   const [locked, setLocked] = useState<{ key: string; ids: number[] }>();
 
   if (scales.length === 0) {
-    return (
-      <section className="my-8">
-        <h2 className="text-xl">No Scales Available</h2>
-        <Link href="/" className="text-lg text-blue-800 underline">
-          Go to Scales page
-        </Link>
-      </section>
-    );
+    return <EmptyState />;
   }
 
   const selected = clamp(selectedRaw, 0, scales.length - 1);
@@ -85,7 +81,12 @@ export default function PagePalette() {
         ? { hue: roundedHue }
         : {
             hue: roundedHue,
-            chroma: withGamutShare(target.chroma, roundedHue, share),
+            chroma: withGamutShare(
+              target.chroma,
+              roundedHue,
+              share,
+              levelModel,
+            ),
           };
     const delta = roundedHue - target.hue;
     if (index !== selected) {
@@ -190,30 +191,11 @@ function SelectedScale({
             <div className="text-center font-mono text-xs text-neutral-500">
               {format(s.level)}
             </div>
-            <div
-              className="relative h-14 swatch"
-              style={{ "--swatch": s.css } as CSSProperties}
+            <SwatchSurface
+              swatch={s}
+              className="h-14"
               title={`${s.css}\n${s.hex}`}
-            >
-              {s.outsideSRGB && (
-                <svg
-                  className="absolute right-0 bottom-0 size-5"
-                  viewBox="0 0 10 10"
-                  aria-hidden
-                >
-                  <polygon points="10,0 10,10 0,10" fill={s.hex} />
-                  <line
-                    x1="10"
-                    y1="0"
-                    x2="0"
-                    y2="10"
-                    stroke="currentColor"
-                    strokeOpacity="0.35"
-                    strokeWidth="0.4"
-                  />
-                </svg>
-              )}
-            </div>
+            />
           </li>
         ))}
       </ol>

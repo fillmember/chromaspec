@@ -2,12 +2,14 @@
  * Editing levels on the Levels page: snapping, picking a free level between
  * two others, drag limits and spacing levels evenly.
  */
+import type { Swatch } from "@/atoms/userdata";
 import {
   levelOfY,
   levelStep,
   normalizeLevels,
   roundLevel,
   yForLevel,
+  type LevelModel,
   type LevelScale,
 } from "@/features/levels";
 
@@ -23,13 +25,18 @@ export const snapLevel = (value: number, scale: LevelScale) => {
  * The level halfway in luminance (Y) between levels `lower` < `upper`, on
  * `scale`; undefined when no step is free between them.
  */
-export const midLevel = (lower: number, upper: number, scale: LevelScale) => {
+export const midLevel = (
+  lower: number,
+  upper: number,
+  scale: LevelScale,
+  model: LevelModel,
+) => {
   const step = levelStep(scale);
   const lowestFree = roundLevel(lower + step);
   const highestFree = roundLevel(upper - step);
   if (lowestFree > highestFree) return undefined;
   const midByLuminance = snapLevel(
-    levelOfY((yForLevel(lower) + yForLevel(upper)) / 2),
+    levelOfY((yForLevel(lower, model) + yForLevel(upper, model)) / 2, model),
     scale,
   );
   return Math.min(highestFree, Math.max(lowestFree, midByLuminance));
@@ -43,10 +50,11 @@ export const newLevelBefore = (
   levels: number[],
   index: number,
   scale: LevelScale,
+  model: LevelModel,
 ) => {
   const level = levels[index];
-  if (index > 0) return midLevel(levels[index - 1], level, scale);
-  return level > 0 ? (midLevel(0, level, scale) ?? 0) : undefined;
+  if (index > 0) return midLevel(levels[index - 1], level, scale, model);
+  return level > 0 ? (midLevel(0, level, scale, model) ?? 0) : undefined;
 };
 
 /** Like `newLevelBefore`, towards black (100). */
@@ -54,11 +62,12 @@ export const newLevelAfter = (
   levels: number[],
   index: number,
   scale: LevelScale,
+  model: LevelModel,
 ) => {
   const level = levels[index];
   if (index < levels.length - 1)
-    return midLevel(level, levels[index + 1], scale);
-  return level < 100 ? (midLevel(level, 100, scale) ?? 100) : undefined;
+    return midLevel(level, levels[index + 1], scale, model);
+  return level < 100 ? (midLevel(level, 100, scale, model) ?? 100) : undefined;
 };
 
 /** How far `levels[index]` can move without reaching its neighbours. */
@@ -150,3 +159,26 @@ export const snapWithin = (
       : roundLevel(Math.floor(max / snapStep + 1e-9) * snapStep);
   return edge >= min && edge <= max ? edge : undefined;
 };
+
+/** The lowest and highest of some values. */
+export interface ValueRange {
+  min: number;
+  max: number;
+}
+
+/** How far a level's swatches spread across scales, in L and in Y. */
+export interface LevelSpread {
+  lightness: ValueRange;
+  luminance: ValueRange;
+}
+
+const rangeOf = (values: number[]): ValueRange => ({
+  min: Math.min(...values),
+  max: Math.max(...values),
+});
+
+/** The spread of `swatches`, all at one level. `swatches` is not empty. */
+export const spreadOfSwatches = (swatches: Swatch[]): LevelSpread => ({
+  lightness: rangeOf(swatches.map((swatch) => swatch.oklch.l)),
+  luminance: rangeOf(swatches.map((swatch) => swatch.luminance)),
+});

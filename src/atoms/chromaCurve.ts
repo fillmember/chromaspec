@@ -7,13 +7,18 @@ import * as culori from "culori";
 import { clamp, round } from "lodash";
 
 import type { ScaleData, Swatch } from "@/atoms/userdata";
-import { lightnessOfLevel, yForLevel } from "@/features/levels";
+import {
+  lightnessOfLevel,
+  yForLevel,
+  type LevelModel,
+} from "@/features/levels";
 import {
   clampToGamut,
   findLOfAColorWithTargetLuminance,
   gamutShareAt,
   maxChroma,
 } from "@/utils/color";
+import { match } from "@/utils/expr";
 
 export type ChromaMode = "absolute" | "relative";
 
@@ -57,22 +62,30 @@ export const levelPosition = (level: number) => level / 100;
  * The chroma the curve asks for at its peak, before any gamut clamping:
  * the handle's height in the chart. A scale's `peakSwatch` is what is shown.
  */
-export const requestedPeakChroma = (chroma: ScaleData["chroma"], hue: number) =>
+export const requestedPeakChroma = (
+  chroma: ScaleData["chroma"],
+  hue: number,
+  model: LevelModel,
+) =>
   chroma.multiplier *
-  chromaUnitAt(chromaModeOf(chroma), peakLightness(chroma, hue), hue);
+  chromaUnitAt(chromaModeOf(chroma), peakLightness(chroma, hue, model), hue);
 
 /**
  * The colour at the curve's peak (the chart's peak handle): Peak's
  * lightness, the requested peak chroma clamped into P3, and the scale's hue.
  * It can sit between levels, so it need not be one of the swatches.
  */
-export const peakColor = (chroma: ScaleData["chroma"], hue: number) =>
+export const peakColor = (
+  chroma: ScaleData["chroma"],
+  hue: number,
+  model: LevelModel,
+) =>
   culori.formatCss(
     clampToGamut(
       {
         mode: "oklch",
-        l: peakLightness(chroma, hue),
-        c: requestedPeakChroma(chroma, hue),
+        l: peakLightness(chroma, hue, model),
+        c: requestedPeakChroma(chroma, hue, model),
         h: hue,
       },
       "p3",
@@ -84,11 +97,13 @@ export const convertChromaMode = (
   chroma: ScaleData["chroma"],
   mode: ChromaMode,
   hue: number,
+  model: LevelModel,
 ): ScaleData["chroma"] => {
   // The same chroma at the peak is the same colour, so the same lightness
   // whichever mode reads it.
-  const unit = chromaUnitAt(mode, peakLightness(chroma, hue), hue);
-  const multiplier = unit > 0 ? requestedPeakChroma(chroma, hue) / unit : 0;
+  const unit = chromaUnitAt(mode, peakLightness(chroma, hue, model), hue);
+  const multiplier =
+    unit > 0 ? requestedPeakChroma(chroma, hue, model) / unit : 0;
   return {
     ...chroma,
     mode,
@@ -116,29 +131,38 @@ export const chromaAt = (
 
 /**
  * OKLCH lightness of the colour a scale shows at `level`, which can fall
- * between its levels: where the sRGB colour at the curve's chroma has the
- * level's luminance. Hues differ, so this is not the gray's lightness.
+ * between its levels. With stable L it is the gray's lightness. With stable Y
+ * it is where the sRGB colour at the curve's chroma has the gray's luminance,
+ * which differs from hue to hue.
  */
 export const lightnessAtLevel = (
   chroma: ScaleData["chroma"],
   level: number,
   hue: number,
-) => {
-  const t = levelPosition(level);
-  return findLOfAColorWithTargetLuminance(
-    yForLevel(level),
-    (l) =>
-      clampToGamut(
-        { mode: "oklch", l, c: chromaAt(chroma, t, l, hue), h: hue },
-        "rgb",
-      ),
-    lightnessOfLevel(level),
-  );
-};
+  model: LevelModel,
+): number =>
+  match(model, "stableQuantity", {
+    L: () => lightnessOfLevel(level, model),
+    Y: () => {
+      const t = levelPosition(level);
+      return findLOfAColorWithTargetLuminance(
+        yForLevel(level, model),
+        (l) =>
+          clampToGamut(
+            { mode: "oklch", l, c: chromaAt(chroma, t, l, hue), h: hue },
+            "rgb",
+          ),
+        lightnessOfLevel(level, model),
+      );
+    },
+  });
 
 /** `lightnessAtLevel` at the curve's peak. */
-export const peakLightness = (chroma: ScaleData["chroma"], hue: number) =>
-  lightnessAtLevel(chroma, chroma.peak * 100, hue);
+export const peakLightness = (
+  chroma: ScaleData["chroma"],
+  hue: number,
+  model: LevelModel,
+) => lightnessAtLevel(chroma, chroma.peak * 100, hue, model);
 
 /**
  * How saturated a scale is relative to what its hue allows: the requested
@@ -146,10 +170,18 @@ export const peakLightness = (chroma: ScaleData["chroma"], hue: number) =>
  * capped at 1. In relative mode this is just `multiplier`. Unlike the
  * shown chroma, it does not depend on Peak or Curvature.
  */
-export const gamutShare = (chroma: ScaleData["chroma"], hue: number) => {
+export const gamutShare = (
+  chroma: ScaleData["chroma"],
+  hue: number,
+  model: LevelModel,
+) => {
   if (chromaModeOf(chroma) === "relative")
     return clamp(chroma.multiplier, 0, 1);
-  return gamutShareAt(chroma.multiplier, peakLightness(chroma, hue), hue);
+  return gamutShareAt(
+    chroma.multiplier,
+    peakLightness(chroma, hue, model),
+    hue,
+  );
 };
 
 /** The chroma settings that give a scale gamut share `share` at `hue`. */
@@ -157,12 +189,13 @@ export const withGamutShare = (
   chroma: ScaleData["chroma"],
   hue: number,
   share: number,
+  model: LevelModel,
 ): ScaleData["chroma"] => {
   const mode = chromaModeOf(chroma);
   const multiplier =
     mode === "relative"
       ? share
-      : share * maxChroma(peakLightness(chroma, hue), hue, "p3");
+      : share * maxChroma(peakLightness(chroma, hue, model), hue, "p3");
   return {
     ...chroma,
     multiplier: roundMultiplier(
