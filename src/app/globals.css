@@ -234,7 +234,7 @@
   --swatch-fg-1: color-mix(in oklch, var(--swatch) 90%, var(--swatch-fg-5));
   --swatch-fg-2: color-mix(in oklch, var(--swatch) 65%, var(--swatch-fg-5));
   --swatch-fg-3: color-mix(in oklch, var(--swatch) 40%, var(--swatch-fg-5));
-  --swatch-fg-3: color-mix(in oklch, var(--swatch) 20%, var(--swatch-fg-5));
+  --swatch-fg-4: color-mix(in oklch, var(--swatch) 20%, var(--swatch-fg-5));
 }
 
 @layer utilities {

@@ -117,7 +117,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
         <dd>
           <button
             type="button"
-            className="pointer-events-auto -mx-0.5 rounded-xs px-0.5 text-(--swatch-fg-2) transition uppercase hover:text-(--swatch-fg-4) hover:underline cursor-pointer"
+            className="pointer-events-auto -mx-0.5 cursor-pointer rounded-xs px-0.5 text-(--swatch-fg-2) uppercase transition hover:text-(--swatch-fg-4) hover:underline"
             title={outsideSRGB ? "sRGB" : undefined}
             aria-label={`Copy ${name} ${label} as hex`}
             onClick={() => copy(hex, "hex")}
