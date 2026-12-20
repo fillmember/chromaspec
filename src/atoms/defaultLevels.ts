@@ -1,6 +1,6 @@
 import {
-  combinationOf,
   defaultLevelModel,
+  getModelId,
   type LevelCombination,
   type LevelModel,
 } from "@/features/levels";
@@ -22,6 +22,6 @@ const recommendedLevelsByCombination: Record<LevelCombination, number[]> = {
 
 /** The levels that suit `model` best. */
 export const recommendedLevels = (model: LevelModel) =>
-  recommendedLevelsByCombination[combinationOf(model)];
+  recommendedLevelsByCombination[getModelId(model)];
 
 export const defaultLevels = recommendedLevels(defaultLevelModel);

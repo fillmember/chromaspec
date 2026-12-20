@@ -256,17 +256,18 @@ export function LevelGraph({
               {shownLevels.map((level, i) => {
                 // Behind the dot: the Y of this level's swatches across all
                 // scales, which only spreads when L is the stable quantity.
-                const spread = spreadAt(level);
-                if (!spread) return null;
-                const top = yOf(spread.luminance.max) - DOT_SIZE / 2;
-                const bottom = yOf(spread.luminance.min) + DOT_SIZE / 2;
+                const levelSpread = spreadAt(level);
+                if (!levelSpread) return null;
+                const pillTop = yOf(levelSpread.luminance.max) - DOT_SIZE / 2;
+                const pillBottom =
+                  yOf(levelSpread.luminance.min) + DOT_SIZE / 2;
                 return (
                   <rect
                     key={i}
                     x={levelPositions[i].x - DOT_SIZE / 2}
-                    y={top}
+                    y={pillTop}
                     width={DOT_SIZE}
-                    height={bottom - top}
+                    height={pillBottom - pillTop}
                     rx={DOT_SIZE / 2}
                     className="fill-neutral-100"
                   />

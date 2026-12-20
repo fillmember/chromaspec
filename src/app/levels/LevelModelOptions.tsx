@@ -14,7 +14,7 @@ import {
   atomStableQuantity,
 } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
-import { combinationOf, type LevelCombination } from "@/features/levels";
+import { getModelId, type LevelCombination } from "@/features/levels";
 
 interface CombinationSummary {
   name: string;
@@ -120,7 +120,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
   const [luminanceCurve, setLuminanceCurve] = useAtom(atomLuminanceCurve);
   const levelModel = useAtomValue(atomLevelModel);
   const [levels, setLevels] = useAtom(atomLevels);
-  const summary = combinationSummaries[combinationOf(levelModel)];
+  const summary = combinationSummaries[getModelId(levelModel)];
   const levelsForSetup = recommendedLevels(levelModel);
   const usingLevelsForSetup = isEqual(levels, levelsForSetup);
   return (

@@ -170,7 +170,7 @@ const atomWithOptionalParam = <Value extends string>(
     defaultValue,
     {
       getItem(storedKey, initialValue) {
-        const stored = urlStorage.peek(storedKey);
+        const stored = urlStorage.peekRawParam(storedKey);
         return values.find((value) => value === stored) ?? initialValue;
       },
       setItem(storedKey, value) {

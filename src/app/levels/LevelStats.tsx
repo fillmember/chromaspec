@@ -22,16 +22,18 @@ export function LevelStats({
   labelClassName: string;
 }) {
   const levelModel = useLevelModel();
-  const spread = useAtomValue(atomLevelSpreads).get(level);
+  const levelSpread = useAtomValue(atomLevelSpreads).get(level);
   const stableY = levelModel.stableQuantity === "Y";
-  const varying = stableY ? spread?.lightness : spread?.luminance;
+  const varyingRange = stableY
+    ? levelSpread?.lightness
+    : levelSpread?.luminance;
   const varyingName = stableY ? "L" : "Y";
-  const rows: [string, number | undefined][] = [
+  const statRows: [string, number | undefined][] = [
     stableY
       ? ["Y", yForLevel(level, levelModel)]
       : ["L", lightnessOfLevel(level, levelModel)],
-    [`${varyingName} min`, varying?.min],
-    [`${varyingName} max`, varying?.max],
+    [`${varyingName} min`, varyingRange?.min],
+    [`${varyingName} max`, varyingRange?.max],
   ];
   return (
     <dl
@@ -40,7 +42,7 @@ export function LevelStats({
         className,
       )}
     >
-      {rows.map(([name, value]) => (
+      {statRows.map(([name, value]) => (
         <div key={name} className="contents">
           <dt className={clsx("font-sans", labelClassName)}>{name}</dt>
           <dd>{value === undefined ? "–" : value.toFixed(3)}</dd>
