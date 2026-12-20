@@ -11,7 +11,7 @@ const easedCurveLevels = [
 ];
 
 /** The log curve's light levels are far apart, so 2 fills the gap to white. */
-const logCurveLevels = [2, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99];
+const logCurveLevels = [2, 5, 10, 15, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99];
 
 const recommendedLevelsByCombination: Record<LevelCombination, number[]> = {
   "Y-eased": easedCurveLevels,
