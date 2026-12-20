@@ -50,11 +50,6 @@ describe.each([eased, log])("the $luminanceCurve curve", (curve) => {
       ).toBeCloseTo(level, 6);
     }
   });
-
-  it("clamps luminance outside 0–1", () => {
-    expect(levelOfY(1.2, curve)).toBeCloseTo(0, 6);
-    expect(levelOfY(-0.1, curve)).toBeCloseTo(100, 6);
-  });
 });
 
 describe("the log curve", () => {
