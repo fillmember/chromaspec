@@ -33,12 +33,12 @@ const PLOT_H = H - M.top - M.bottom;
 
 const COLORS = {
   curve: { stroke: "stroke-neutral-950", fill: "fill-neutral-950" },
-  p3: { stroke: "stroke-red-500", fill: "fill-red-500" },
-  srgb: { stroke: "stroke-orange-400", fill: "fill-orange-400" },
+  p3: { stroke: "stroke-blue-500", fill: "fill-blue-500" },
+  srgb: { stroke: "stroke-blue-100", fill: "fill-blue-100" },
   grid: { stroke: "stroke-neutral-100", fill: "fill-neutral-100" },
   axis: { stroke: "stroke-neutral-500", fill: "fill-neutral-500" },
   hatch: { stroke: "stroke-neutral-100", fill: "fill-neutral-10" },
-  p3Only: { fill: "fill-yellow-20" },
+  p3Only: { fill: "fill-blue-20" },
   marker: { fill: "fill-white" },
 };
 
