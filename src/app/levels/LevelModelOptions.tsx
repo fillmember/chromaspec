@@ -127,75 +127,83 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
     <div
       id={id}
       className={clsx(
-        "grid transition-[grid-template-rows,visibility] duration-200 motion-reduce:transition-none",
+        "grid transition-[grid-template-rows,visibility] duration-300 motion-reduce:transition-none",
         open ? "grid-rows-[1fr]" : "invisible grid-rows-[0fr]",
       )}
     >
       <div className="overflow-hidden">
-        <div className="mt-4 space-y-4 rounded-lg bg-neutral-10 p-4">
-          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3">
-            <span className="text-sm text-neutral-700" aria-hidden>
-              Level to Lightness computation
+        <div className="mt-4 grid gap-4 rounded-lg bg-neutral-10 p-4 md:grid-cols-[auto_1fr] md:gap-8">
+          <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3 self-start">
+            <span
+              className="text-sm whitespace-nowrap text-neutral-700"
+              aria-hidden
+            >
+              Same across hues
             </span>
             <RadioGroup
-              label="Level to Lightness mapping"
+              label="Same across hues"
               variant="pill"
               options={[
                 {
                   value: "Y",
-                  label: "Consistent Luminance",
+                  label: "Luminance",
                 },
                 {
                   value: "L",
-                  label: "Predictable Lightness",
+                  label: "Lightness",
                 },
               ]}
               value={stableQuantity}
               onChange={setStableQuantity}
             />
-            <span className="text-sm text-neutral-700" aria-hidden>
-              Curve used in the mapping
+            <span
+              className="text-sm whitespace-nowrap text-neutral-700"
+              aria-hidden
+            >
+              Level spacing
             </span>
             <RadioGroup
-              label="Curve used in the mapping"
+              label="Level spacing"
               variant="pill"
               options={[
                 {
                   value: "eased",
-                  label: "Eased Curve",
+                  label: "Eased",
                 },
                 {
                   value: "log",
-                  label: "Log Curve",
+                  label: "Log",
                 },
               ]}
               value={luminanceCurve}
               onChange={setLuminanceCurve}
             />
           </div>
-          <div
-            className="max-w-prose space-y-2 text-sm text-neutral-700"
-            aria-live="polite"
-          >
-            <p className="font-medium text-neutral-950">{summary.name}</p>
-            {summary.description}
+          <div className="space-y-4">
+            <div
+              className="max-w-prose space-y-2 text-sm text-neutral-700"
+              aria-live="polite"
+            >
+              <p className="font-medium text-neutral-950">{summary.name}</p>
+              {summary.description}
+            </div>
+            <button
+              type="button"
+              className="btn btn-sm disabled:cursor-default disabled:hover:bg-neutral-20"
+              disabled={usingLevelsForSetup}
+              onClick={() => setLevels(levelsForSetup)}
+            >
+              {usingLevelsForSetup ? (
+                <>
+                  <icons.Check /> Using recommended levels
+                </>
+              ) : (
+                <>
+                  <icons.RefreshCcw /> Use recommended levels
+                </>
+              )}
+            </button>
           </div>
-          <button
-            type="button"
-            className="btn btn-sm disabled:cursor-default disabled:hover:bg-neutral-20"
-            disabled={usingLevelsForSetup}
-            onClick={() => setLevels(levelsForSetup)}
-          >
-            {usingLevelsForSetup ? (
-              <>
-                <icons.Check /> Using the levels recommended for this setup
-              </>
-            ) : (
-              <>
-                <icons.RefreshCcw /> Use levels recommended for this setup
-              </>
-            )}
-          </button>
         </div>
       </div>
     </div>
