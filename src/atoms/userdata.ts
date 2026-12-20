@@ -228,6 +228,8 @@ export interface Swatch {
   outsideSRGB: boolean;
   /** Chroma the curve asked for, before any gamut clamping. */
   requestedChroma: number;
+  /** WCAG luminance (Y) of `hex`, the colour as shipped. */
+  luminance: number;
   hex: string;
   css: string;
 }
@@ -271,13 +273,15 @@ const computeSwatch = (
   // gamut-mapped by the browser and its contrast is no longer what we report.
   const oklch = clampToGamut(requested, "p3");
   const srgb = clampToGamut(requested, "rgb");
+  const hex = culori.formatHex(srgb);
   return {
     level,
     oklch,
     srgb,
     outsideSRGB: !isInGamut(oklch, "rgb"),
     requestedChroma,
-    hex: culori.formatHex(srgb),
+    luminance: culori.wcagLuminance(hex),
+    hex,
     css: culori.formatCss(oklch),
   };
 };

@@ -25,6 +25,7 @@ import { useEmptySpaceGesture } from "./useEmptySpaceGesture";
 import { useGraphScale } from "./useGraphScale";
 import { useLevelDrag } from "./useLevelDrag";
 import { useLevelInput } from "./useLevelInput";
+import { useLevelSpread } from "./useLevelSpread";
 
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const MIN_TARGET = 24;
@@ -99,6 +100,8 @@ export function LevelGraph({
       setSelected,
       onMove,
     });
+
+  const spreadAt = useLevelSpread(levelDrag?.toLevel);
 
   const levelPositions = shownLevels.map((level) => ({
     x: xOf(level),
@@ -250,6 +253,25 @@ export function LevelGraph({
                   className="stroke-neutral-100"
                 />
               )}
+              {shownLevels.map((level, i) => {
+                // Behind the dot: the Y of this level's swatches across all
+                // scales, which only spreads when L is the stable quantity.
+                const spread = spreadAt(level);
+                if (!spread) return null;
+                const top = yOf(spread.luminance.max) - DOT_SIZE / 2;
+                const bottom = yOf(spread.luminance.min) + DOT_SIZE / 2;
+                return (
+                  <rect
+                    key={i}
+                    x={levelPositions[i].x - DOT_SIZE / 2}
+                    y={top}
+                    width={DOT_SIZE}
+                    height={bottom - top}
+                    rx={DOT_SIZE / 2}
+                    className="fill-neutral-100"
+                  />
+                );
+              })}
               {levelPositions.map((point, i) => (
                 <line
                   key={i}

@@ -2,6 +2,7 @@
  * Editing levels on the Levels page: snapping, picking a free level between
  * two others, drag limits and spacing levels evenly.
  */
+import type { Swatch } from "@/atoms/userdata";
 import {
   levelOfY,
   levelStep,
@@ -158,3 +159,26 @@ export const snapWithin = (
       : roundLevel(Math.floor(max / snapStep + 1e-9) * snapStep);
   return edge >= min && edge <= max ? edge : undefined;
 };
+
+/** The lowest and highest of some values. */
+export interface ValueRange {
+  min: number;
+  max: number;
+}
+
+/** How far a level's swatches spread across scales, in L and in Y. */
+export interface LevelSpread {
+  lightness: ValueRange;
+  luminance: ValueRange;
+}
+
+const rangeOf = (values: number[]): ValueRange => ({
+  min: Math.min(...values),
+  max: Math.max(...values),
+});
+
+/** The spread of `swatches`, all at one level. `swatches` is not empty. */
+export const spreadOfSwatches = (swatches: Swatch[]): LevelSpread => ({
+  lightness: rangeOf(swatches.map((swatch) => swatch.oklch.l)),
+  luminance: rangeOf(swatches.map((swatch) => swatch.luminance)),
+});
