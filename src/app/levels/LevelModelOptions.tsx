@@ -40,9 +40,9 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Consistent Luminance + Eased curve",
     description: (
       <>
-        Color scales produced by this setting will give every hue the same
-        contrast at the same pair of levels. Light shades get round level
-        numbers, like 5, 10 and 15.
+        Color scales produced by this setting give every hue the same contrast
+        at the same pair of levels. Light shades get round level numbers, like
+        5, 10 and 15.
         <br />
         Trade-off: contrast is less predictable than with the Log curve.
         <br />A balance between predictability and ease of use.
@@ -53,8 +53,8 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Consistent Luminance + Log curve",
     description: (
       <>
-        Color scales produced by this setting will make computing contrast easy:
-        any two levels 50 apart (x and x + 50) give 4.5–4.6:1 in every scale.
+        Color scales produced by this setting make computing contrast easy: any
+        two levels 50 apart (x and x + 50) give 4.5–4.6:1 in every scale.
         <br />
         Trade-off: light shades get harder-to-remember level numbers.
         <br />
@@ -67,8 +67,8 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Predictable Lightness + Eased curve",
     description: (
       <>
-        Color scales produced by this setting will have L values that are simple
-        to edit in their OKLCH expressions, with finely spaced light shades.
+        Color scales produced by this setting have L values that are simple to
+        edit in their OKLCH expressions, with finely spaced light shades.
         <br />
         Trade-off: contrast changes with both the hue and the position of a
         pair, so check the <CombinationsLink /> page for each pair.
@@ -83,16 +83,16 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Predictable Lightness + Log curve",
     description: (
       <>
-        Color scales produced by this setting will have L values that are simple
-        to edit in their OKLCH expressions. This is the closest to
-        Chromaspec&rsquo;s classic formula.
+        Color scales produced by this setting have L values that are simple to
+        edit in their OKLCH expressions. This is the closest to
+        Chromaspec&rsquo;s classic formula. In neutral and muted scales, any two
+        levels 50 apart give about 4.58:1.
         <br />
-        Trade-off: with Predictable Lightness, contrast changes with both the
-        hue and the position of a pair. Check the <CombinationsLink /> page for
-        the minimum contrast of each pair.
+        Trade-off: saturated colors drift from the 50-apart rule, so check the{" "}
+        <CombinationsLink /> page for their pairs.
         <br />
-        Suitable for systems that want predictable accessible pairs within a
-        scale, and can accept some variance across scales.
+        Suitable for systems whose text mostly sits on neutral or muted colors,
+        where the 50-apart rule still holds, while hues stay easy to edit.
       </>
     ),
   },
