@@ -1,9 +1,16 @@
 import clsx from "clsx";
+import { useAtomValue } from "jotai/react";
 
 import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
 
-/** A level's luminance (Y) and its gray's OKLCH L, to 3 decimals. */
+import { atomLevelSpreads } from "./atoms";
+
+/**
+ * A level's stable quantity, which every scale shares at it, then the lowest
+ * and highest of the other quantity across scales, to 3 decimals. With stable
+ * Y: Y, L min, L max. With stable L: L, Y min, Y max.
+ */
 export function LevelStats({
   level,
   className,
@@ -15,6 +22,17 @@ export function LevelStats({
   labelClassName: string;
 }) {
   const levelModel = useLevelModel();
+  const spread = useAtomValue(atomLevelSpreads).get(level);
+  const stableY = levelModel.stableQuantity === "Y";
+  const varying = stableY ? spread?.lightness : spread?.luminance;
+  const varyingName = stableY ? "L" : "Y";
+  const rows: [string, number | undefined][] = [
+    stableY
+      ? ["Y", yForLevel(level, levelModel)]
+      : ["L", lightnessOfLevel(level, levelModel)],
+    [`${varyingName} min`, varying?.min],
+    [`${varyingName} max`, varying?.max],
+  ];
   return (
     <dl
       className={clsx(
@@ -22,10 +40,12 @@ export function LevelStats({
         className,
       )}
     >
-      <dt className={clsx("font-sans", labelClassName)}>Y</dt>
-      <dd>{yForLevel(level, levelModel).toFixed(3)}</dd>
-      <dt className={clsx("font-sans", labelClassName)}>L (gray)</dt>
-      <dd>{lightnessOfLevel(level, levelModel).toFixed(3)}</dd>
+      {rows.map(([name, value]) => (
+        <div key={name} className="contents">
+          <dt className={clsx("font-sans", labelClassName)}>{name}</dt>
+          <dd>{value === undefined ? "–" : value.toFixed(3)}</dd>
+        </div>
+      ))}
     </dl>
   );
 }
