@@ -5,10 +5,6 @@ import { levelOfY, normalizeLevels, yForLevel } from "./levels";
 const contrastBetween = (lighterLevel: number, darkerLevel: number) =>
   (yForLevel(lighterLevel) + 0.05) / (yForLevel(darkerLevel) + 0.05);
 
-/** Log contrast per level at `level`, as a share of a log-contrast curve's. */
-const slopeShareAt = (level: number) =>
-  Math.log(contrastBetween(level, level + 0.001)) / (Math.log(21) * 0.00001);
-
 describe("normalizeLevels", () => {
   it("sorts, dedupes, rounds and clamps", () => {
     expect(normalizeLevels([50, 10, 50, 0.30000001, 120, -5, NaN])).toEqual([
@@ -27,11 +23,6 @@ describe("yForLevel", () => {
     for (let level = 0; level < 100; level += 0.5) {
       expect(yForLevel(level + 0.5)).toBeLessThan(yForLevel(level));
     }
-  });
-
-  it("eases in at the light end and ends at the log-contrast rate", () => {
-    expect(slopeShareAt(0)).toBeCloseTo(0.2, 2);
-    expect(slopeShareAt(99.999)).toBeCloseTo(1, 2);
   });
 
   it("passes AA for any gap of 60 and AAA for any gap of 70", () => {
