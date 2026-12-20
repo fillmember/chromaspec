@@ -28,6 +28,12 @@ export const defaultLevelModel: LevelModel = {
   stableQuantity: "Y",
 };
 
+/** One of the four combinations, as a key: "Y-eased", "L-log", … */
+export type LevelCombination = `${StableQuantity}-${LuminanceCurve}`;
+
+export const combinationOf = (model: LevelModel): LevelCombination =>
+  `${model.stableQuantity}-${model.luminanceCurve}`;
+
 /** Added to Y in WCAG contrast: (Y1 + 0.05) / (Y2 + 0.05). */
 const FLARE = 0.05;
 

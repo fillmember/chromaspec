@@ -1,9 +1,17 @@
 import clsx from "clsx";
-import { useAtom } from "jotai/react";
+import { useAtom, useAtomValue } from "jotai/react";
+import { isEqual } from "lodash";
+import * as icons from "lucide-react";
 
-import { atomLuminanceCurve, atomStableQuantity } from "@/atoms/userdata";
+import { recommendedLevels } from "@/atoms/defaultLevels";
+import {
+  atomLevelModel,
+  atomLevels,
+  atomLuminanceCurve,
+  atomStableQuantity,
+} from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
-import type { LuminanceCurve, StableQuantity } from "@/features/levels";
+import { combinationOf, type LevelCombination } from "@/features/levels";
 
 interface CombinationSummary {
   name: string;
@@ -16,10 +24,7 @@ interface CombinationSummary {
  * What each combination is good and bad at, written to one template so the
  * four read alike and only their differences stand out.
  */
-const combinationSummaries: Record<
-  `${StableQuantity}-${LuminanceCurve}`,
-  CombinationSummary
-> = {
+const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
   "Y-eased": {
     name: "Stable Y + Eased curve",
     strengths:
@@ -64,7 +69,11 @@ const combinationSummaries: Record<
 export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
   const [stableQuantity, setStableQuantity] = useAtom(atomStableQuantity);
   const [luminanceCurve, setLuminanceCurve] = useAtom(atomLuminanceCurve);
-  const summary = combinationSummaries[`${stableQuantity}-${luminanceCurve}`];
+  const levelModel = useAtomValue(atomLevelModel);
+  const [levels, setLevels] = useAtom(atomLevels);
+  const summary = combinationSummaries[combinationOf(levelModel)];
+  const levelsForSetup = recommendedLevels(levelModel);
+  const usingLevelsForSetup = isEqual(levels, levelsForSetup);
   return (
     <div
       id={id}
@@ -126,6 +135,22 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
             {summary.weaknesses}. This combination is suitable for{" "}
             {summary.suitableFor}.
           </p>
+          <button
+            type="button"
+            className="btn btn-sm disabled:cursor-default disabled:hover:bg-neutral-20"
+            disabled={usingLevelsForSetup}
+            onClick={() => setLevels(levelsForSetup)}
+          >
+            {usingLevelsForSetup ? (
+              <>
+                <icons.Check /> Using the levels recommended for this setup
+              </>
+            ) : (
+              <>
+                <icons.RefreshCcw /> Use levels recommended for this setup
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>
