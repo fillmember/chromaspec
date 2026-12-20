@@ -54,6 +54,17 @@ const getItem = <T = unknown>(
   return decode(existingData).orDefault(initialValue);
 };
 
+/**
+ * The raw value of `key`, or null; unlike `getItem`, a missing key stays
+ * missing instead of being written.
+ */
+const peek = (key: string): string | null => {
+  if (typeof window === "undefined") return null;
+  return (
+    pending.get(key) ?? new URLSearchParams(window.location.search).get(key)
+  );
+};
+
 const remove = (key: string) => {
   pending.delete(key);
   const params = new URLSearchParams(window.location.search);
@@ -62,7 +73,7 @@ const remove = (key: string) => {
 };
 
 /** The URL query string; values are encoded by the caller. */
-export const urlStorage = { getItem, setItem, remove };
+export const urlStorage = { getItem, setItem, peek, remove };
 
 /**
  * JSON localStorage for `atomWithStorage` that only lets through values

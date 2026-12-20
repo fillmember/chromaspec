@@ -4,6 +4,7 @@ import { formatCss } from "culori";
 import * as icons from "lucide-react";
 import { CSSProperties } from "react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   ActionMenu,
   ActionMenuItem,
@@ -42,10 +43,13 @@ export function LevelList({
   onMove: (from: number, to: number) => void;
   onDelete: (level: number) => void;
 }) {
+  const levelModel = useLevelModel();
   const newLevelsBefore = levels.map((_, i) =>
-    newLevelBefore(levels, i, scale),
+    newLevelBefore(levels, i, scale, levelModel),
   );
-  const newLevelsAfter = levels.map((_, i) => newLevelAfter(levels, i, scale));
+  const newLevelsAfter = levels.map((_, i) =>
+    newLevelAfter(levels, i, scale, levelModel),
+  );
   const levelBeforeFirst = newLevelsBefore[0];
   const levelAfterLast = newLevelsAfter[levels.length - 1];
   return (
@@ -57,7 +61,7 @@ export function LevelList({
       )}
       {levels.map((level, i) => {
         const levelText = formatLevel(level, scale);
-        const grayLightness = lightnessOfLevel(level);
+        const grayLightness = lightnessOfLevel(level, levelModel);
         return (
           <li
             key={level}

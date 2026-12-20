@@ -11,6 +11,7 @@ import {
   multiplierMax,
   multiplierStep,
 } from "@/atoms/chromaCurve";
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   atomLevels,
   ScaleData,
@@ -77,6 +78,7 @@ export function ChromaCurveEditor(props: IRowScale) {
   const { scale, updateScale } = props;
   const { chroma } = scale;
   const [levels] = useAtom(atomLevels);
+  const levelModel = useLevelModel();
   const mode = chromaModeOf(chroma);
   const modes: RadioOption<ChromaMode>[] = [
     {
@@ -98,7 +100,9 @@ export function ChromaCurveEditor(props: IRowScale) {
         options={modes}
         value={mode}
         onChange={(m) =>
-          updateScale({ chroma: convertChromaMode(chroma, m, scale.hue) })
+          updateScale({
+            chroma: convertChromaMode(chroma, m, scale.hue, levelModel),
+          })
         }
         className="col-span-full"
       />

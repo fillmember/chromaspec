@@ -9,7 +9,14 @@ import { computeScale, type ScaleData } from "@/atoms/userdata";
 import { findLOfAColorWithTargetLuminance, gamutShareAt } from "@/utils/color";
 
 import { autoName } from "./autoName";
-import { levelOfY, lightnessOfLevel, roundLevel, yForLevel } from "./levels";
+import {
+  levelOfLightness,
+  levelOfY,
+  lightnessOfLevel,
+  roundLevel,
+  yForLevel,
+  type LevelModel,
+} from "./levels";
 
 /** `levels` with `level` placed before the first larger one. */
 export const insertLevel = (levels: number[], level: number) => {
@@ -35,14 +42,18 @@ const scaleFromColor = (
   color: Oklch,
   level: number,
   takenNames: string[],
+  model: LevelModel,
 ): ScaleData => {
   const hue = round(color.h ?? 0, 2);
   // Where this hue sits at the level, holding the colour's own chroma.
-  const levelL = findLOfAColorWithTargetLuminance(
-    yForLevel(level),
-    (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
-    lightnessOfLevel(level),
-  );
+  const levelL =
+    model.stableQuantity === "L"
+      ? lightnessOfLevel(level, model)
+      : findLOfAColorWithTargetLuminance(
+          yForLevel(level, model),
+          (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
+          lightnessOfLevel(level, model),
+        );
   const chroma: ScaleData["chroma"] = {
     mode: "relative",
     peak: round(levelPosition(level), 4),
@@ -74,16 +85,21 @@ export const planScaleFromColor = (
   color: Oklch,
   levels: number[],
   takenNames: string[],
+  model: LevelModel,
 ): { hex: string; options: ScaleOption[] } => {
   const hex = formatHex(color);
   const option = (kind: ScaleOption["kind"], level: number): ScaleOption => {
-    const scale = scaleFromColor(color, level, takenNames);
-    const [swatch] = computeScale(scale, [level]).swatches;
+    const scale = scaleFromColor(color, level, takenNames, model);
+    const [swatch] = computeScale(scale, [level], model).swatches;
     return { kind, level, scale, hex: swatch.hex, css: swatch.css };
   };
 
   // The level closest to the colour: one decimal is one step of 0–1000.
-  const exact = clamp(roundLevel(levelOfY(wcagLuminance(color))), 0, 100);
+  const exactLevel =
+    model.stableQuantity === "L"
+      ? levelOfLightness(color.l, model)
+      : levelOfY(wcagLuminance(color), model);
+  const exact = clamp(roundLevel(exactLevel), 0, 100);
   const nearest = minBy(levels.filter(Number.isFinite), (level) =>
     Math.abs(level - exact),
   );

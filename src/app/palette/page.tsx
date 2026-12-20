@@ -9,6 +9,7 @@ import { CSSProperties, useState } from "react";
 
 import { withGamutShare } from "@/atoms/chromaCurve";
 import { useFormatLevel } from "@/atoms/useFormatLevel";
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   allColors,
   ScaleData,
@@ -43,6 +44,7 @@ const atomHarmony = atomWithStorage<HarmonyId>(
 export default function PagePalette() {
   const { updateScale, updateScales } = useUserData();
   const [scales] = useAtom(allColors);
+  const levelModel = useLevelModel();
   const [harmonyId, setHarmonyId] = useAtom(atomHarmony);
   const [selectedRaw, setSelected] = useState(0);
   // Which scales turn with the selected one. Kept, not recomputed on every
@@ -85,7 +87,12 @@ export default function PagePalette() {
         ? { hue: roundedHue }
         : {
             hue: roundedHue,
-            chroma: withGamutShare(target.chroma, roundedHue, share),
+            chroma: withGamutShare(
+              target.chroma,
+              roundedHue,
+              share,
+              levelModel,
+            ),
           };
     const delta = roundedHue - target.hue;
     if (index !== selected) {

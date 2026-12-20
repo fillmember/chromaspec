@@ -1,14 +1,32 @@
 /*
- * A level is how far a colour is from white: level 0 is white (Y = 1), level
- * 100 black. Every colour at a level has the same WCAG relative luminance (Y),
- * whatever its hue or chroma, so any two scales contrast the same at the same
- * pair of levels.
+ * A level is how far a colour is from white: level 0 is white, level 100
+ * black. A `LevelModel` decides what level n means:
  *
- * Y follows an eased contrast curve: contrast grows slowly near white, so
- * light levels stay distinguishable, and faster towards black, so dark levels
- * are not crushed together. Contrast between two levels therefore depends on
- * where they sit, not only on their gap.
+ * - `luminanceCurve` spreads the gray's luminance (Y) over the levels.
+ *   "eased": contrast grows slowly near white, so light levels stay
+ *   distinguishable, and faster towards black, so dark levels are not crushed
+ *   together; contrast between two levels depends on where they sit.
+ *   "log": every level adds the same contrast, so contrast depends only on the
+ *   gap between two levels.
+ * - `stableQuantity` is what every colour at a level shares with the gray,
+ *   whatever its hue or chroma. "Y": WCAG luminance, so any two scales
+ *   contrast the same at the same pair of levels. "L": OKLCH lightness, so
+ *   colours at a level look equally light and keep it when hue or chroma is
+ *   edited by hand; contrast then varies a little from hue to hue.
  */
+
+export type LuminanceCurve = "eased" | "log";
+export type StableQuantity = "Y" | "L";
+
+export interface LevelModel {
+  luminanceCurve: LuminanceCurve;
+  stableQuantity: StableQuantity;
+}
+
+export const defaultLevelModel: LevelModel = {
+  luminanceCurve: "eased",
+  stableQuantity: "Y",
+};
 
 /** Added to Y in WCAG contrast: (Y1 + 0.05) / (Y2 + 0.05). */
 const FLARE = 0.05;
@@ -18,27 +36,38 @@ const MAX_CONTRAST = 21;
 
 /**
  * How fast contrast grows at level 0, as a share of the rate at level 100.
- * Lower values spread the light levels further apart.
+ * Lower values spread the light levels further apart; 1 adds the same
+ * contrast at every level.
  */
-const LIGHT_END_SLOPE = 0.2;
+const lightEndSlopeOf: Record<LuminanceCurve, number> = { eased: 0.2, log: 1 };
 
 /**
  * The share (0–1) of white-to-black log contrast reached at `levelShare`
  * (level / 100). It always increases, so every level is darker than the last.
  */
-const easedContrastShare = (levelShare: number) =>
-  levelShare + (LIGHT_END_SLOPE - 1) * levelShare * Math.pow(1 - levelShare, 2);
+const contrastShare = (levelShare: number, curve: LuminanceCurve) =>
+  levelShare +
+  (lightEndSlopeOf[curve] - 1) * levelShare * Math.pow(1 - levelShare, 2);
 
-/** WCAG relative luminance (0–1) every colour at `level` has. */
-export const yForLevel = (level: number) =>
+/*
+ * Everything below takes the whole `LevelModel`, so callers pass the one
+ * model they hold and never pick out its parts.
+ */
+
+/** WCAG relative luminance (0–1) of the gray at `level`. */
+export const yForLevel = (level: number, model: LevelModel) =>
   Math.max(
     0,
-    (1 + FLARE) * Math.pow(MAX_CONTRAST, -easedContrastShare(level / 100)) -
+    (1 + FLARE) *
+      Math.pow(
+        MAX_CONTRAST,
+        -contrastShare(level / 100, model.luminanceCurve),
+      ) -
       FLARE,
   );
 
-/** The level whose luminance is `y`. */
-export const levelOfY = (y: number) => {
+/** The level whose gray has luminance `y`. */
+export const levelOfY = (y: number, model: LevelModel) => {
   const targetShare = Math.min(
     1,
     Math.max(
@@ -52,14 +81,20 @@ export const levelOfY = (y: number) => {
   let upperShare = 1;
   for (let i = 0; i < 40; i++) {
     const middleShare = (lowerShare + upperShare) / 2;
-    if (easedContrastShare(middleShare) < targetShare) lowerShare = middleShare;
+    if (contrastShare(middleShare, model.luminanceCurve) < targetShare)
+      lowerShare = middleShare;
     else upperShare = middleShare;
   }
   return ((lowerShare + upperShare) / 2) * 100;
 };
 
-/** OKLCH lightness of the *gray* at `level`; chromatic colours differ. */
-export const lightnessOfLevel = (level: number) => Math.cbrt(yForLevel(level));
+/** OKLCH lightness of the gray at `level`. */
+export const lightnessOfLevel = (level: number, model: LevelModel) =>
+  Math.cbrt(yForLevel(level, model));
+
+/** The level whose gray has OKLCH lightness `lightness`. */
+export const levelOfLightness = (lightness: number, model: LevelModel) =>
+  levelOfY(Math.pow(Math.max(0, lightness), 3), model);
 
 /**
  * How level numbers are written. Levels are stored as 0–100 with at most one

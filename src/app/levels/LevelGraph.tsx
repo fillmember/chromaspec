@@ -10,6 +10,7 @@ import {
   useRef,
 } from "react";
 
+import { useLevelModel } from "@/atoms/useLevelModel";
 import {
   formatLevel,
   roundLevel,
@@ -63,6 +64,7 @@ export function LevelGraph({
   onAdd,
   onDelete,
 }: Props) {
+  const levelModel = useLevelModel();
   const frameRef = useRef<HTMLDivElement>(null);
   const graph = useGraphScale(frameRef);
   const { width, height, xOf, yOf } = graph;
@@ -100,7 +102,7 @@ export function LevelGraph({
 
   const levelPositions = shownLevels.map((level) => ({
     x: xOf(level),
-    y: yOf(yForLevel(level)),
+    y: yOf(yForLevel(level, levelModel)),
   }));
   const hitAreaSizes = hitSizes(levelPositions, {
     min: DOT_SIZE,
@@ -150,12 +152,12 @@ export function LevelGraph({
   const curvePath = Array.from({ length: 201 }, (_, i) => i / 2)
     .map(
       (level, i) =>
-        `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level)).toFixed(1)}`,
+        `${i === 0 ? "M" : "L"}${xOf(level).toFixed(1)},${yOf(yForLevel(level, levelModel)).toFixed(1)}`,
     )
     .join("");
   /** The ⊕ sits on the curve, but stays 2px clear of the X axis. */
   const addButtonY = (level: number) =>
-    Math.min(yOf(yForLevel(level)), height - ADD_ICON / 2 - 2);
+    Math.min(yOf(yForLevel(level, levelModel)), height - ADD_ICON / 2 - 2);
 
   return (
     <figure className="pt-6 pb-6" data-keeps-selection>

@@ -21,6 +21,7 @@ import {
   steepnessOf,
 } from "@/atoms/chromaCurve";
 import { useFormatLevel } from "@/atoms/useFormatLevel";
+import { useLevelModel } from "@/atoms/useLevelModel";
 import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
 import { maxChroma } from "@/utils/color";
 
@@ -81,6 +82,7 @@ interface Props {
  */
 export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
   const { hue, chroma, swatches } = scale;
+  const levelModel = useLevelModel();
   const uid = useId();
   const format = useFormatLevel();
   const svgRef = useRef<SVGSVGElement>(null);
@@ -96,7 +98,7 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     tMin + ((px - M.left) / PLOT_W) * (tMax - tMin);
 
   const lightnessAt = (t: number) =>
-    lightnessAtLevel(chroma, clamp(t, tMin, tMax) * 100, hue);
+    lightnessAtLevel(chroma, clamp(t, tMin, tMax) * 100, hue, levelModel);
   const unitAt = (t: number) => chromaUnitAt(mode, lightnessAt(t), hue);
   const mMax = multiplierMax(mode);
   const mStep = multiplierStep(mode);
@@ -112,17 +114,17 @@ export function ChromaCurveChart({ scale, levels, setChroma }: Props) {
     const srgb: [number, number][] = [];
     for (let s = 0; s <= steps; s++) {
       const t = tMin + (s / steps) * (tMax - tMin);
-      const l = lightnessAtLevel(chroma, t * 100, hue);
+      const l = lightnessAtLevel(chroma, t * 100, hue, levelModel);
       curve.push([t, chromaAt(chroma, t, l, hue)]);
       p3.push([t, maxChroma(l, hue, "p3")]);
       srgb.push([t, maxChroma(l, hue, "rgb")]);
     }
     return { curve, limits: { p3, srgb } };
-  }, [chroma, hue]);
+  }, [chroma, hue, levelModel]);
 
   // y: chroma. The scale grows to fit tall curves, but is frozen while
   // dragging so the handle doesn't run away from the pointer.
-  const requestedPeak = requestedPeakChroma(chroma, hue);
+  const requestedPeak = requestedPeakChroma(chroma, hue, levelModel);
   const curveMax = Math.max(requestedPeak, ...curve.map(([, c]) => c));
   const fittedMax = Math.max(0.4, Math.ceil((curveMax * 1.05) / 0.1) * 0.1);
   const frozenMax = useRef(fittedMax);
