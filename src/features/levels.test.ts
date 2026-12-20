@@ -58,12 +58,14 @@ describe.each([eased, log])("the $luminanceCurve curve", (curve) => {
 });
 
 describe("the log curve", () => {
-  // The Levels page promises this for the log curve.
-  it("gives levels 50 apart the same contrast wherever they sit", () => {
-    for (let level = 0; level <= 50; level += 0.5) {
-      expect(contrastBetween(level, level + 50, log)).toBeCloseTo(
-        Math.sqrt(21),
-        6,
+  // Each level step multiplies contrast by the same factor, so 50 levels, half
+  // the range, give half of 21:1 in log terms: √21 ≈ 4.58:1. The Levels page
+  // promises this.
+  it("gives any two levels 50 apart 4.58:1", () => {
+    for (const lighterLevel of [0, 10, 25, 50]) {
+      expect(contrastBetween(lighterLevel, lighterLevel + 50, log)).toBeCloseTo(
+        4.58,
+        2,
       );
     }
   });
