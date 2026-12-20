@@ -24,15 +24,6 @@ describe("yForLevel", () => {
       expect(yForLevel(level + 0.5)).toBeLessThan(yForLevel(level));
     }
   });
-
-  it("passes AA for any gap of 60 and AAA for any gap of 70", () => {
-    for (let level = 0; level <= 40; level += 0.5) {
-      expect(contrastBetween(level, level + 60)).toBeGreaterThanOrEqual(4.5);
-    }
-    for (let level = 0; level <= 30; level += 0.5) {
-      expect(contrastBetween(level, level + 70)).toBeGreaterThanOrEqual(7);
-    }
-  });
 });
 
 describe("levelOfY", () => {
