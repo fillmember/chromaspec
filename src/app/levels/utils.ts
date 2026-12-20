@@ -76,8 +76,7 @@ export const dragBounds = (
 
 /**
  * Spread the `selected` levels evenly between the lowest and highest of them,
- * which stay put. A level that would land on an unselected one takes the
- * nearest free step instead.
+ * which stay put.
  * Returns the new levels and where each selected level went.
  */
 export const distributeEvenly = (
