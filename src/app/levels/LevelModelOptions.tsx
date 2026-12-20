@@ -40,12 +40,13 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Consistent Luminance + Eased curve",
     description: (
       <>
-        Color scales produced by this setting give every hue the same contrast
-        at the same pair of levels. Light shades get round level numbers, like
-        5, 10 and 15.
-        <br />
-        Trade-off: contrast is less predictable than with the Log curve.
-        <br />A balance between predictability and ease of use.
+        <p>
+          Color scales produced by this setting give every hue the same contrast
+          at the same pair of levels. Light shades get round level numbers, like
+          5, 10 and 15.
+        </p>
+        <p>Trade-off: contrast is less predictable than with the Log curve.</p>
+        <p>A balance between predictability and ease of use.</p>
       </>
     ),
   },
@@ -53,13 +54,15 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Consistent Luminance + Log curve",
     description: (
       <>
-        Color scales produced by this setting make computing contrast easy: any
-        two levels 50 apart (x and x + 50) give 4.5–4.6:1 in every scale.
-        <br />
-        Trade-off: light shades get harder-to-remember level numbers.
-        <br />
-        Suitable for systems where consistency and predictability are the top
-        priority.
+        <p>
+          Color scales produced by this setting make computing contrast easy:
+          any two levels 50 apart (x and x + 50) give 4.5–4.6:1 in every scale.
+        </p>
+        <p>Trade-off: light shades get harder-to-remember level numbers.</p>
+        <p>
+          Suitable for systems where consistency and predictability are the top
+          priority.
+        </p>
       </>
     ),
   },
@@ -67,15 +70,19 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Predictable Lightness + Eased curve",
     description: (
       <>
-        Color scales produced by this setting have L values that are simple to
-        edit in their OKLCH expressions, with finely spaced light shades.
-        <br />
-        Trade-off: contrast changes with both the hue and the position of a
-        pair, so check the <CombinationsLink /> page for each pair.
-        <br />
-        Suitable for systems that value simplicity and flexibility more than
-        guaranteed contrast ratios, for example when the hues of the scales can
-        change dynamically.
+        <p>
+          Color scales produced by this setting have L values that are simple to
+          edit in their OKLCH expressions, with finely spaced light shades.
+        </p>
+        <p>
+          Trade-off: contrast changes with both the hue and the position of a
+          pair, so check the <CombinationsLink /> page for each pair.
+        </p>
+        <p>
+          Suitable for systems that value simplicity and flexibility more than
+          guaranteed contrast ratios, for example when the hues of the scales
+          can change dynamically.
+        </p>
       </>
     ),
   },
@@ -83,16 +90,21 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
     name: "Predictable Lightness + Log curve",
     description: (
       <>
-        Color scales produced by this setting have L values that are simple to
-        edit in their OKLCH expressions. This is the closest to
-        Chromaspec&rsquo;s classic formula. In neutral and muted scales, any two
-        levels 50 apart give about 4.58:1.
-        <br />
-        Trade-off: saturated colors drift from the 50-apart rule, so check the{" "}
-        <CombinationsLink /> page for their pairs.
-        <br />
-        Suitable for systems whose text mostly sits on neutral or muted colors,
-        where the 50-apart rule still holds, while hues stay easy to edit.
+        <p>
+          Color scales produced by this setting have L values that are simple to
+          edit in their OKLCH expressions. This is the closest to
+          Chromaspec&rsquo;s classic formula. In neutral and muted scales, any
+          two levels 50 apart give about 4.58:1.
+        </p>
+        <p>
+          Trade-off: saturated colors drift from the 50-apart rule, so check the{" "}
+          <CombinationsLink /> page for their pairs.
+        </p>
+        <p>
+          Suitable for systems whose text mostly sits on neutral or muted
+          colors, where the 50-apart rule still holds, while hues stay easy to
+          edit.
+        </p>
       </>
     ),
   },
@@ -120,7 +132,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
       )}
     >
       <div className="overflow-hidden">
-        <div className="mt-4 space-y-4 rounded-lg border border-neutral-10 p-4">
+        <div className="mt-4 space-y-4 rounded-lg bg-neutral-10 p-4">
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3">
             <span className="text-sm text-neutral-700" aria-hidden>
               Level to Lightness computation
@@ -150,26 +162,24 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
               options={[
                 {
                   value: "eased",
-                  label: "Eased",
+                  label: "Eased Curve",
                 },
                 {
                   value: "log",
-                  label: "Log",
+                  label: "Log Curve",
                 },
               ]}
               value={luminanceCurve}
               onChange={setLuminanceCurve}
             />
           </div>
-          <p
-            className="max-w-prose text-sm text-neutral-700"
+          <div
+            className="max-w-prose space-y-2 text-sm text-neutral-700"
             aria-live="polite"
           >
-            <strong className="font-medium text-neutral-950">
-              {summary.name}
-            </strong>{" "}
+            <p className="font-medium text-neutral-950">{summary.name}</p>
             {summary.description}
-          </p>
+          </div>
           <button
             type="button"
             className="btn btn-sm disabled:cursor-default disabled:hover:bg-neutral-20"
