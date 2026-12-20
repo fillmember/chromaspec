@@ -207,13 +207,13 @@ export function LevelGraph({
               const levelSpread = spreadAt(level);
               const pillTop = levelSpread
                 ? yOf(levelSpread.luminance.max) - DOT_SIZE / 2
-                : levelPositions[i].y - DOT_SIZE / 2;
+                : levelPositions[i].y - DOT_SIZE / 2 + 1;
               const pillBottom = levelSpread
                 ? yOf(levelSpread.luminance.min) + DOT_SIZE / 2
-                : levelPositions[i].y + DOT_SIZE / 2;
+                : levelPositions[i].y + DOT_SIZE / 2 - 1;
               return (
                 <div
-                  key={levels[i]}
+                  key={`${levelModel.luminanceCurve}-${levels[i]}`}
                   aria-hidden
                   className={clsx(
                     "pointer-events-none absolute -translate-x-1/2 rounded-full bg-yellow-100",
