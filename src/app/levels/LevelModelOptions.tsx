@@ -2,6 +2,9 @@ import clsx from "clsx";
 import { useAtom, useAtomValue } from "jotai/react";
 import { isEqual } from "lodash";
 import * as icons from "lucide-react";
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { recommendedLevels } from "@/atoms/defaultLevels";
 import {
@@ -15,49 +18,83 @@ import { combinationOf, type LevelCombination } from "@/features/levels";
 
 interface CombinationSummary {
   name: string;
-  strengths: string;
-  weaknesses: string;
-  suitableFor: string;
+  description: ReactNode;
 }
 
-/**
- * What each combination is good and bad at, written to one template so the
- * four read alike and only their differences stand out.
- */
+/** Links to the Combinations page, keeping the palette in the URL. */
+function CombinationsLink() {
+  const searchParams = useSearchParams();
+  return (
+    <Link
+      className="underline"
+      href={{ pathname: "/combinations", query: searchParams.toString() }}
+    >
+      Combinations
+    </Link>
+  );
+}
+
+/** What each combination is good and bad at, and what it suits. */
 const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
   "Y-eased": {
-    name: "Stable Y + Eased curve",
-    strengths:
-      "gives every hue the same contrast at the same pair of levels, with finely spaced light shades",
-    weaknesses:
-      "how much contrast a gap gives depends on where it sits, and hues lose some of their character, such as yellows turning olive",
-    suitableFor:
-      "designers who pick pairs from a contrast table and need subtle light shades",
+    name: "Consistent Luminance + Eased curve",
+    description: (
+      <>
+        Color scales produced by this setting will give every hue the same
+        contrast at the same pair of levels. Light shades get round level
+        numbers, like 5, 10 and 15.
+        <br />
+        Trade-off: contrast is less predictable than with the Log curve.
+        <br />A balance between predictability and ease of use.
+      </>
+    ),
   },
   "Y-log": {
-    name: "Stable Y + Log curve",
-    strengths:
-      "gives every hue the same contrast at the same pair of levels, and every gap the same contrast wherever it sits: levels 50 apart are always 4.58:1",
-    weaknesses:
-      "light shades are few and far apart, and hues lose some of their character, such as yellows turning olive",
-    suitableFor: "teams who want one rule to remember for accessible pairs",
+    name: "Consistent Luminance + Log curve",
+    description: (
+      <>
+        Color scales produced by this setting will make computing contrast easy:
+        any two levels 50 apart (x and x + 50) give 4.5–4.6:1 in every scale.
+        <br />
+        Trade-off: light shades get harder-to-remember level numbers.
+        <br />
+        Suitable for systems where consistency and predictability are the top
+        priority.
+      </>
+    ),
   },
   "L-eased": {
-    name: "Stable L + Eased curve",
-    strengths:
-      "looks equally light across hues, keeps each hue's character and stays on its level when hue or chroma is edited by hand, with finely spaced light shades",
-    weaknesses:
-      "contrast changes with both hue and position, so every pair needs checking",
-    suitableFor:
-      "teams who check contrast anyway and guard against misuse with semantic tokens",
+    name: "Predictable Lightness + Eased curve",
+    description: (
+      <>
+        Color scales produced by this setting will have L values that are simple
+        to edit in their OKLCH expressions, with finely spaced light shades.
+        <br />
+        Trade-off: contrast changes with both the hue and the position of a
+        pair, so check the <CombinationsLink /> page for each pair.
+        <br />
+        Suitable for systems that value simplicity and flexibility more than
+        guaranteed contrast ratios, for example when the hues of the scales can
+        change dynamically.
+      </>
+    ),
   },
   "L-log": {
-    name: "Stable L + Log curve",
-    strengths:
-      "looks equally light across hues, keeps each hue's character and stays on its level when hue or chroma is edited by hand",
-    weaknesses:
-      "contrast at the same pair of levels varies from hue to hue, and light shades are few and far apart",
-    suitableFor: "engineers building themes on CSS variables",
+    name: "Predictable Lightness + Log curve",
+    description: (
+      <>
+        Color scales produced by this setting will have L values that are simple
+        to edit in their OKLCH expressions. This is the closest to
+        Chromaspec&rsquo;s classic formula.
+        <br />
+        Trade-off: with Predictable Lightness, contrast changes with both the
+        hue and the position of a pair. Check the <CombinationsLink /> page for
+        the minimum contrast of each pair.
+        <br />
+        Suitable for systems that want predictable accessible pairs within a
+        scale, and can accept some variance across scales.
+      </>
+    ),
   },
 };
 
@@ -86,29 +123,29 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
         <div className="mt-4 space-y-4 rounded-lg border border-neutral-10 p-4">
           <div className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-3">
             <span className="text-sm text-neutral-700" aria-hidden>
-              Stable
+              Level to Lightness computation
             </span>
             <RadioGroup
-              label="Stable"
+              label="Level to Lightness mapping"
               variant="pill"
               options={[
                 {
                   value: "Y",
-                  label: "Y (luminance)",
+                  label: "Consistent Luminance",
                 },
                 {
                   value: "L",
-                  label: "L (lightness)",
+                  label: "Predictable Lightness",
                 },
               ]}
               value={stableQuantity}
               onChange={setStableQuantity}
             />
             <span className="text-sm text-neutral-700" aria-hidden>
-              Curve
+              Curve used in the mapping
             </span>
             <RadioGroup
-              label="Curve"
+              label="Curve used in the mapping"
               variant="pill"
               options={[
                 {
@@ -131,9 +168,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
             <strong className="font-medium text-neutral-950">
               {summary.name}
             </strong>{" "}
-            will create a color system that {summary.strengths}, but{" "}
-            {summary.weaknesses}. This combination is suitable for{" "}
-            {summary.suitableFor}.
+            {summary.description}
           </p>
           <button
             type="button"
