@@ -202,6 +202,33 @@ export function LevelGraph({
                 {formatLevel(level, scale)}
               </span>
             ))}
+            {/* Y of this level's swatches across all scales, when L is the stable quantity. */}
+            {shownLevels.map((level, i) => {
+              const levelSpread = spreadAt(level);
+              const pillTop = levelSpread
+                ? yOf(levelSpread.luminance.max) - DOT_SIZE / 2
+                : levelPositions[i].y - DOT_SIZE / 2;
+              const pillBottom = levelSpread
+                ? yOf(levelSpread.luminance.min) + DOT_SIZE / 2
+                : levelPositions[i].y + DOT_SIZE / 2;
+              return (
+                <div
+                  key={levels[i]}
+                  aria-hidden
+                  className={clsx(
+                    "pointer-events-none absolute -translate-x-1/2 rounded-full bg-yellow-100",
+                    !levelDrag &&
+                      "transition-[top,height] duration-300 motion-reduce:transition-none",
+                  )}
+                  style={{
+                    left: levelPositions[i].x,
+                    top: pillTop,
+                    width: DOT_SIZE,
+                    height: pillBottom - pillTop,
+                  }}
+                />
+              );
+            })}
             <svg
               className="pointer-events-none absolute inset-0 overflow-visible"
               width={width}
@@ -253,26 +280,6 @@ export function LevelGraph({
                   className="stroke-neutral-100"
                 />
               )}
-              {shownLevels.map((level, i) => {
-                // Behind the dot: the Y of this level's swatches across all
-                // scales, which only spreads when L is the stable quantity.
-                const levelSpread = spreadAt(level);
-                if (!levelSpread) return null;
-                const pillTop = yOf(levelSpread.luminance.max) - DOT_SIZE / 2;
-                const pillBottom =
-                  yOf(levelSpread.luminance.min) + DOT_SIZE / 2;
-                return (
-                  <rect
-                    key={i}
-                    x={levelPositions[i].x - DOT_SIZE / 2}
-                    y={pillTop}
-                    width={DOT_SIZE}
-                    height={pillBottom - pillTop}
-                    rx={DOT_SIZE / 2}
-                    className="fill-neutral-100"
-                  />
-                );
-              })}
               {levelPositions.map((point, i) => (
                 <line
                   key={i}
