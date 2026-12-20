@@ -7,6 +7,7 @@ import { clamp, minBy, round } from "lodash";
 import { levelPosition } from "@/atoms/chromaCurve";
 import { computeScale, type ScaleData } from "@/atoms/userdata";
 import { findLOfAColorWithTargetLuminance, gamutShareAt } from "@/utils/color";
+import { match } from "@/utils/expr";
 
 import { autoName } from "./autoName";
 import {
@@ -46,14 +47,15 @@ const scaleFromColor = (
 ): ScaleData => {
   const hue = round(color.h ?? 0, 2);
   // Where this hue sits at the level, holding the colour's own chroma.
-  const levelL =
-    model.stableQuantity === "L"
-      ? lightnessOfLevel(level, model)
-      : findLOfAColorWithTargetLuminance(
-          yForLevel(level, model),
-          (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
-          lightnessOfLevel(level, model),
-        );
+  const levelL = match(model, "stableQuantity", {
+    L: () => lightnessOfLevel(level, model),
+    Y: () =>
+      findLOfAColorWithTargetLuminance(
+        yForLevel(level, model),
+        (l) => ({ mode: "oklch", l, c: color.c ?? 0, h: hue }),
+        lightnessOfLevel(level, model),
+      ),
+  });
   const chroma: ScaleData["chroma"] = {
     mode: "relative",
     peak: round(levelPosition(level), 4),
@@ -95,10 +97,10 @@ export const planScaleFromColor = (
   };
 
   // The level closest to the colour: one decimal is one step of 0–1000.
-  const exactLevel =
-    model.stableQuantity === "L"
-      ? levelOfLightness(color.l, model)
-      : levelOfY(wcagLuminance(color), model);
+  const exactLevel = match(model, "stableQuantity", {
+    L: () => levelOfLightness(color.l, model),
+    Y: () => levelOfY(wcagLuminance(color), model),
+  });
   const exact = clamp(roundLevel(exactLevel), 0, 100);
   const nearest = minBy(levels.filter(Number.isFinite), (level) =>
     Math.abs(level - exact),

@@ -3,6 +3,7 @@ import { useAtomValue } from "jotai/react";
 
 import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
+import { match } from "@/utils/expr";
 
 import { atomLevelSpreads } from "./atoms";
 
@@ -23,15 +24,26 @@ export function LevelStats({
 }) {
   const levelModel = useLevelModel();
   const levelSpread = useAtomValue(atomLevelSpreads).get(level);
-  const stableY = levelModel.stableQuantity === "Y";
-  const varyingRange = stableY
-    ? levelSpread?.lightness
-    : levelSpread?.luminance;
-  const varyingName = stableY ? "L" : "Y";
+  const { stableName, stableValue, varyingName, varyingRange } = match(
+    levelModel,
+    "stableQuantity",
+    {
+      Y: () => ({
+        stableName: "Y",
+        stableValue: yForLevel(level, levelModel),
+        varyingName: "L",
+        varyingRange: levelSpread?.lightness,
+      }),
+      L: () => ({
+        stableName: "L",
+        stableValue: lightnessOfLevel(level, levelModel),
+        varyingName: "Y",
+        varyingRange: levelSpread?.luminance,
+      }),
+    },
+  );
   const statRows: [string, number | undefined][] = [
-    stableY
-      ? ["Y", yForLevel(level, levelModel)]
-      : ["L", lightnessOfLevel(level, levelModel)],
+    [stableName, stableValue],
     [`${varyingName} min`, varyingRange?.min],
     [`${varyingName} max`, varyingRange?.max],
   ];

@@ -18,6 +18,7 @@ import {
   gamutShareAt,
   maxChroma,
 } from "@/utils/color";
+import { match } from "@/utils/expr";
 
 export type ChromaMode = "absolute" | "relative";
 
@@ -139,19 +140,22 @@ export const lightnessAtLevel = (
   level: number,
   hue: number,
   model: LevelModel,
-) => {
-  if (model.stableQuantity === "L") return lightnessOfLevel(level, model);
-  const t = levelPosition(level);
-  return findLOfAColorWithTargetLuminance(
-    yForLevel(level, model),
-    (l) =>
-      clampToGamut(
-        { mode: "oklch", l, c: chromaAt(chroma, t, l, hue), h: hue },
-        "rgb",
-      ),
-    lightnessOfLevel(level, model),
-  );
-};
+): number =>
+  match(model, "stableQuantity", {
+    L: () => lightnessOfLevel(level, model),
+    Y: () => {
+      const t = levelPosition(level);
+      return findLOfAColorWithTargetLuminance(
+        yForLevel(level, model),
+        (l) =>
+          clampToGamut(
+            { mode: "oklch", l, c: chromaAt(chroma, t, l, hue), h: hue },
+            "rgb",
+          ),
+        lightnessOfLevel(level, model),
+      );
+    },
+  });
 
 /** `lightnessAtLevel` at the curve's peak. */
 export const peakLightness = (
