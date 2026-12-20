@@ -26,6 +26,7 @@ import {
   IRowScale,
 } from "./ScaleFields";
 import { HueSlider } from "./Slider";
+import { SRGBFallbackCorner } from "./SRGBFallbackCorner";
 
 /** What a scale's row can do to the list; absent moves are unavailable. */
 export interface RowActions {
@@ -104,23 +105,7 @@ function SwatchCell({ swatch, name }: { swatch: Swatch; name: string }) {
       style={{ "--swatch": css } as CSSProperties}
     >
       {outsideSRGB && (
-        <svg
-          className="pointer-events-none absolute right-0 bottom-0 size-6 md:size-8"
-          viewBox="0 0 10 10"
-          aria-hidden
-        >
-          <title>sRGB</title>
-          <polygon points="10,0 10,10 0,10" fill={hex} />
-          <line
-            x1="10"
-            y1="0"
-            x2="0"
-            y2="10"
-            stroke="currentColor"
-            strokeOpacity="0.35"
-            strokeWidth="0.4"
-          />
-        </svg>
+        <SRGBFallbackCorner hex={hex} className="size-6 md:size-8" />
       )}
       <button
         type="button"

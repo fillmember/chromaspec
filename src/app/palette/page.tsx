@@ -24,6 +24,7 @@ import {
   FieldName,
 } from "@/components/ScaleFields";
 import { HueSlider } from "@/components/Slider";
+import { SRGBFallbackCorner } from "@/components/SRGBFallbackCorner";
 import {
   harmonies,
   harmonyById,
@@ -203,22 +204,7 @@ function SelectedScale({
               title={`${s.css}\n${s.hex}`}
             >
               {s.outsideSRGB && (
-                <svg
-                  className="absolute right-0 bottom-0 size-5"
-                  viewBox="0 0 10 10"
-                  aria-hidden
-                >
-                  <polygon points="10,0 10,10 0,10" fill={s.hex} />
-                  <line
-                    x1="10"
-                    y1="0"
-                    x2="0"
-                    y2="10"
-                    stroke="currentColor"
-                    strokeOpacity="0.35"
-                    strokeWidth="0.4"
-                  />
-                </svg>
+                <SRGBFallbackCorner hex={s.hex} className="size-5" />
               )}
             </div>
           </li>
