@@ -181,7 +181,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
           </div>
           <div className="space-y-4">
             <div
-              className="max-w-prose space-y-2 text-sm text-neutral-700"
+              className="max-w-lg space-y-2 text-sm text-neutral-700"
               aria-live="polite"
             >
               <p className="font-medium text-neutral-950">{summary.name}</p>
