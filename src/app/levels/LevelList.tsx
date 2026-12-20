@@ -53,7 +53,7 @@ export function LevelList({
   const levelBeforeFirst = newLevelsBefore[0];
   const levelAfterLast = newLevelsAfter[levels.length - 1];
   return (
-    <ul className="flex flex-wrap gap-2 place-content-center-safe">
+    <ul className="flex flex-wrap place-content-center-safe gap-2">
       {levelBeforeFirst !== undefined && (
         <li>
           <AddLevelAtEnd level={levelBeforeFirst} scale={scale} onAdd={onAdd} />
