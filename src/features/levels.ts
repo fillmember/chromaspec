@@ -3,12 +3,11 @@
  * same WCAG relative luminance (Y), whatever its hue or chroma, so any two
  * scales contrast the same at the same pair of levels.
  *
- * Y follows an eased contrast curve: the log of a level's contrast against
- * white grows with the level, slowly near white and then as a log-contrast
- * curve does (`21 ** (gap / 100)` per gap), so the light end gets more
- * distinguishable steps and the dark end is not crushed into black. Contrast
- * between two levels depends on where they sit as well as on their gap; a gap
- * of 60 always passes AA (4.5:1) and a gap of 70 always passes AAA (7:1).
+ * Y follows an eased contrast curve: contrast against white grows slowly
+ * near white, so the light end gets more distinguishable steps, and faster
+ * towards black, so the dark end is not crushed together. Contrast between
+ * two levels depends on where they sit as well as on their gap; the tests
+ * pin down which gaps always pass AA and AAA.
  * Level 0 is white (Y = 1), level 100 black.
  */
 
