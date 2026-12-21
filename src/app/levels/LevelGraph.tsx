@@ -20,12 +20,12 @@ import {
 import { useRefMap } from "@/utils/hooks";
 
 import { addPreviewPath, hitSizes, raisedLabels } from "./graphLayout";
-import { useLevelSpread } from "./levelSpread";
 import { LevelStats } from "./LevelStats";
 import { useEmptySpaceGesture } from "./useEmptySpaceGesture";
 import { useGraphScale } from "./useGraphScale";
 import { useLevelDrag } from "./useLevelDrag";
 import { useLevelInput } from "./useLevelInput";
+import { useLevelSpread } from "./useLevelSpread";
 
 /** Smallest target size WCAG 2.5.8 asks for, in px. */
 const MIN_TARGET = 24;

@@ -4,7 +4,7 @@ import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
 import { match } from "@/utils/expr";
 
-import { useLevelSpread } from "./levelSpread";
+import { useLevelSpread } from "./useLevelSpread";
 
 /**
  * A level's stable quantity, which every scale shares at it, then the lowest
