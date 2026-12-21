@@ -3,6 +3,7 @@
 import { Field, Fieldset, Input, Label } from "@headlessui/react";
 import { useAtom } from "jotai";
 import * as icons from "lucide-react";
+import { Fragment } from "react";
 
 import {
   ChromaMode,
@@ -102,7 +103,7 @@ export function ChromaCurveEditor(props: IRowScale) {
           setChroma={(newChroma) => updateScale({ chroma: newChroma })}
         />
       </div>
-      <Field className="contents">
+      <Field as={Fragment}>
         <Label className="col-span-2">Chroma mode</Label>
         <RadioGroup
           className="col-span-5"

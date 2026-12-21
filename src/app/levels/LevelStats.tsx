@@ -1,4 +1,5 @@
 import clsx from "clsx";
+import { Fragment } from "react";
 
 import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
@@ -54,10 +55,10 @@ export function LevelStats({
       )}
     >
       {statRows.map(([name, value]) => (
-        <div key={name} className="contents">
+        <Fragment key={name}>
           <dt className={clsx("font-sans", labelClassName)}>{name}</dt>
           <dd>{value === undefined ? "–" : value.toFixed(3)}</dd>
-        </div>
+        </Fragment>
       ))}
     </dl>
   );
