@@ -169,8 +169,7 @@ function SelectedScale({
   return (
     <section className="space-y-3">
       <FieldName
-        className={clsx(clsHeaderField, "text-lg")}
-        labelClassName="sr-only"
+        className={clsx(clsHeaderField)}
         scale={scale}
         updateScale={updateScale}
       />
@@ -195,7 +194,7 @@ function SelectedScale({
             </div>
             <SwatchSurface
               swatch={s}
-              className="h-14"
+              className="h-16"
               title={`${s.css}\n${s.hex}`}
             />
           </li>
