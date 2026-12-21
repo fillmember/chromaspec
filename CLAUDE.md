@@ -26,9 +26,6 @@ server first, or leave the build to CI.
 
 - Read computed colour data from a scale's swatches; each swatch knows its
   level. Don't re-join colours with levels by index.
-- Values derived from a swatch (such as `swatchGamutShare`) are computed in
-  `computeSwatch` in `src/atoms/userdata.ts` and stored on the `Swatch`
-  interface. Components read them; they don't recompute them during render.
 - Code lives as close as possible to where it's used:
   - Components, hooks and helpers used by only one page go in that page's
     route folder, next to its `page.tsx` (e.g. `src/app/levels/`), with
