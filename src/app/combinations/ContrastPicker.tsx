@@ -1,4 +1,4 @@
-import { Description, Field } from "@headlessui/react";
+import { Description, Field, Label } from "@headlessui/react";
 import clsx from "clsx";
 import { clamp, floor } from "lodash";
 import {
@@ -359,6 +359,7 @@ export function ContrastPicker({
 
       <div className="space-y-4">
         <Field className="space-y-2">
+          <Label>Picker Mode</Label>
           <RadioGroup
             variant="bordered"
             options={MODES}
