@@ -14,18 +14,24 @@ export interface RadioOption<T extends string> {
 const VARIANTS = {
   /** Small segmented control, for dense panels like the chroma popover. */
   pill: {
-    group: "flex w-fit rounded-lg bg-neutral-50 p-0.5 text-xs",
+    group: clsx(
+      "flex w-fit rounded-lg bg-neutral-50 p-0.5 text-xs",
+      "data-disabled:bg-neutral-100",
+    ),
     option: "flex items-center gap-1.5 rounded-md px-2.5 py-1",
-    on: "bg-white shadow-xs",
-    off: "text-neutral-500 hover:text-neutral-900",
+    on: "bg-white shadow-xs data-disabled:bg-neutral-50 data-disabled:text-neutral-500",
+    off: "text-neutral-500 not-data-disabled:hover:text-neutral-900",
   },
   /** Full-width bordered buttons, in the brutalist style of /combinations. */
   bordered: {
-    group: "grid auto-cols-fr grid-flow-col border border-neutral-950 text-sm",
+    group: clsx(
+      "grid auto-cols-fr grid-flow-col border border-neutral-950 text-sm",
+      "data-disabled:bg-neutral-200 data-disabled:border-neutral-500",
+    ),
     option:
       "flex items-center justify-center gap-2 px-3 py-2 not-first:border-l not-first:border-neutral-950",
-    on: "bg-neutral-950 text-white",
-    off: "not-disabled:hover:bg-neutral-20",
+    on: "bg-neutral-950 text-white data-disabled:bg-neutral-700 data-disabled:text-neutral-50",
+    off: "not-data-disabled:hover:bg-neutral-20",
   },
 };
 
@@ -36,11 +42,13 @@ const VARIANTS = {
 export function RadioGroup<T extends string>({
   options,
   value,
+  disabled,
   onChange,
   highlighted = value,
   variant = "pill",
   className,
 }: {
+  disabled?: boolean;
   options: RadioOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -56,9 +64,11 @@ export function RadioGroup<T extends string>({
   const v = VARIANTS[variant];
   return (
     <HeadlessRadioGroup
+      disabled={disabled}
       value={value}
       onChange={(next: T) => next !== value && onChange(next)}
       className={clsx(v.group, className)}
+      data-disabled={disabled}
     >
       {options.map((o) => (
         <Radio
@@ -68,7 +78,8 @@ export function RadioGroup<T extends string>({
           disabled={o.disabled}
           className={clsx(
             v.option,
-            "cursor-pointer outline-hidden data-disabled:cursor-not-allowed data-disabled:line-through data-disabled:opacity-60 data-focus:ring-2 data-focus:ring-blue-500 data-focus:ring-inset",
+            "cursor-pointer select-none data-disabled:cursor-not-allowed",
+            "outline-hidden data-focus:ring-2 data-focus:ring-blue-500 data-focus:ring-inset",
             highlighted === o.value ? v.on : v.off,
           )}
         >
