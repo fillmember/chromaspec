@@ -158,11 +158,6 @@ const clsLabel = "text-sm whitespace-nowrap text-neutral-700";
 const clsDescription = "max-w-lg space-y-2 text-sm text-neutral-800";
 const clsDescriptionLeading = "font-medium text-neutral-950";
 
-/**
- * The level model's two choices, in a drawer that opens below the toolbar and
- * pushes what follows down. Closed, it is hidden from focus and screen
- * readers too.
- */
 export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
   const [stableQuantity, setStableQuantity] = useAtom(atomStableQuantity);
   const [luminanceCurve, setLuminanceCurve] = useAtom(atomLuminanceCurve);
