@@ -26,9 +26,6 @@ server first, or leave the build to CI.
 
 - Read computed colour data from a scale's swatches; each swatch knows its
   level. Don't re-join colours with levels by index.
-- Values derived from a swatch (such as `swatchGamutShare`) are computed in
-  `computeSwatch` in `src/atoms/userdata.ts` and stored on the `Swatch`
-  interface. Components read them; they don't recompute them during render.
 - Code lives as close as possible to where it's used:
   - Components, hooks and helpers used by only one page go in that page's
     route folder, next to its `page.tsx` (e.g. `src/app/levels/`), with
@@ -51,6 +48,7 @@ These should always be observed when working in the repo:
 - Import icons with `import * as icons from "lucide-react"` to avoid long or multi-line import statement.
 - When committing code, check what should be staged and commit in each commit and write sensible commit messages to avoid committing unrelated work.
 - Don't use opacity to make colors lighter or elements less prominence.
+- Avoid exporting members in a module that are not used outside of that module.
 
 ### Set B
 

@@ -1,6 +1,6 @@
 "use client";
 
-import clsx from "clsx";
+import { Field, Label } from "@headlessui/react";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp, round } from "lodash";
@@ -128,22 +128,23 @@ export default function PagePalette() {
           followers={followers}
           harmony={harmony}
         />
-        <RadioGroup
-          label="Harmony"
-          options={harmonies.map((h) => ({
-            value: h.id,
-            title: h.label,
-            label: (
-              <span className={h.id === harmonyId ? undefined : "sr-only"}>
-                {h.label}
-              </span>
-            ),
-            icon: <HarmonyIcon offsets={h.offsets} />,
-          }))}
-          value={harmonyId}
-          onChange={setHarmonyId}
-          className="mx-auto"
-        />
+        <Field className="flex items-center justify-center-safe gap-2">
+          <Label className="text-sm">Harmony Guide</Label>
+          <RadioGroup
+            options={harmonies.map((h) => ({
+              value: h.id,
+              title: h.label,
+              label: (
+                <span className={h.id === harmonyId ? undefined : "sr-only"}>
+                  {h.label}
+                </span>
+              ),
+              icon: <HarmonyIcon offsets={h.offsets} />,
+            }))}
+            value={harmonyId}
+            onChange={setHarmonyId}
+          />
+        </Field>
       </div>
       <SelectedScale
         scale={scale}
@@ -167,8 +168,7 @@ function SelectedScale({
   return (
     <section className="space-y-3">
       <FieldName
-        className={clsx(clsHeaderField, "text-lg")}
-        labelClassName="sr-only"
+        className={clsHeaderField}
         scale={scale}
         updateScale={updateScale}
       />
@@ -193,7 +193,7 @@ function SelectedScale({
             </div>
             <SwatchSurface
               swatch={s}
-              className="h-14"
+              className="h-16"
               title={`${s.css}\n${s.hex}`}
             />
           </li>

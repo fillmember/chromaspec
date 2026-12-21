@@ -121,7 +121,7 @@ export function LevelList({
             <LevelStats
               level={level}
               className="mt-2"
-              labelClassName="text-(--swatch-fg-2)"
+              labelClassName="text-(--swatch-fg-5)"
             />
           </li>
         );

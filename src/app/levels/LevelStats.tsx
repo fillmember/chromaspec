@@ -1,11 +1,11 @@
 import clsx from "clsx";
-import { useAtomValue } from "jotai/react";
+import { Fragment } from "react";
 
 import { useLevelModel } from "@/atoms/useLevelModel";
 import { lightnessOfLevel, yForLevel } from "@/features/levels";
 import { match } from "@/utils/expr";
 
-import { atomLevelSpreads } from "./atoms";
+import { useLevelSpread } from "./useLevelSpread";
 
 /**
  * A level's stable quantity, which every scale shares at it, then the lowest
@@ -23,7 +23,7 @@ export function LevelStats({
   labelClassName: string;
 }) {
   const levelModel = useLevelModel();
-  const levelSpread = useAtomValue(atomLevelSpreads).get(level);
+  const levelSpread = useLevelSpread()(level);
   const { stableName, stableValue, varyingName, varyingRange } = match(
     levelModel,
     "stableQuantity",
@@ -55,10 +55,10 @@ export function LevelStats({
       )}
     >
       {statRows.map(([name, value]) => (
-        <div key={name} className="contents">
+        <Fragment key={name}>
           <dt className={clsx("font-sans", labelClassName)}>{name}</dt>
           <dd>{value === undefined ? "–" : value.toFixed(3)}</dd>
-        </div>
+        </Fragment>
       ))}
     </dl>
   );

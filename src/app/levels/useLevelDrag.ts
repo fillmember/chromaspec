@@ -1,15 +1,25 @@
-import { useSetAtom } from "jotai/react";
 import { PointerEvent, useEffect, useState } from "react";
 
 import { levelStep, roundLevel, type LevelScale } from "@/features/levels";
 import { useClickAfterDrag, useWindowEvent } from "@/utils/hooks";
 
-import { atomDragState } from "./atoms";
 import type { GraphScale } from "./useGraphScale";
 import { dragBounds, snapWithin } from "./utils";
 
 /** A pointer that moves further than this (px) drags instead of clicking. */
 export const CLICK_SLOP = 4;
+
+/** What a level drag is doing: moving, or pushed against a neighbour. */
+type DragState = "moving-level" | "blocked";
+
+/**
+ * Classes for `<html>` that show each state's cursor on every element,
+ * whatever cursor the element under the pointer sets.
+ */
+const dragCursorClasses: Record<DragState, string> = {
+  "moving-level": "cursor-ew-resize **:cursor-[inherit]!",
+  blocked: "cursor-not-allowed **:cursor-[inherit]!",
+};
 
 export interface LevelDrag {
   levelIndex: number;
@@ -48,20 +58,22 @@ export function useLevelDrag({
 }) {
   const [levelDrag, setLevelDrag] = useState<LevelDrag>();
 
-  const setDragState = useSetAtom(atomDragState);
   const dragState = levelDrag?.moved
     ? levelDrag.blocked
       ? "blocked"
       : "moving-level"
     : undefined;
   /**
-   * Shares the drag's state with the page, which shows its cursor. Cleared on
-   * unmount too, so a drag cut short doesn't leave the cursor behind.
+   * Puts the drag cursor on `<html>`, so it holds over the whole window,
+   * including outside the graph, until the drag ends. Removed on unmount too,
+   * so a drag cut short doesn't leave the cursor behind.
    */
   useEffect(() => {
-    setDragState(dragState);
-    return () => setDragState(undefined);
-  }, [dragState, setDragState]);
+    if (!dragState) return;
+    const classNames = dragCursorClasses[dragState].split(" ");
+    document.documentElement.classList.add(...classNames);
+    return () => document.documentElement.classList.remove(...classNames);
+  }, [dragState]);
 
   /** The click that ends a drag doesn't open the popover. */
   const { markDragged, isClickAfterDrag } = useClickAfterDrag();

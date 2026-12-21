@@ -177,7 +177,7 @@ function DialogContent({ close }: { close: () => void }) {
   return (
     <form className="space-y-4" onSubmit={onSubmit}>
       <Field className="space-y-1">
-        <Label className="text-sm">Hex code</Label>
+        <Label className="text-sm">Hex Code</Label>
         <div className="flex items-center gap-2">
           <Input
             autoFocus
