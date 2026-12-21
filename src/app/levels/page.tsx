@@ -131,9 +131,7 @@ export default function PageLevels() {
       <div>
         <div className="flex flex-wrap items-center gap-2">
           <Field as={Fragment}>
-            <Label className="text-sm text-neutral-700" aria-hidden>
-              Level Snapping
-            </Label>
+            <Label className="text-sm text-neutral-700">Level Snapping</Label>
             <RadioGroup
               variant="pill"
               options={snapSteps.map((step, i) => ({

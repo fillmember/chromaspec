@@ -223,9 +223,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
           <Fieldset className="contents">
             <div className={clsControls}>
               <Field as={Fragment}>
-                <Label className={clsLabel} aria-hidden>
-                  Same across hues
-                </Label>
+                <Label className={clsLabel}>Same across hues</Label>
                 <RadioGroup
                   variant="pill"
                   options={[
@@ -243,9 +241,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
                 />
               </Field>
               <Field as={Fragment}>
-                <Label className={clsLabel} aria-hidden>
-                  Level spacing
-                </Label>
+                <Label className={clsLabel}>Level spacing</Label>
                 <RadioGroup
                   variant="pill"
                   options={[
