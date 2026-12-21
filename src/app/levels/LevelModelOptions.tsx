@@ -60,8 +60,8 @@ const combinationSummaries: Record<LevelCombination, CombinationSummary> = {
         </p>
         <p>Trade-off: light shades get harder-to-remember level numbers.</p>
         <p>
-          Suitable for systems where consistency and predictability are the top
-          priority.
+          Suitable for data visualization, and systems where consistency and
+          predictability are the top priority.
         </p>
       </>
     ),
