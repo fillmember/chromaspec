@@ -6,7 +6,7 @@
 import * as culori from "culori";
 import { clamp, round } from "lodash";
 
-import type { ScaleData, Swatch } from "@/atoms/userdata";
+import type { ScaleData } from "@/atoms/userdata";
 import {
   lightnessOfLevel,
   yForLevel,
@@ -204,7 +204,3 @@ export const withGamutShare = (
     ),
   };
 };
-
-/** A swatch's chroma as a share of the widest P3 chroma at its lightness. */
-export const swatchGamutShare = ({ oklch }: Swatch) =>
-  gamutShareAt(oklch.c, oklch.l, oklch.h ?? 0);
