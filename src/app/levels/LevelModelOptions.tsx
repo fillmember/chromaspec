@@ -204,8 +204,8 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
                   as="div"
                   className="col-start-2 w-0 min-w-full text-sm text-yellow-800"
                 >
-                  0–100 cannot express {levelsWithDecimals.join(", ")}. Use
-                  0–1000.
+                  0–1000 is required while 0–100 cannot write{" "}
+                  {levelsWithDecimals.join(", ")} as whole numbers.
                 </Description>
               )}
             </div>

@@ -142,7 +142,7 @@ export default function PageLevels() {
               onChange={(value) => setSnapIndex(Number(value))}
             />
             <Description className="sr-only">
-              Controls the snapping of the levels in the above graph.
+              Controls the snapping of the levels in the graph above.
             </Description>
           </Field>
           <div className="grow" />
