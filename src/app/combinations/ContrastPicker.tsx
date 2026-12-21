@@ -1,3 +1,4 @@
+import { Description, Field } from "@headlessui/react";
 import clsx from "clsx";
 import { clamp, floor } from "lodash";
 import {
@@ -357,17 +358,18 @@ export function ContrastPicker({
       </div>
 
       <div className="space-y-4">
-        <RadioGroup
-          label="What a click sets"
-          variant="bordered"
-          options={MODES}
-          value={mode}
-          highlighted={shownMode}
-          onChange={setMode}
-        />
-        <p className="text-xs text-neutral-500">
-          Hold shift to swap between background and text.
-        </p>
+        <Field className="space-y-2">
+          <RadioGroup
+            variant="bordered"
+            options={MODES}
+            value={mode}
+            highlighted={shownMode}
+            onChange={setMode}
+          />
+          <Description className="text-center text-xs text-neutral-500">
+            Hold shift to swap between background and text.
+          </Description>
+        </Field>
 
         <Preview
           bg={bg}

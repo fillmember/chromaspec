@@ -1,5 +1,6 @@
 "use client";
 
+import { Field, Label } from "@headlessui/react";
 import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
@@ -128,22 +129,23 @@ export default function PagePalette() {
           followers={followers}
           harmony={harmony}
         />
-        <RadioGroup
-          label="Harmony"
-          options={harmonies.map((h) => ({
-            value: h.id,
-            title: h.label,
-            label: (
-              <span className={h.id === harmonyId ? undefined : "sr-only"}>
-                {h.label}
-              </span>
-            ),
-            icon: <HarmonyIcon offsets={h.offsets} />,
-          }))}
-          value={harmonyId}
-          onChange={setHarmonyId}
-          className="mx-auto"
-        />
+        <Field className="flex items-center justify-center-safe gap-2">
+          <Label className="text-sm">Harmony Guide</Label>
+          <RadioGroup
+            options={harmonies.map((h) => ({
+              value: h.id,
+              title: h.label,
+              label: (
+                <span className={h.id === harmonyId ? undefined : "sr-only"}>
+                  {h.label}
+                </span>
+              ),
+              icon: <HarmonyIcon offsets={h.offsets} />,
+            }))}
+            value={harmonyId}
+            onChange={setHarmonyId}
+          />
+        </Field>
       </div>
       <SelectedScale
         scale={scale}

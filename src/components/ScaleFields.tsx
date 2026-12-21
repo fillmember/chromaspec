@@ -95,17 +95,6 @@ export function ChromaCurveEditor(props: IRowScale) {
   ];
   return (
     <Fieldset className="grid grid-cols-8 items-center gap-x-2 gap-y-2 text-sm">
-      <RadioGroup
-        label="Chroma mode"
-        options={modes}
-        value={mode}
-        onChange={(m) =>
-          updateScale({
-            chroma: convertChromaMode(chroma, m, scale.hue, levelModel),
-          })
-        }
-        className="col-span-full"
-      />
       <div className="col-span-full">
         <ChromaCurveChart
           scale={scale}
@@ -113,6 +102,19 @@ export function ChromaCurveEditor(props: IRowScale) {
           setChroma={(newChroma) => updateScale({ chroma: newChroma })}
         />
       </div>
+      <Field className="contents">
+        <Label className="col-span-2">Chroma mode</Label>
+        <RadioGroup
+          className="col-span-5"
+          options={modes}
+          value={mode}
+          onChange={(m) =>
+            updateScale({
+              chroma: convertChromaMode(chroma, m, scale.hue, levelModel),
+            })
+          }
+        />
+      </Field>
       <Slider
         label="Peak"
         min={0}

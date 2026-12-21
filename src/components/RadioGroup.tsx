@@ -34,7 +34,6 @@ const VARIANTS = {
  * selection, and only the selected option is a tab stop.
  */
 export function RadioGroup<T extends string>({
-  label,
   options,
   value,
   onChange,
@@ -42,8 +41,6 @@ export function RadioGroup<T extends string>({
   variant = "pill",
   className,
 }: {
-  /** Accessible name of the group. */
-  label: string;
   options: RadioOption<T>[];
   value: T;
   onChange: (value: T) => void;
@@ -59,7 +56,6 @@ export function RadioGroup<T extends string>({
   const v = VARIANTS[variant];
   return (
     <HeadlessRadioGroup
-      aria-label={label}
       value={value}
       onChange={(next: T) => next !== value && onChange(next)}
       className={clsx(v.group, className)}

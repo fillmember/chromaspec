@@ -1,5 +1,6 @@
 "use client";
 
+import { Description, Field, Label } from "@headlessui/react";
 import clsx from "clsx";
 import { useAtom, useAtomValue } from "jotai/react";
 import { atomWithStorage } from "jotai/utils";
@@ -142,39 +143,42 @@ export default function PageLevels() {
       </div>
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-neutral-700" aria-hidden>
-            snapping
-          </span>
-          <RadioGroup
-            label="Snapping"
-            variant="pill"
-            options={snapSteps.map((step, i) => ({
-              value: `${i}`,
-              label: step === 0 ? "none" : `${step}`,
-            }))}
-            value={`${snapIndex}`}
-            onChange={(value) => setSnapIndex(Number(value))}
-          />
+          <Field>
+            <Label className="text-sm text-neutral-700" aria-hidden>
+              snapping
+            </Label>
+            <RadioGroup
+              variant="pill"
+              options={snapSteps.map((step, i) => ({
+                value: `${i}`,
+                label: step === 0 ? "none" : `${step}`,
+              }))}
+              value={`${snapIndex}`}
+              onChange={(value) => setSnapIndex(Number(value))}
+            />
+          </Field>
           <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
-          <RadioGroup
-            label="Level scale"
-            variant="pill"
-            options={[
-              {
-                value: "100",
-                label: "0–100",
-                disabled: needs1000,
-              },
-              { value: "1000", label: "0–1000" },
-            ]}
-            value={`${levelScale}`}
-            onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
-          />
-          {needs1000 && (
-            <p className="text-sm text-neutral-700">
-              Some levels are too granular for 0–100
-            </p>
-          )}
+          <Field>
+            <Label>Level scale</Label>
+            <RadioGroup
+              variant="pill"
+              options={[
+                {
+                  value: "100",
+                  label: "0–100",
+                  disabled: needs1000,
+                },
+                { value: "1000", label: "0–1000" },
+              ]}
+              value={`${levelScale}`}
+              onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
+            />
+            {needs1000 && (
+              <Description className="text-sm text-neutral-700">
+                Some levels are too granular for 0–100
+              </Description>
+            )}
+          </Field>
           <div className="grow" />
           <p className="text-sm text-neutral-700">{levels.length} levels</p>
           <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
