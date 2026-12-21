@@ -8,7 +8,6 @@ export interface RadioOption<T extends string> {
   /** Tooltip. */
   title?: string;
   icon?: ReactNode;
-  disabled?: boolean;
 }
 
 const VARIANTS = {
@@ -75,7 +74,6 @@ export function RadioGroup<T extends string>({
           key={o.value}
           value={o.value}
           title={o.title}
-          disabled={o.disabled}
           className={clsx(
             v.option,
             "cursor-pointer select-none data-disabled:cursor-not-allowed",
