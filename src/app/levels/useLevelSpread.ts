@@ -36,7 +36,7 @@ const atomLevelSpreads = atom((get) => {
  * from the computed scales; the level being dragged to is computed on the
  * fly, one swatch per scale, so its spread follows the pointer.
  */
-export const useLevelSpread = (draggedLevel?: number | undefined) => {
+export const useLevelSpread = (draggedLevel?: number) => {
   const levelSpreads = useAtomValue(atomLevelSpreads);
   const scales = useAtomValue(atomUserData);
   const levelModel = useLevelModel();

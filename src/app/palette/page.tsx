@@ -1,7 +1,6 @@
 "use client";
 
 import { Field, Label } from "@headlessui/react";
-import clsx from "clsx";
 import { useAtom } from "jotai";
 import { atomWithStorage } from "jotai/utils";
 import { clamp, round } from "lodash";
@@ -169,7 +168,7 @@ function SelectedScale({
   return (
     <section className="space-y-3">
       <FieldName
-        className={clsx(clsHeaderField)}
+        className={clsHeaderField}
         scale={scale}
         updateScale={updateScale}
       />
