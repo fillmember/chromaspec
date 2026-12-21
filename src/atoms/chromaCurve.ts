@@ -158,7 +158,7 @@ export const lightnessAtLevel = (
   });
 
 /** `lightnessAtLevel` at the curve's peak. */
-export const peakLightness = (
+const peakLightness = (
   chroma: ScaleData["chroma"],
   hue: number,
   model: LevelModel,
