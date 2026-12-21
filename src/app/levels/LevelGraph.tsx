@@ -206,13 +206,13 @@ export function LevelGraph({
             {/* Y of this level's swatches across all scales, when L is the stable quantity. */}
             {shownLevels.map((level, i) => {
               const levelSpread = spreadAt(level);
-              const dotSize = DOT_SIZE / 2 - (isStableY ? 1 : 0);
+              const pillOverhang = DOT_SIZE / 2 - (isStableY ? 1 : 0);
               const pillTop = levelSpread
-                ? yOf(levelSpread.luminance.max) - dotSize
-                : levelPositions[i].y - dotSize;
+                ? yOf(levelSpread.luminance.max) - pillOverhang
+                : levelPositions[i].y - pillOverhang;
               const pillBottom = levelSpread
-                ? yOf(levelSpread.luminance.min) + dotSize
-                : levelPositions[i].y + dotSize;
+                ? yOf(levelSpread.luminance.min) + pillOverhang
+                : levelPositions[i].y + pillOverhang;
               return (
                 <div
                   key={`${levelModel.luminanceCurve}-${levels[i]}`}
