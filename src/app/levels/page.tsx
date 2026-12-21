@@ -2,14 +2,14 @@
 
 import { Description, Field, Label } from "@headlessui/react";
 import clsx from "clsx";
-import { useAtom } from "jotai/react";
+import { useAtom, useAtomValue } from "jotai/react";
 import { atomWithStorage } from "jotai/utils";
 import * as icons from "lucide-react";
-import { useId, useState } from "react";
+import { Fragment, useId, useState } from "react";
 
 import { atomLevels, atomLevelScale } from "@/atoms/userdata";
 import { RadioGroup } from "@/components/RadioGroup";
-import { parseLevel, scaleNeededFor } from "@/features/levels";
+import { parseLevel } from "@/features/levels";
 import { useWindowEvent } from "@/utils/hooks";
 import { validatedJSONStorage } from "@/utils/storage";
 
@@ -37,8 +37,7 @@ const atomSnapIndex = atomWithStorage<number>(
 
 export default function PageLevels() {
   const [levels, setLevels] = useAtom(atomLevels);
-  const [levelScale, setLevelScale] = useAtom(atomLevelScale);
-  const needs1000 = scaleNeededFor(levels, 100) === 1000;
+  const levelScale = useAtomValue(atomLevelScale);
   const [snapIndex, setSnapIndex] = useAtom(atomSnapIndex);
   const snapSteps = snapOptions(levelScale);
   const snapStep = parseLevel(snapSteps[snapIndex] ?? 0, levelScale);
@@ -131,9 +130,9 @@ export default function PageLevels() {
       </div>
       <div>
         <div className="flex flex-wrap items-center gap-2">
-          <Field>
+          <Field as={Fragment}>
             <Label className="text-sm text-neutral-700" aria-hidden>
-              snapping
+              Level Snapping
             </Label>
             <RadioGroup
               variant="pill"
@@ -144,28 +143,9 @@ export default function PageLevels() {
               value={`${snapIndex}`}
               onChange={(value) => setSnapIndex(Number(value))}
             />
-          </Field>
-          <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
-          <Field>
-            <Label>Level scale</Label>
-            <RadioGroup
-              variant="pill"
-              options={[
-                {
-                  value: "100",
-                  label: "0–100",
-                  disabled: needs1000,
-                },
-                { value: "1000", label: "0–1000" },
-              ]}
-              value={`${levelScale}`}
-              onChange={(value) => setLevelScale(value === "1000" ? 1000 : 100)}
-            />
-            {needs1000 && (
-              <Description className="text-sm text-neutral-700">
-                Some levels are too granular for 0–100
-              </Description>
-            )}
+            <Description className="sr-only">
+              Controls the snapping of the levels in the above graph.
+            </Description>
           </Field>
           <div className="grow" />
           <p className="text-sm text-neutral-700">{levels.length} levels</p>
@@ -177,7 +157,7 @@ export default function PageLevels() {
             aria-controls={optionsId}
             onClick={() => setOptionsOpen(!optionsOpen)}
           >
-            <icons.SlidersHorizontal /> Advanced options
+            <icons.SlidersHorizontal /> Level Properties
             <icons.ChevronDown
               className={clsx(
                 "transition-transform motion-reduce:transition-none",

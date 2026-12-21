@@ -117,14 +117,14 @@ export const formatLevel = (level: number, scale: LevelScale) =>
 export const parseLevel = (value: number, scale: LevelScale) =>
   value / (scale / 100);
 
+export const isWithDecimalPoint = (level: number) =>
+  Number.isFinite(level) && !Number.isInteger(level);
+
 /** The scale needed to write `levels` without decimals, preferring `scale`. */
 export const scaleNeededFor = (
   levels: number[],
   scale: LevelScale,
-): LevelScale =>
-  levels.some((level) => Number.isFinite(level) && !Number.isInteger(level))
-    ? 1000
-    : scale;
+): LevelScale => (levels.some(isWithDecimalPoint) ? 1000 : scale);
 
 /** Smallest gap between two levels on `scale`, as stored (0–100). */
 export const levelStep = (scale: LevelScale) => (scale === 1000 ? 0.1 : 1);
