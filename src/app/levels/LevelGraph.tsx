@@ -101,6 +101,7 @@ export function LevelGraph({
       onMove,
     });
 
+  const isStableY = levelModel.stableQuantity === 'Y'
   const spreadAt = useLevelSpread(levelDrag?.toLevel);
 
   const levelPositions = shownLevels.map((level) => ({
@@ -205,12 +206,13 @@ export function LevelGraph({
             {/* Y of this level's swatches across all scales, when L is the stable quantity. */}
             {shownLevels.map((level, i) => {
               const levelSpread = spreadAt(level);
+              const dotSize = DOT_SIZE / 2 - (isStableY ? 1 : 0)
               const pillTop = levelSpread
-                ? yOf(levelSpread.luminance.max) - DOT_SIZE / 2
-                : levelPositions[i].y - DOT_SIZE / 2 + 1;
+                ? yOf(levelSpread.luminance.max) - dotSize
+                : levelPositions[i].y - dotSize;
               const pillBottom = levelSpread
-                ? yOf(levelSpread.luminance.min) + DOT_SIZE / 2
-                : levelPositions[i].y + DOT_SIZE / 2 - 1;
+                ? yOf(levelSpread.luminance.min) + dotSize
+                : levelPositions[i].y + dotSize;
               return (
                 <div
                   key={`${levelModel.luminanceCurve}-${levels[i]}`}
@@ -218,7 +220,7 @@ export function LevelGraph({
                   className={clsx(
                     "pointer-events-none absolute -translate-x-1/2 rounded-full bg-yellow-100",
                     !levelDrag &&
-                      "transition-[top,height] duration-300 motion-reduce:transition-none",
+                      "transition-[top,height] ease-out duration-300 motion-reduce:transition-none",
                   )}
                   style={{
                     left: levelPositions[i].x,
