@@ -15,7 +15,7 @@ import { spreadOfSwatches } from "./utils";
  * How each level's swatches spread across all scales, in L and in Y: what one
  * level can mean in the other quantity than the stable one.
  */
-export const atomLevelSpreads = atom((get) => {
+const atomLevelSpreads = atom((get) => {
   const swatchesByLevel = new Map<number, Swatch[]>();
   for (const { swatches } of get(allColors))
     for (const swatch of swatches)

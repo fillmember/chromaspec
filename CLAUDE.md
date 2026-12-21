@@ -51,6 +51,7 @@ These should always be observed when working in the repo:
 - Import icons with `import * as icons from "lucide-react"` to avoid long or multi-line import statement.
 - When committing code, check what should be staged and commit in each commit and write sensible commit messages to avoid committing unrelated work.
 - Don't use opacity to make colors lighter or elements less prominence.
+- Avoid exporting memebers in a module that are not used outside of that module.
 
 ### Set B
 
