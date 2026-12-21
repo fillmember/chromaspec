@@ -104,7 +104,7 @@ export function ChromaCurveEditor(props: IRowScale) {
         />
       </div>
       <Field as={Fragment}>
-        <Label className="col-span-2">Chroma mode</Label>
+        <Label className="col-span-2">Chroma Mode</Label>
         <RadioGroup
           className="col-span-5"
           options={modes}

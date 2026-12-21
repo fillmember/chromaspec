@@ -49,7 +49,7 @@ const levelScaleSummaries: Record<LevelScale, Summary> = {
       <>
         <p>
           0 to 100 is used by IBM Carbon, USWDS and Material. Only whole numbers
-          fit, so light shades like 2.5, 5 and 7.5 are not all possible.
+          fit, so light shades like 2.5 and 7.5 cannot be written.
         </p>
         <p>Some prefer the sense of simplicity this scale offers.</p>
       </>
@@ -183,7 +183,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
         <div className="mt-4 grid gap-4 rounded-lg bg-neutral-10 p-4 md:grid-cols-[auto_1fr] md:gap-8">
           <Field as={Fragment}>
             <div className={clsControls}>
-              <Label className={clsLabel}>Level scale</Label>
+              <Label className={clsLabel}>Level Scale</Label>
               <RadioGroup
                 variant="pill"
                 options={[
@@ -223,7 +223,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
           <Fieldset className="contents">
             <div className={clsControls}>
               <Field as={Fragment}>
-                <Label className={clsLabel}>Same across hues</Label>
+                <Label className={clsLabel}>Same Across Hues</Label>
                 <RadioGroup
                   variant="pill"
                   options={[
@@ -241,7 +241,7 @@ export function LevelModelOptions({ id, open }: { id: string; open: boolean }) {
                 />
               </Field>
               <Field as={Fragment}>
-                <Label className={clsLabel}>Level spacing</Label>
+                <Label className={clsLabel}>Level Spacing</Label>
                 <RadioGroup
                   variant="pill"
                   options={[
