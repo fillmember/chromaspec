@@ -149,7 +149,6 @@ export default function PageLevels() {
           </Field>
           <div className="grow" />
           <p className="text-sm text-neutral-700">{levels.length} levels</p>
-          <div className="mx-2 h-6 w-px bg-neutral-100" aria-hidden />
           <button
             type="button"
             className="btn btn-sm"
@@ -157,7 +156,7 @@ export default function PageLevels() {
             aria-controls={optionsId}
             onClick={() => setOptionsOpen(!optionsOpen)}
           >
-            <icons.SlidersHorizontal /> Level Properties
+            <icons.SlidersHorizontal /> Level Model
             <icons.ChevronDown
               className={clsx(
                 "transition-transform motion-reduce:transition-none",
