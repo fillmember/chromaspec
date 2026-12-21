@@ -1,15 +1,22 @@
 import clsx from "clsx";
 import { clamp, round } from "lodash";
-import { KeyboardEvent, PointerEvent, useMemo, useRef, useState } from "react";
+import {
+  KeyboardEvent,
+  PointerEvent,
+  useDeferredValue,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 
 import {
   gamutShare,
+  lightnessAtLevel,
   peakColor,
-  peakLightness,
   swatchGamutShare,
 } from "@/atoms/chromaCurve";
 import { useLevelModel } from "@/atoms/useLevelModel";
-import { ScaleDataWithComputedData } from "@/atoms/userdata";
+import { ScaleData, ScaleDataWithComputedData } from "@/atoms/userdata";
 import { Harmony, harmonyHues, ON_GUIDE } from "@/features/harmonies";
 import {
   hueConicGradient,
@@ -34,17 +41,35 @@ const polar = (h: number, r: number): [number, number] => {
 };
 
 /**
- * Where sRGB ends, as a share of P3, at lightness `l` around the wheel. A
- * swatch at this lightness further out than the line has no exact hex.
+ * Degrees between the hues where the outline finds lightness exactly; it
+ * interpolates in between. Keeps the line within half a unit of exact.
  */
-const srgbOutline = (l: number) =>
-  Array.from({ length: 120 }, (_, i) => {
-    const h = i * 3;
-    const p3 = maxChroma(l, h, "p3");
-    const share = p3 > 1e-4 ? maxChroma(l, h, "rgb") / p3 : 1;
-    const [x, y] = polar(h, share * R);
-    return `${i === 0 ? "M" : "L"}${round(x, 1)},${round(y, 1)}`;
-  }).join("") + "Z";
+const OUTLINE_LIGHTNESS_STEP = 5;
+
+/**
+ * Where sRGB ends, as a share of P3, around the wheel, at the lightness
+ * `lightnessAtHue` gives each hue. Sampled every degree: sRGB and P3 share
+ * their blue primary, so near blue the line jumps from 0.84 to 1 within 1°.
+ */
+const srgbOutline = (lightnessAtHue: (hue: number) => number) => {
+  const knownLightness = Array.from(
+    { length: 360 / OUTLINE_LIGHTNESS_STEP + 1 },
+    (_, i) => lightnessAtHue((i * OUTLINE_LIGHTNESS_STEP) % 360),
+  );
+  return (
+    Array.from({ length: 360 }, (_, hue) => {
+      const knot = Math.floor(hue / OUTLINE_LIGHTNESS_STEP);
+      const fraction = hue / OUTLINE_LIGHTNESS_STEP - knot;
+      const l =
+        knownLightness[knot] * (1 - fraction) +
+        knownLightness[knot + 1] * fraction;
+      const p3 = maxChroma(l, hue, "p3");
+      const share = p3 > 1e-4 ? maxChroma(l, hue, "rgb") / p3 : 1;
+      const [x, y] = polar(hue, share * R);
+      return `${hue === 0 ? "M" : "L"}${round(x, 1)},${round(y, 1)}`;
+    }).join("") + "Z"
+  );
+};
 
 /**
  * The scales on a hue × saturation disc. Saturation is relative to the
@@ -87,13 +112,21 @@ export function ColorWheel({
   };
 
   const selectedScale = scales[selected];
-  const outlineL = selectedScale
-    ? round(
-        peakLightness(selectedScale.chroma, selectedScale.hue, levelModel),
-        2,
-      )
-    : 0.5;
-  const srgbPath = useMemo(() => srgbOutline(outlineL), [outlineL]);
+  // Keyed on the settings' values, not the object, so redrawing other scales
+  // doesn't recompute it; deferred so dragging the selected handle stays smooth.
+  const outlineChromaKey = useDeferredValue(
+    selectedScale ? JSON.stringify(selectedScale.chroma) : "",
+  );
+  const { stableQuantity, luminanceCurve } = levelModel;
+  const srgbPath = useMemo(() => {
+    if (!outlineChromaKey) return srgbOutline(() => 0.5);
+    const chroma: ScaleData["chroma"] = JSON.parse(outlineChromaKey);
+    const model = { stableQuantity, luminanceCurve };
+    // Where the selected scale's peak would sit if turned to each hue.
+    return srgbOutline((hue) =>
+      lightnessAtLevel(chroma, chroma.peak * 100, hue, model),
+    );
+  }, [outlineChromaKey, stableQuantity, luminanceCurve]);
 
   const anchor = selectedScale?.hue ?? 0;
   const guides = harmony.offsets.length > 1 ? harmonyHues(harmony, anchor) : [];
@@ -151,7 +184,7 @@ export function ColorWheel({
         role="group"
         aria-label="Hue wheel"
       >
-        {/* the P3 boundary, and where sRGB ends at the selected scale's peak lightness */}
+        {/* the P3 boundary, and where sRGB ends for the selected scale's peak at each hue */}
         <circle
           cx={O}
           cy={O}
